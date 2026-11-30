@@ -1,5 +1,6 @@
 ﻿
 using ArthaNiti.Application.Authentication.Interfaces;
+using ArthaNiti.Application.Branches.Interfaces;
 using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Application.Menus.Interfaces;
 using ArthaNiti.Application.TenantAuditLogs.Interfaces;
@@ -130,6 +131,7 @@ public static class DependencyInjection
 
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IMenuPermissionService, MenuPermissionService>();
+        services.AddScoped<IBranchService, BranchService>();
 
 
         // ==========================================
