@@ -11,6 +11,8 @@ namespace ArthaNiti.Application.DTOs
         public string TenantCode { get; set; }
 
         public string TenantName { get; set; }
+        public string DisplayName { get; set; }
+        public string BusinessType { get; set; }
 
         public string Slug { get; set; }
 

@@ -130,8 +130,8 @@ public static class DependencyInjection
 
         services.AddScoped<IPermissionService, PermissionService>();
         services.AddScoped<IMenuPermissionService, MenuPermissionService>();
-
-
+        services.AddScoped<ITenantContactService, TenantContactService>();
+        services.AddScoped<ITenantOnboardingService, TenantOnboardingService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

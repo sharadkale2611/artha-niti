@@ -12,6 +12,8 @@ public class Tenant
     public string TenantCode { get; set; }
 
     public string TenantName { get; set; }
+    public string? DisplayName { get; set; }
+    public string? BusinessType { get; set; }
 
     public string Slug { get; set; }
 
@@ -28,8 +30,6 @@ public class Tenant
     [Required]
     public bool? IsDeleted { get; set; }
 
-    [Required]
-    [Column(TypeName = "datetime")]
     public DateTime? CreatedAt { get; set; }
 
     public string? CreatedBy { get; set; }
