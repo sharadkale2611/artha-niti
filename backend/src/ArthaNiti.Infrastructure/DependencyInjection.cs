@@ -11,6 +11,7 @@ using ArthaNiti.Infrastructure.Identity;
 using ArthaNiti.Infrastructure.Persistence;
 using ArthaNiti.Infrastructure.Services;
 
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -128,7 +129,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantAuditLogService, TenantAuditLogService>();
 
         services.AddScoped<IPermissionService, PermissionService>();
-
+        services.AddScoped<IMenuPermissionService, MenuPermissionService>();
 
 
         // ==========================================
