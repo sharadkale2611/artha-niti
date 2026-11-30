@@ -34,6 +34,19 @@ export class MainLayout {
     //     },
     //   ],
     // },
+
+    {
+    type: 'item',
+    text: 'Tenants',
+    route: '/tenants',
+    icon: 'bi-building',
+  },
+  {
+  type: 'item',
+  text: 'Tenant Users',
+  route: '/tenant-users',
+  icon: 'bi-people',
+},
      {
       type: 'item',
       text: 'Users & Roles',

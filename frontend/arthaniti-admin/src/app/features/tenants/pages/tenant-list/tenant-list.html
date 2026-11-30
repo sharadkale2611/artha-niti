@@ -1,0 +1,194 @@
+
+<div class="tenant-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h1>Tenant Management</h1>
+      <p>Manage tenants, organizations and their platform access.</p>
+    </div>
+
+    <button class="primary-btn" (click)="openCreateDialog()">
+      <span>+</span> Create Tenant
+    </button>
+  </div>
+
+  <!-- Statistics -->
+  <div class="stats-grid">
+
+    <div class="stat-card">
+      <div class="stat-icon icon-blue">🏢</div>
+      <div>
+        <p>Total Tenants</p>
+        <h2>{{ totalTenants }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon icon-green">✓</div>
+      <div>
+        <p>Active Tenants</p>
+        <h2>{{ activeTenants }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon icon-orange">⏸</div>
+      <div>
+        <p>Inactive Tenants</p>
+        <h2>{{ inactiveTenants }}</h2>
+      </div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-icon icon-red">⚠</div>
+      <div>
+        <p>Suspended</p>
+        <h2>{{ suspendedTenants }}</h2>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Table Section -->
+  <div class="table-card">
+
+    <div class="table-toolbar">
+      <div>
+        <h2>All Tenants</h2>
+        <p>{{ filteredTenants.length }} tenants found</p>
+      </div>
+
+      <div class="filters">
+
+        <div class="search-box">
+          <span>⌕</span>
+          <input
+            type="text"
+            [(ngModel)]="searchText"
+            placeholder="Search tenants..." />
+        </div>
+
+        <select [(ngModel)]="statusFilter">
+          <option value="all">All Statuses</option>
+          <option value="1">Active</option>
+          <option value="2">Inactive</option>
+          <option value="3">Suspended</option>
+        </select>
+
+        <select [(ngModel)]="activeFilter">
+          <option value="all">All Activity</option>
+          <option value="true">Enabled</option>
+          <option value="false">Disabled</option>
+        </select>
+
+      </div>
+    </div>
+
+    <!-- Table -->
+    <div class="table-wrapper">
+      <table>
+        <thead>
+          <tr>
+            <th>Tenant</th>
+            <th>Code</th>
+            <th>Slug</th>
+            <th>Email</th>
+            <th>Phone</th>
+            <th>Status</th>
+            <th>Active</th>
+            <th>Created</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+          <tr *ngFor="let tenant of filteredTenants">
+
+            <td>
+              <div class="tenant-info">
+                <div class="tenant-avatar">
+                  <img
+                    *ngIf="tenant.logo"
+                    [src]="tenant.logo"
+                    alt="Tenant logo" />
+                  <span *ngIf="!tenant.logo">
+                    {{ tenant.name.charAt(0).toUpperCase() }}
+                  </span>
+                </div>
+
+                <div class="tenant-name">
+                  <strong>{{ tenant.name }}</strong>
+                  <small>ID: {{ tenant.tenantId }}</small>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <span class="code-text">{{ tenant.code }}</span>
+            </td>
+
+            <td>{{ tenant.slug }}</td>
+
+            <td>{{ tenant.email || '-' }}</td>
+
+            <td>{{ tenant.phoneNumber || '-' }}</td>
+
+            <td>
+              <span class="status-badge" [ngClass]="getStatusClass(tenant.status)">
+                {{ getStatusLabel(tenant.status) }}
+              </span>
+            </td>
+
+            <td>
+              <span [class.active-text]="tenant.isActive"
+                    [class.inactive-text]="!tenant.isActive">
+                {{ tenant.isActive ? 'Enabled' : 'Disabled' }}
+              </span>
+            </td>
+
+            <td>{{ tenant.createdAt | date:'dd MMM yyyy' }}</td>
+
+            <td>
+              <div class="actions">
+                <button class="action-btn edit-btn"
+                        title="Edit"
+                        (click)="openEditDialog(tenant)">✎</button>
+
+                <button class="action-btn toggle-btn"
+                        title="Toggle Active"
+                        (click)="toggleActive(tenant)">
+                  {{ tenant.isActive ? '⏸' : '▶' }}
+                </button>
+
+                <button class="action-btn delete-btn"
+                        title="Delete"
+                        (click)="deleteTenant(tenant)">🗑</button>
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredTenants.length === 0">
+            <td colspan="9" class="empty-state">
+              <div class="empty-icon">🏢</div>
+              <h3>No tenants found</h3>
+              <p>Try changing your filters or create a new tenant.</p>
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <!-- Create / Edit Dialog -->
+  <app-tenant-dialog
+    [isOpen]="isDialogOpen"
+    [tenant]="selectedTenant"
+    (close)="closeDialog()"
+    (save)="saveTenant($event)">
+  </app-tenant-dialog>
+
+</div>

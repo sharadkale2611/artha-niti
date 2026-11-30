@@ -20,6 +20,20 @@ export const MAIN_ROUTES: Routes = [
         loadComponent: () =>
           import('../../features/user-roles/pages/user-roles-list/user-roles-list').then((m) => m.UserListComponent),
       },
+     {
+  path: 'tenants',
+  loadChildren: () =>
+    import('../../features/tenants/tenants.routes').then(
+      (m) => m.TENANTS_ROUTES
+    ),
+},
+{
+  path: 'tenant-users',
+  loadChildren: () =>
+    import('../../features/tenant-users/tenant-users.routes')
+      .then(m => m.TENANT_USERS_ROUTES)
+},
+     
       {
         path: '',
         redirectTo: 'dashboard',
