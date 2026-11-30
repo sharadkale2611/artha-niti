@@ -1,0 +1,67 @@
+
+<div class="tenant-card">
+
+  <!-- Header -->
+  <div class="card-header">
+
+    <div class="tenant-identity">
+      <div class="tenant-logo">
+        <img *ngIf="tenant.logo" [src]="tenant.logo" [alt]="tenant.name" />
+        <span *ngIf="!tenant.logo">{{ initials }}</span>
+      </div>
+
+      <div class="tenant-info">
+        <h3>{{ tenant.name }}</h3>
+        <p>{{ tenant.code }} · {{ tenant.city }}</p>
+      </div>
+    </div>
+
+    <div class="status-group">
+      <span class="status-badge" [ngClass]="tenantStatusClass">
+        {{ tenant.tenantStatus }}
+      </span>
+
+      <span class="status-badge" [ngClass]="subscriptionStatusClass">
+        {{ tenant.subscriptionStatus }}
+      </span>
+    </div>
+
+  </div>
+
+  <!-- Subscription Details -->
+  <div class="subscription-details">
+
+    <div class="detail-item">
+      <label>Subscription plan</label>
+      <strong>{{ tenant.subscriptionPlan }}</strong>
+    </div>
+
+    <div class="detail-item">
+      <label>Renewal date</label>
+      <strong>{{ tenant.renewalDate | date:'yyyy-MM-dd' }}</strong>
+    </div>
+
+  </div>
+
+  <!-- Footer -->
+  <div class="card-footer">
+
+    <div class="tenant-stats">
+      <span>
+        <i class="bi bi-people"></i>
+        {{ tenant.userCount }} users
+      </span>
+
+      <span class="separator">·</span>
+
+      <span>{{ tenant.branchCount }} branches</span>
+    </div>
+
+    <div class="card-actions">
+      <button class="btn-view" (click)="view.emit(tenant)">View</button>
+      <button class="btn-edit" (click)="edit.emit(tenant)">Edit</button>
+    </div>
+
+  </div>
+
+</div>

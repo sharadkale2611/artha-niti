@@ -1,215 +1,275 @@
 
-import { Component } from '@angular/core';
+import { Component, EventEmitter, Output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { Tenant, TenantDialogComponent } from '../tenant-dialog/tenant-dialog';
+
+import {
+  TenantCardComponent,
+  TenantCardData
+} from '../../../../shared/components/tenant-card/tenant-card';
 
 @Component({
   selector: 'app-tenant-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TenantDialogComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    TenantCardComponent
+  ],
   templateUrl: './tenant-list.html',
   styleUrl: './tenant-list.css'
 })
 export class TenantListComponent {
 
+  // Output Events
+  @Output() tenantView = new EventEmitter<TenantCardData>();
+  @Output() tenantEdit = new EventEmitter<TenantCardData>();
+  @Output() addTenant = new EventEmitter<void>();
+
+  // Search and Filter
   searchText = '';
-  statusFilter = 'all';
-  activeFilter = 'all';
+  statusFilter = '';
+  subscriptionFilter = '';
+  sortBy = 'nameAsc';
 
-  isDialogOpen = false;
-  selectedTenant: Tenant | null = null;
-
-  tenants: Tenant[] = [
+  // Sample Tenant Data
+  tenants: TenantCardData[] = [
     {
       tenantId: 1,
-      code: 'TEN001',
+      code: 'ORG001',
       name: 'Acme Technologies',
-      slug: 'acme-technologies',
-      email: 'admin@acme.com',
-      phoneNumber: '+91 9876543210',
+      city: 'Pune',
       logo: '',
-      status: 1,
-      isActive: true,
-      isDeleted: false,
-      createdAt: new Date('2026-01-10')
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Active',
+      subscriptionPlan: 'Enterprise',
+      renewalDate: '2026-12-15',
+      userCount: 120,
+      branchCount: 8
     },
     {
       tenantId: 2,
-      code: 'TEN002',
+      code: 'ORG002',
       name: 'Bright Solutions',
-      slug: 'bright-solutions',
-      email: 'info@bright.com',
-      phoneNumber: '+91 9876543211',
+      city: 'Mumbai',
       logo: '',
-      status: 1,
-      isActive: true,
-      isDeleted: false,
-      createdAt: new Date('2026-02-15')
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Expiring',
+      subscriptionPlan: 'Professional',
+      renewalDate: '2026-12-05',
+      userCount: 85,
+      branchCount: 5
     },
     {
       tenantId: 3,
-      code: 'TEN003',
+      code: 'ORG003',
       name: 'Nova Enterprises',
-      slug: 'nova-enterprises',
-      email: 'contact@nova.com',
-      phoneNumber: '+91 9876543212',
+      city: 'Kolhapur',
       logo: '',
-      status: 2,
-      isActive: false,
-      isDeleted: false,
-      createdAt: new Date('2026-03-05')
+      tenantStatus: 'Inactive',
+      subscriptionStatus: 'Expired',
+      subscriptionPlan: 'Basic',
+      renewalDate: '2026-10-10',
+      userCount: 25,
+      branchCount: 2
     },
     {
       tenantId: 4,
-      code: 'TEN004',
+      code: 'ORG004',
       name: 'Global Systems',
-      slug: 'global-systems',
-      email: 'hello@global.com',
-      phoneNumber: '+91 9876543213',
+      city: 'Nashik',
       logo: '',
-      status: 3,
-      isActive: true,
-      isDeleted: false,
-      createdAt: new Date('2026-03-20')
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Active',
+      subscriptionPlan: 'Enterprise',
+      renewalDate: '2027-02-20',
+      userCount: 200,
+      branchCount: 12
+    },
+    {
+      tenantId: 5,
+      code: 'ORG005',
+      name: 'Vertex Infotech',
+      city: 'Bangalore',
+      logo: '',
+      tenantStatus: 'Suspended',
+      subscriptionStatus: 'Cancelled',
+      subscriptionPlan: 'Professional',
+      renewalDate: '2026-11-15',
+      userCount: 45,
+      branchCount: 3
+    },
+    {
+      tenantId: 6,
+      code: 'ORG006',
+      name: 'Apex Industries',
+      city: 'Hyderabad',
+      logo: '',
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Trial',
+      subscriptionPlan: 'Basic',
+      renewalDate: '2026-12-20',
+      userCount: 35,
+      branchCount: 2
+    },
+    {
+      tenantId: 7,
+      code: 'ORG007',
+      name: 'Pioneer Digital',
+      city: 'Delhi',
+      logo: '',
+      tenantStatus: 'Inactive',
+      subscriptionStatus: 'Expired',
+      subscriptionPlan: 'Professional',
+      renewalDate: '2026-09-30',
+      userCount: 60,
+      branchCount: 4
+    },
+    {
+      tenantId: 8,
+      code: 'ORG008',
+      name: 'Skyline Business Group',
+      city: 'Chennai',
+      logo: '',
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Active',
+      subscriptionPlan: 'Enterprise',
+      renewalDate: '2027-03-15',
+      userCount: 150,
+      branchCount: 10
+    },
+    {
+      tenantId: 9,
+      code: 'ORG009',
+      name: 'Elite Consultancy',
+      city: 'Ahmedabad',
+      logo: '',
+      tenantStatus: 'Suspended',
+      subscriptionStatus: 'Cancelled',
+      subscriptionPlan: 'Basic',
+      renewalDate: '2026-11-01',
+      userCount: 18,
+      branchCount: 1
+    },
+    {
+      tenantId: 10,
+      code: 'ORG010',
+      name: 'Smartwave Technologies',
+      city: 'Nagpur',
+      logo: '',
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Expiring',
+      subscriptionPlan: 'Professional',
+      renewalDate: '2026-12-03',
+      userCount: 95,
+      branchCount: 6
+    },
+    {
+      tenantId: 11,
+      code: 'ORG011',
+      name: 'Prime Solutions',
+      city: 'Satara',
+      logo: '',
+      tenantStatus: 'Active',
+      subscriptionStatus: 'Trial',
+      subscriptionPlan: 'Basic',
+      renewalDate: '2026-12-25',
+      userCount: 30,
+      branchCount: 2
+    },
+    {
+      tenantId: 12,
+      code: 'ORG012',
+      name: 'Future Tech Systems',
+      city: 'Solapur',
+      logo: '',
+      tenantStatus: 'Inactive',
+      subscriptionStatus: 'Expired',
+      subscriptionPlan: 'Professional',
+      renewalDate: '2026-08-15',
+      userCount: 55,
+      branchCount: 3
     }
   ];
 
-  get filteredTenants(): Tenant[] {
-    return this.tenants.filter(tenant => {
-      if (tenant.isDeleted) return false;
+  // Search + Filters + Sorting
+  get filteredTenants(): TenantCardData[] {
 
-      const search = this.searchText.toLowerCase().trim();
+    const search = this.searchText.trim().toLowerCase();
+
+    let result = this.tenants.filter(tenant => {
 
       const matchesSearch =
         !search ||
-        tenant.name.toLowerCase().includes(search) ||
-        tenant.code.toLowerCase().includes(search) ||
-        tenant.slug.toLowerCase().includes(search) ||
-        tenant.email.toLowerCase().includes(search);
+        Object.values(tenant).some(value =>
+          String(value ?? '').toLowerCase().includes(search)
+        );
 
       const matchesStatus =
-        this.statusFilter === 'all' ||
-        tenant.status.toString() === this.statusFilter;
+        !this.statusFilter ||
+        tenant.tenantStatus === this.statusFilter;
 
-      const matchesActive =
-        this.activeFilter === 'all' ||
-        tenant.isActive.toString() === this.activeFilter;
+      const matchesSubscription =
+        !this.subscriptionFilter ||
+        tenant.subscriptionStatus === this.subscriptionFilter;
 
-      return matchesSearch && matchesStatus && matchesActive;
+      return (
+        matchesSearch &&
+        matchesStatus &&
+        matchesSubscription
+      );
     });
+
+    result = [...result].sort((a, b) => {
+
+      switch (this.sortBy) {
+
+        case 'nameAsc':
+          return a.name.localeCompare(b.name);
+
+        case 'nameDesc':
+          return b.name.localeCompare(a.name);
+
+        case 'newest':
+          return b.tenantId - a.tenantId;
+
+        case 'oldest':
+          return a.tenantId - b.tenantId;
+
+        case 'usersHigh':
+          return b.userCount - a.userCount;
+
+        case 'usersLow':
+          return a.userCount - b.userCount;
+
+        default:
+          return 0;
+      }
+    });
+
+    return result;
   }
 
-  get totalTenants(): number {
-    return this.tenants.filter(t => !t.isDeleted).length;
+  // Reset All Filters
+  clearFilters(): void {
+    this.searchText = '';
+    this.statusFilter = '';
+    this.subscriptionFilter = '';
+    this.sortBy = 'nameAsc';
   }
 
-  get activeTenants(): number {
-    return this.tenants.filter(t => !t.isDeleted && t.isActive).length;
-  }
-
-  get inactiveTenants(): number {
-    return this.tenants.filter(t => !t.isDeleted && !t.isActive).length;
-  }
-
-  get suspendedTenants(): number {
-    return this.tenants.filter(t => !t.isDeleted && t.status === 3).length;
-  }
-
+  // Create Tenant
   openCreateDialog(): void {
-    this.selectedTenant = null;
-    this.isDialogOpen = true;
+    this.addTenant.emit();
   }
 
-  openEditDialog(tenant: Tenant): void {
-    this.selectedTenant = { ...tenant };
-    this.isDialogOpen = true;
+  // View Tenant
+  viewTenant(tenant: TenantCardData): void {
+    this.tenantView.emit(tenant);
   }
 
-  closeDialog(): void {
-    this.isDialogOpen = false;
-    this.selectedTenant = null;
-  }
-
-  saveTenant(tenant: Tenant): void {
-    if (tenant.tenantId === 0) {
-      const duplicateCode = this.tenants.some(
-        t => !t.isDeleted && t.code.toLowerCase() === tenant.code.toLowerCase()
-      );
-
-      const duplicateSlug = this.tenants.some(
-        t => !t.isDeleted && t.slug.toLowerCase() === tenant.slug.toLowerCase()
-      );
-
-      if (duplicateCode || duplicateSlug) {
-        alert(duplicateCode ? 'Tenant code already exists!' : 'Tenant slug already exists!');
-        return;
-      }
-
-      tenant.tenantId = Math.max(0, ...this.tenants.map(t => t.tenantId)) + 1;
-      tenant.createdAt = new Date();
-      this.tenants.unshift(tenant);
-    } else {
-      const index = this.tenants.findIndex(t => t.tenantId === tenant.tenantId);
-
-      if (index !== -1) {
-        const duplicateCode = this.tenants.some(
-          t => t.tenantId !== tenant.tenantId &&
-                !t.isDeleted &&
-                t.code.toLowerCase() === tenant.code.toLowerCase()
-        );
-
-        const duplicateSlug = this.tenants.some(
-          t => t.tenantId !== tenant.tenantId &&
-                !t.isDeleted &&
-                t.slug.toLowerCase() === tenant.slug.toLowerCase()
-        );
-
-        if (duplicateCode || duplicateSlug) {
-          alert(duplicateCode ? 'Tenant code already exists!' : 'Tenant slug already exists!');
-          return;
-        }
-
-        this.tenants[index] = { ...tenant };
-      }
-    }
-
-    this.closeDialog();
-  }
-
-  toggleActive(tenant: Tenant): void {
-    tenant.isActive = !tenant.isActive;
-  }
-
-  changeStatus(tenant: Tenant, status: number): void {
-    tenant.status = status;
-  }
-
-  deleteTenant(tenant: Tenant): void {
-    const confirmDelete = confirm(
-      `Are you sure you want to delete ${tenant.name}?`
-    );
-
-    if (confirmDelete) {
-      tenant.isDeleted = true;
-    }
-  }
-
-  getStatusLabel(status: number): string {
-    switch (status) {
-      case 1: return 'Active';
-      case 2: return 'Inactive';
-      case 3: return 'Suspended';
-      default: return 'Unknown';
-    }
-  }
-
-  getStatusClass(status: number): string {
-    switch (status) {
-      case 1: return 'status-active';
-      case 2: return 'status-inactive';
-      case 3: return 'status-suspended';
-      default: return '';
-    }
+  // Edit Tenant
+  editTenant(tenant: TenantCardData): void {
+    this.tenantEdit.emit(tenant);
   }
 }
