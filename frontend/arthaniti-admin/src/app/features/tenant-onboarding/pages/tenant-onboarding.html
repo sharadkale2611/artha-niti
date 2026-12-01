@@ -13,10 +13,8 @@
   } @else {
     <ol class="steps" aria-label="Onboarding progress">
       @for (name of steps; track name; let i = $index) {
-        <li
-          [class.done]="i <= step"
-          [attr.aria-current]="i === step ? 'step' : null"
-        >
+        <li [class.done]="i <= step"
+            [attr.aria-current]="i === step ? 'step' : null">
           <b>{{ i < step ? '✓' : i + 1 }}</b>
           <span>{{ name }}</span>
         </li>
@@ -32,22 +30,14 @@
           <div class="grid">
             <label>
               Organization name *
-              <input
-                name="tenantName"
-                [(ngModel)]="form.organization.tenantName"
-                maxlength="200"
-                pattern=".*\S.*"
-                required
-              >
+              <input name="tenantName" [(ngModel)]="form.organization.tenantName"
+                     maxlength="200" pattern=".*\S.*" required>
             </label>
 
             <label>
               Display name
-              <input
-                name="displayName"
-                [(ngModel)]="form.organization.displayName"
-                maxlength="200"
-              >
+              <input name="displayName" [(ngModel)]="form.organization.displayName"
+                     maxlength="200">
             </label>
 
             <label>
@@ -61,26 +51,17 @@
 
             <label>
               Tenant code *
-              <input
-                name="tenantCode"
-                [(ngModel)]="form.organization.tenantCode"
-                maxlength="50"
-                pattern=".*\S.*"
-                required
-              >
+              <input name="tenantCode" [(ngModel)]="form.organization.tenantCode"
+                     maxlength="50" pattern=".*\S.*" required>
             </label>
 
             <label>
               Subdomain *
               <span class="suffix">
-                <input
-                  name="subdomain"
-                  [(ngModel)]="form.organization.subdomain"
-                  maxlength="63"
-                  pattern="[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?"
-                  title="Use lowercase letters, numbers, and internal hyphens."
-                  required
-                >
+                <input name="subdomain" [(ngModel)]="form.organization.subdomain"
+                       maxlength="63" pattern="[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?"
+                       title="Use lowercase letters, numbers, and internal hyphens."
+                       required>
                 <span>.arthaniti.in</span>
               </span>
             </label>
@@ -182,13 +163,9 @@
             <div class="grid two">
               @for (plan of availablePlans(); track plan.subscriptionPlanId) {
                 <label class="tile">
-                  <input
-                    type="radio"
-                    name="plan"
-                    required
-                    [checked]="form.planId === plan.subscriptionPlanId"
-                    (change)="selectPlan(plan.subscriptionPlanId)"
-                  >
+                  <input type="radio" name="plan" required
+                         [checked]="form.planId === plan.subscriptionPlanId"
+                         (change)="selectPlan(plan.subscriptionPlanId)">
                   <strong>{{ plan.name }}</strong>
                   @if (plan.description) {
                     <small>{{ plan.description }}</small>
@@ -203,7 +180,25 @@
         }
 
         @case (4) {
-          <p>Module configuration for {{ selectedPlan?.name }} is pending.</p>
+          @if (modulesLoading()) {
+            <p role="status">Loading tenant modules…</p>
+          } @else if (modulesError()) {
+            <p role="alert">{{ modulesError() }}</p>
+            <button type="button" (click)="loadModules()">Retry</button>
+          } @else if (moduleOptions().length === 0) {
+            <p role="status">No active modules are available for this tenant.</p>
+          } @else {
+            <div class="grid four" role="group" aria-label="Initial modules">
+              @for (name of moduleOptions(); track name) {
+                <label class="tile">
+                  <input #box type="checkbox"
+                         [checked]="form.moduleNames.includes(name)"
+                         (change)="toggleModule(name, box.checked)">
+                  <strong>{{ name }}</strong>
+                </label>
+              }
+            </div>
+          }
         }
 
         @case (5) {
@@ -246,7 +241,7 @@
 
             <div class="tile">
               <small>Modules</small>
-              <strong>Configuration pending</strong>
+              <strong>{{ form.moduleNames.join(', ') || 'No modules selected' }}</strong>
             </div>
           </div>
         }
@@ -265,11 +260,7 @@
           Save draft
         </button>
 
-        <button
-          class="primary"
-          type="submit"
-          [disabled]="busy() || (step >= 3 && (plansLoading() || !selectedPlan))"
-        >
+        <button class="primary" type="submit" [disabled]="continueDisabled">
           {{ busy() ? 'Creating…' : step === 5 ? 'Create tenant →' : 'Continue →' }}
         </button>
       </footer>

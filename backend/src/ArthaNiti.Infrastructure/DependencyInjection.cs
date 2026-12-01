@@ -133,6 +133,7 @@ public static class DependencyInjection
         services.AddScoped<IMenuPermissionService, MenuPermissionService>();
         services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
         services.AddScoped<IBranchService, BranchService>();
+        services.AddScoped<ITenantModuleService, TenantModuleService>();
 
 
         services.AddScoped<ITenantContactService, TenantContactService>();

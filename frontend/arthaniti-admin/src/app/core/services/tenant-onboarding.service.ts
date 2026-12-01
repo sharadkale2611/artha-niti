@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable } from 'rxjs';
+import { map } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
 import type {
@@ -19,7 +20,16 @@ export class TenantOnboardingService {
       `${this.apiUrl}/SubscriptionPlans`
     );
   }
-
+  getModuleOptions(): Observable<string[]> {
+    return this.http.get<{
+        data: { moduleName: string; isActive: boolean; isDeleted: boolean }[];
+    }>(`${this.apiUrl}/TenantModule`).pipe(
+        map(response => response.data
+        .filter(module => module.isActive && !module.isDeleted)
+        .map(module => module.moduleName)),
+        map(names => [...new Set(names)])
+    );
+    }
   create(
     request: TenantOnboardingRequest
   ): Observable<TenantOnboardingResponse> {

@@ -10,17 +10,6 @@ using System.Text.RegularExpressions;
 
 namespace ArthaNiti.Infrastructure.Services
 {
-
-    //public class TenantOnboardingService : ITenantOnboardingService
-    //{
-    //    public Task<int> CreateAsync(
-    //        TenantOnboardingCreateDto dto,
-    //        CancellationToken cancellationToken = default)
-    //    {
-    //        throw new NotImplementedException(
-    //            "Tenant onboarding is pending service integration.");
-    //    }
-
     public class TenantOnboardingService : ITenantOnboardingService
     {
         private readonly ArthaNitiDbContext _context;
@@ -29,7 +18,7 @@ namespace ArthaNiti.Infrastructure.Services
         private readonly ITenantDomainService _domainService;
        // private readonly IOnboardingAdministratorService _administratorService;
         private readonly ISubscriptionPlanService _subscriptionService;
-       // private readonly IOnboardingModuleService _moduleService;
+        private readonly ITenantModuleService _moduleService;
 
         public TenantOnboardingService(
             ArthaNitiDbContext context,
@@ -37,8 +26,8 @@ namespace ArthaNiti.Infrastructure.Services
             ITenantContactService contactService,
             ITenantDomainService domainService,
            // IOnboardingAdministratorService administratorService,
-            ISubscriptionPlanService subscriptionService)
-            //IOnboardingModuleService moduleService)
+            ISubscriptionPlanService subscriptionService,
+            ITenantModuleService moduleService)
         {
             _context = context;
             _tenantService = tenantService;
@@ -46,14 +35,14 @@ namespace ArthaNiti.Infrastructure.Services
             _domainService = domainService;
            // _administratorService = administratorService;
             _subscriptionService = subscriptionService;
-            //_moduleService = moduleService;
+            _moduleService = moduleService;
         }
         public async Task<int> CreateAsync(
             TenantOnboardingCreateDto dto,
             CancellationToken cancellationToken = default)
         {
             var organization = dto.Organization;
-            var subdomain = organization.Subdomain.Trim().ToLowerInvariant();
+            var subdomain = organization.Subdomain?.Trim().ToLowerInvariant();
             var plan = await _subscriptionService.GetByIdAsync(dto.PlanId);
 
             if (plan is null || !plan.IsActive)
@@ -61,17 +50,16 @@ namespace ArthaNiti.Infrastructure.Services
                 throw new ValidationException("Please select an active subscription plan.");
             }
 
-            if (!Regex.IsMatch(subdomain, @"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z"))
+            if (string.IsNullOrEmpty(subdomain) ||
+                !Regex.IsMatch(subdomain, @"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z"))
             {
                 throw new ValidationException(
                     "Enter a valid subdomain, for example 'btdservices'.");
             }
 
-            if (dto.ModuleNames.Any(name =>
-                string.IsNullOrWhiteSpace(name) || name.Trim().Length > 100))
+            if (dto.ModuleNames is null)
             {
-                throw new ValidationException(
-                    "Each module name must contain between 1 and 100 characters.");
+                throw new ValidationException("ModuleNames must be an array.");
             }
 
             var moduleNames = dto.ModuleNames
@@ -122,6 +110,18 @@ namespace ArthaNiti.Infrastructure.Services
 
             ////await _moduleService.EnableModulesAsync(
             ////    tenantId, dto.PlanId, moduleNames, cancellationToken);
+           
+            foreach (var moduleName in moduleNames)
+            {
+                await _moduleService.CreateForTenantAsync(
+                    tenantId,
+                    new TenantModuleCreateDto
+                    {
+                        ModuleName = moduleName,
+                        IsActive = true
+                    },
+                    cancellationToken);
+            }
 
             await transaction.CommitAsync(cancellationToken);
 

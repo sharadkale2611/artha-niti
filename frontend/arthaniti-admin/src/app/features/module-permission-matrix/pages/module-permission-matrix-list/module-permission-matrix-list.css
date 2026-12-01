@@ -1,0 +1,187 @@
+/* ==============================
+   Module Permission Matrix
+   ============================== */
+
+.permission-matrix {
+  font-family: 'Inter', 'Segoe UI', system-ui, -apple-system, sans-serif;
+}
+
+/* Header */
+.permission-matrix h2 {
+  font-size: 1.5rem;
+  font-weight: 600;
+  color: #1a1a1a;
+  margin-bottom: 0.25rem;
+}
+
+.permission-matrix .text-muted {
+  font-size: 0.9rem;
+}
+
+/* Card */
+.permission-matrix .card {
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.permission-matrix .card-header {
+  border-bottom: 1px solid #eaecf0;
+  background-color: #ffffff !important;
+}
+
+/* Search & Filters */
+.permission-matrix .input-group-text {
+  border-right: 0;
+  color: #667085;
+}
+
+.permission-matrix .form-control {
+  border-left: 0;
+  box-shadow: none;
+}
+
+.permission-matrix .form-control:focus {
+  border-color: #d0d5dd;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.permission-matrix .form-select {
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.permission-matrix .form-select:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.15);
+}
+
+/* Platform Scope Badge */
+.permission-matrix .badge.bg-success-subtle {
+  font-weight: 500;
+  font-size: 0.8rem;
+  border-radius: 20px;
+  letter-spacing: 0.3px;
+}
+
+/* Table */
+.permission-matrix .table {
+  margin-bottom: 0;
+}
+
+.permission-matrix .table thead th {
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: #667085;
+  background-color: #f9fafb !important;
+  border-bottom: 1px solid #eaecf0;
+  padding: 14px 16px;
+  white-space: nowrap;
+}
+
+.permission-matrix .table tbody td {
+  padding: 14px 16px;
+  vertical-align: middle;
+  border-bottom: 1px solid #f2f4f7;
+  font-size: 0.9rem;
+}
+
+.permission-matrix .table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.permission-matrix .table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.permission-matrix .table .fw-semibold {
+  color: #101828;
+  font-weight: 500;
+}
+
+/* Checkboxes */
+.permission-matrix .form-check-input {
+  width: 1.2em;
+  height: 1.2em;
+  margin-top: 0;
+  cursor: pointer;
+  border: 2px solid #d0d5dd;
+  border-radius: 6px;
+  transition: all 0.15s ease;
+}
+
+.permission-matrix .form-check-input:checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.permission-matrix .form-check-input:focus {
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.2);
+}
+
+.permission-matrix .form-check-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Empty State */
+.permission-matrix .bi-inbox {
+  opacity: 0.5;
+}
+
+/* Pagination */
+.permission-matrix .card-footer {
+  border-top: 1px solid #eaecf0;
+}
+
+.permission-matrix .pagination .page-link {
+  border-radius: 6px;
+  margin: 0 2px;
+  color: #344054;
+  border-color: #d0d5dd;
+  font-size: 0.85rem;
+  padding: 0.35rem 0.75rem;
+}
+
+.permission-matrix .pagination .page-item.active .page-link {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+}
+
+.permission-matrix .pagination .page-item.disabled .page-link {
+  color: #98a2b3;
+  background-color: #f9fafb;
+}
+
+/* Alerts */
+.permission-matrix .alert {
+  border-radius: 10px;
+  border: none;
+  font-size: 0.9rem;
+}
+
+/* Loading Spinner */
+.permission-matrix .spinner-border {
+  width: 2.2rem;
+  height: 2.2rem;
+}
+
+/* Responsive adjustments */
+@media (max-width: 768px) {
+  .permission-matrix h2 {
+    font-size: 1.3rem;
+  }
+
+  .permission-matrix .table thead th,
+  .permission-matrix .table tbody td {
+    padding: 10px 12px;
+    font-size: 0.85rem;
+  }
+
+  .permission-matrix .form-check-input {
+    width: 1.1em;
+    height: 1.1em;
+  }
+}

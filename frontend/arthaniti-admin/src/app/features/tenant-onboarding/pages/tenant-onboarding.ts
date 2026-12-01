@@ -46,6 +46,11 @@ export class TenantOnboarding {
   readonly availablePlans = signal<SubscriptionPlanOption[]>([]);
   readonly plansLoading = signal(false);
   readonly plansError = signal('');
+
+  readonly moduleOptions = signal<string[]>([]);
+  readonly modulesLoading = signal(false);
+  readonly modulesError = signal('');
+
   readonly busy = signal(false);
   readonly notice = signal('');
   readonly createdTenantId = signal<number | null>(null);
@@ -56,12 +61,23 @@ export class TenantOnboarding {
   constructor() {
     this.restoreDraft();
     this.loadPlans();
+    this.loadModules();
   }
 
   get selectedPlan(): SubscriptionPlanOption | undefined {
     return this.availablePlans().find(
       plan => plan.subscriptionPlanId === this.form.planId
     );
+  }
+
+  get continueDisabled(): boolean {
+    if (this.busy()) return true;
+
+    if (this.step >= 3 && (this.plansLoading() || !this.selectedPlan)) {
+      return true;
+    }
+
+    return this.step >= 4 && (this.modulesLoading() || !!this.modulesError());
   }
 
   loadPlans(): void {
@@ -77,6 +93,7 @@ export class TenantOnboarding {
 
         if (!this.selectedPlan) {
           this.form.planId = 0;
+          this.form.moduleNames = [];
           this.step = Math.min(this.step, 3);
         }
       },
@@ -89,12 +106,52 @@ export class TenantOnboarding {
     });
   }
 
+  loadModules(): void {
+    if (this.modulesLoading()) return;
+
+    this.modulesLoading.set(true);
+    this.modulesError.set('');
+
+    this.api.getModuleOptions().subscribe({
+      next: names => {
+        this.moduleOptions.set(names);
+
+        // A saved draft may contain a module that is no longer active.
+        const selected = new Set(this.form.moduleNames);
+        this.form.moduleNames = names.filter(name => selected.has(name));
+
+        this.modulesLoading.set(false);
+      },
+      error: () => {
+        this.modulesLoading.set(false);
+        this.modulesError.set('Could not load tenant modules. Please retry.');
+
+        // A draft reopened on Review needs access to the Retry button.
+        this.step = Math.min(this.step, 4);
+      },
+    });
+  }
+
   selectPlan(planId: number): void {
     if (this.form.planId === planId) return;
 
     this.form.planId = planId;
     this.form.moduleNames = [];
     this.notice.set('');
+  }
+
+  toggleModule(name: string, checked: boolean): void {
+    const selected = new Set(this.form.moduleNames);
+
+    if (checked) {
+      selected.add(name);
+    } else {
+      selected.delete(name);
+    }
+
+    this.form.moduleNames = this.moduleOptions().filter(option =>
+      selected.has(option)
+    );
   }
 
   previous(): void {
@@ -129,11 +186,7 @@ export class TenantOnboarding {
       const draft = JSON.parse(raw);
       const restored = newApplication();
 
-      for (const group of [
-        'organization',
-        'contact',
-        'administrator',
-      ] as const) {
+      for (const group of ['organization', 'contact', 'administrator'] as const) {
         for (const key of Object.keys(restored[group])) {
           const value = draft?.form?.[group]?.[key];
 
@@ -145,13 +198,19 @@ export class TenantOnboarding {
 
       const savedPlanId = draft?.form?.planId;
 
-      // Older drafts used local plan IDs. Ask for a fresh selection.
       if (
         draft?.planSource === 'api' &&
         Number.isInteger(savedPlanId) &&
         savedPlanId > 0
       ) {
         restored.planId = savedPlanId;
+
+        const savedNames: unknown = draft.form.moduleNames;
+        if (Array.isArray(savedNames)) {
+          restored.moduleNames = savedNames.filter(
+            (name): name is string => typeof name === 'string'
+          );
+        }
       }
 
       this.form = restored;
@@ -168,16 +227,10 @@ export class TenantOnboarding {
   }
 
   advance(element: HTMLFormElement): void {
-    if (this.busy() || this.createdTenantId() !== null) return;
+    if (this.continueDisabled || this.createdTenantId() !== null) return;
     if (!element.reportValidity()) return;
 
     this.notice.set('');
-
-    if (this.step >= 3 && !this.selectedPlan) {
-      this.step = 3;
-      this.notice.set('Please select an active subscription plan.');
-      return;
-    }
 
     if (this.step < this.steps.length - 1) {
       this.step++;
