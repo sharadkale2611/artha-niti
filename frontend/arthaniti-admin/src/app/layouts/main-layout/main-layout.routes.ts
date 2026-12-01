@@ -15,7 +15,14 @@ export const MAIN_ROUTES: Routes = [
         loadComponent: () =>
           import('../../features/dashboard/dashboard').then((m) => m.Dashboard),
       },
-     
+     // ========== Module Permission Matrix ==========
+       {
+        path: 'admin/module-permission-matrix',
+        loadChildren: () =>
+          import('../../features/module-permission-matrix/module-permission-matrix.routes')
+            .then((m) => m.MODULEPERMISSIONMATRIX_ROUTES),
+      },
+      // ==============================================
       {
         path: '',
         redirectTo: 'dashboard',

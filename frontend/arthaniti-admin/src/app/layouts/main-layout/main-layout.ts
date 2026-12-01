@@ -21,19 +21,19 @@ export class MainLayout {
 
   readonly menu: MenuNode[] = [
     { type: 'item', text: 'Dashboard', route: '/dashboard', icon: 'bi-speedometer' },
-    // {
-    //   type: 'group',
-    //   text: 'Customers',
-    //   icon: 'bi-people',
-    //   children: [
-    //     {
-    //       type: 'item',
-    //       text: 'Customer Records',
-    //       route: '/customers',
-    //       icon: 'bi-person-lines-fill',
-    //     },
-    //   ],
-    // },
+    {
+    type: 'group',
+    text: 'Administration',
+    icon: 'bi-gear',
+    children: [
+      {
+        type: 'item',
+        text: 'Module Permission Matrix',
+        route: '/admin/module-permission-matrix',
+        icon: 'bi-shield-lock',
+      },
+    ],
+  },
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',
