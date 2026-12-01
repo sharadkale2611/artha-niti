@@ -26,6 +26,8 @@ namespace ArthaNiti.Application.DTOs
 
         [StringLength(30)]
         public string? PhoneNumber { get; set; }
+        [StringLength(500)]
+        public string? Logo { get; set; }
 
         [Range(1, 4)]
         public int Status { get; set; } = 1;

@@ -115,6 +115,41 @@ public class TenantController : ControllerBase
         }
     }
 
+    [HttpPost("{id:int}/logo")]
+    [Consumes("multipart/form-data")]
+    public async Task<IActionResult> UploadLogo(
+    int id,
+    IFormFile logo,
+    CancellationToken cancellationToken)
+    {
+        if (id <= 0)
+            return BadRequest(Failure("Invalid Tenant ID."));
+
+        if (logo == null || logo.Length == 0)
+            return BadRequest(Failure("Please select a logo."));
+
+        try
+        {
+            var tenant = await _service.UploadLogoAsync(
+                id,
+                logo,
+                cancellationToken);
+
+            if (tenant == null)
+                return NotFound(Failure($"Tenant {id} was not found."));
+
+            return Ok(Success("Tenant logo uploaded successfully.", tenant));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(Failure(ex.Message));
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            return ServerError(ex);
+        }
+    }
+
     [HttpDelete("{id:int}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {

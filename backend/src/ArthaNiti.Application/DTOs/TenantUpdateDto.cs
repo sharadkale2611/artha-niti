@@ -31,6 +31,9 @@ namespace ArthaNiti.Application.DTOs
         [StringLength(30)]
         public string? PhoneNumber { get; set; }
 
+        [StringLength(500)]
+        public string? Logo { get; set; }
+
         public int? Status { get; set; }
 
         public bool? IsActive { get; set; }
