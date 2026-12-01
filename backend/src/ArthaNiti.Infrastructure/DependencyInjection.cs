@@ -136,7 +136,7 @@ public static class DependencyInjection
         services.AddScoped<ITenantModuleService, TenantModuleService>();
         services.AddScoped<ISubscriptionFeatureService, SubscriptionFeatureService>();
         services.AddScoped<ISubscriptionPlanPriceService, SubscriptionPlanPriceService>();
-
+        services.AddScoped<ITenantSubscriptionService, TenantSubscriptionService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================
