@@ -3,192 +3,179 @@
 
   <!-- Page Header -->
   <div class="page-header">
-    <div>
-      <h1>Tenant Management</h1>
-      <p>Manage tenants, organizations and their platform access.</p>
+
+    <div class="page-title">
+      <div class="title-icon">
+        <i class="bi bi-buildings"></i>
+      </div>
+
+      <div>
+        <h2>Tenant Management</h2>
+        <p>Manage and monitor all your organizations</p>
+      </div>
     </div>
 
-    <button class="primary-btn" (click)="openCreateDialog()">
-      <span>+</span> Create Tenant
+    <button
+      type="button"
+      class="create-tenant-btn"
+      (click)="openCreateDialog()">
+
+      <i class="bi bi-plus-lg"></i>
+      Create Tenant
+
     </button>
-  </div>
-
-  <!-- Statistics -->
-  <div class="stats-grid">
-
-    <div class="stat-card">
-      <div class="stat-icon icon-blue">🏢</div>
-      <div>
-        <p>Total Tenants</p>
-        <h2>{{ totalTenants }}</h2>
-      </div>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-icon icon-green">✓</div>
-      <div>
-        <p>Active Tenants</p>
-        <h2>{{ activeTenants }}</h2>
-      </div>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-icon icon-orange">⏸</div>
-      <div>
-        <p>Inactive Tenants</p>
-        <h2>{{ inactiveTenants }}</h2>
-      </div>
-    </div>
-
-    <div class="stat-card">
-      <div class="stat-icon icon-red">⚠</div>
-      <div>
-        <p>Suspended</p>
-        <h2>{{ suspendedTenants }}</h2>
-      </div>
-    </div>
 
   </div>
 
-  <!-- Table Section -->
-  <div class="table-card">
 
-    <div class="table-toolbar">
+  <!-- Filter Section -->
+  <div class="tenant-toolbar">
+
+    <div class="toolbar-heading">
+
       <div>
-        <h2>All Tenants</h2>
-        <p>{{ filteredTenants.length }} tenants found</p>
+        <h3>All Organizations</h3>
+        <p>
+          Showing {{ filteredTenants.length }} of
+          {{ tenants.length }} organizations
+        </p>
       </div>
 
-      <div class="filters">
+      <button
+        type="button"
+        class="reset-btn"
+        (click)="clearFilters()">
 
-        <div class="search-box">
-          <span>⌕</span>
-          <input
-            type="text"
-            [(ngModel)]="searchText"
-            placeholder="Search tenants..." />
-        </div>
+        <i class="bi bi-arrow-counterclockwise"></i>
+        Reset Filters
 
-        <select [(ngModel)]="statusFilter">
-          <option value="all">All Statuses</option>
-          <option value="1">Active</option>
-          <option value="2">Inactive</option>
-          <option value="3">Suspended</option>
-        </select>
+      </button>
 
-        <select [(ngModel)]="activeFilter">
-          <option value="all">All Activity</option>
-          <option value="true">Enabled</option>
-          <option value="false">Disabled</option>
+    </div>
+
+
+    <div class="filter-section">
+
+      <!-- Search All -->
+      <div class="filter-control search-control">
+
+        <i class="bi bi-search"></i>
+
+        <input
+          type="text"
+          [(ngModel)]="searchText"
+          placeholder="Search anything..."
+          aria-label="Search all organizations" />
+
+      </div>
+
+
+      <!-- Organization Status -->
+      <div class="filter-control">
+
+        <i class="bi bi-building-check"></i>
+
+        <select
+          [(ngModel)]="statusFilter"
+          aria-label="Organization status">
+
+          <option value="">All Organization Status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+          <option value="Suspended">Suspended</option>
+
         </select>
 
       </div>
-    </div>
 
-    <!-- Table -->
-    <div class="table-wrapper">
-      <table>
-        <thead>
-          <tr>
-            <th>Tenant</th>
-            <th>Code</th>
-            <th>Slug</th>
-            <th>Email</th>
-            <th>Phone</th>
-            <th>Status</th>
-            <th>Active</th>
-            <th>Created</th>
-            <th>Actions</th>
-          </tr>
-        </thead>
 
-        <tbody>
-          <tr *ngFor="let tenant of filteredTenants">
+      <!-- Subscription Status -->
+      <div class="filter-control">
 
-            <td>
-              <div class="tenant-info">
-                <div class="tenant-avatar">
-                  <img
-                    *ngIf="tenant.logo"
-                    [src]="tenant.logo"
-                    alt="Tenant logo" />
-                  <span *ngIf="!tenant.logo">
-                    {{ tenant.name.charAt(0).toUpperCase() }}
-                  </span>
-                </div>
+        <i class="bi bi-credit-card"></i>
 
-                <div class="tenant-name">
-                  <strong>{{ tenant.name }}</strong>
-                  <small>ID: {{ tenant.tenantId }}</small>
-                </div>
-              </div>
-            </td>
+        <select
+          [(ngModel)]="subscriptionFilter"
+          aria-label="Subscription status">
 
-            <td>
-              <span class="code-text">{{ tenant.code }}</span>
-            </td>
+          <option value="">All Subscription Status</option>
+          <option value="Active">Active</option>
+          <option value="Expiring">Expiring</option>
+          <option value="Trial">Trial</option>
+          <option value="Expired">Expired</option>
+          <option value="Cancelled">Cancelled</option>
 
-            <td>{{ tenant.slug }}</td>
+        </select>
 
-            <td>{{ tenant.email || '-' }}</td>
+      </div>
 
-            <td>{{ tenant.phoneNumber || '-' }}</td>
 
-            <td>
-              <span class="status-badge" [ngClass]="getStatusClass(tenant.status)">
-                {{ getStatusLabel(tenant.status) }}
-              </span>
-            </td>
+      <!-- Sort Organizations -->
+      <div class="filter-control">
 
-            <td>
-              <span [class.active-text]="tenant.isActive"
-                    [class.inactive-text]="!tenant.isActive">
-                {{ tenant.isActive ? 'Enabled' : 'Disabled' }}
-              </span>
-            </td>
+        <i class="bi bi-sort-alpha-down"></i>
 
-            <td>{{ tenant.createdAt | date:'dd MMM yyyy' }}</td>
+        <select
+          [(ngModel)]="sortBy"
+          aria-label="Sort organizations">
 
-            <td>
-              <div class="actions">
-                <button class="action-btn edit-btn"
-                        title="Edit"
-                        (click)="openEditDialog(tenant)">✎</button>
+          <option value="nameAsc">Name: A to Z</option>
+          <option value="nameDesc">Name: Z to A</option>
+          <option value="newest">Newest First</option>
+          <option value="oldest">Oldest First</option>
+          <option value="usersHigh">Users: High to Low</option>
+          <option value="usersLow">Users: Low to High</option>
 
-                <button class="action-btn toggle-btn"
-                        title="Toggle Active"
-                        (click)="toggleActive(tenant)">
-                  {{ tenant.isActive ? '⏸' : '▶' }}
-                </button>
+        </select>
 
-                <button class="action-btn delete-btn"
-                        title="Delete"
-                        (click)="deleteTenant(tenant)">🗑</button>
-              </div>
-            </td>
+      </div>
 
-          </tr>
-
-          <tr *ngIf="filteredTenants.length === 0">
-            <td colspan="9" class="empty-state">
-              <div class="empty-icon">🏢</div>
-              <h3>No tenants found</h3>
-              <p>Try changing your filters or create a new tenant.</p>
-            </td>
-          </tr>
-
-        </tbody>
-      </table>
     </div>
 
   </div>
 
-  <!-- Create / Edit Dialog -->
-  <app-tenant-dialog
-    [isOpen]="isDialogOpen"
-    [tenant]="selectedTenant"
-    (close)="closeDialog()"
-    (save)="saveTenant($event)">
-  </app-tenant-dialog>
+
+  <!-- Tenant Card Grid -->
+  <div
+    class="tenant-grid"
+    *ngIf="filteredTenants.length > 0">
+
+    <app-tenant-card
+      *ngFor="let tenant of filteredTenants"
+      [tenant]="tenant"
+      (view)="viewTenant($event)"
+      (edit)="editTenant($event)">
+    </app-tenant-card>
+
+  </div>
+
+
+  <!-- Empty State -->
+  <div
+    class="empty-state"
+    *ngIf="filteredTenants.length === 0">
+
+    <div class="empty-icon">
+      <i class="bi bi-buildings"></i>
+    </div>
+
+    <h3>No Organizations Found</h3>
+
+    <p>
+      We couldn't find any organizations matching your search
+      or selected filters.
+    </p>
+
+    <button
+      type="button"
+      class="empty-reset-btn"
+      (click)="clearFilters()">
+
+      <i class="bi bi-arrow-counterclockwise"></i>
+      Clear Filters
+
+    </button>
+
+  </div>
 
 </div>
