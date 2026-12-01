@@ -1,15 +1,31 @@
 import { HttpClient } from '@angular/common/http';
-import { Injectable, inject } from '@angular/core';
+import { inject, Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
 import { environment } from '../../../environments/environment';
-import { TenantOnboardingRequest } from '../models/tenant-onboarding';
+import type {
+  SubscriptionPlanOption,
+  TenantOnboardingRequest,
+  TenantOnboardingResponse,
+} from '../models/tenant-onboarding';
 
 @Injectable({ providedIn: 'root' })
 export class TenantOnboardingService {
   private readonly http = inject(HttpClient);
+  private readonly apiUrl = environment.apiUrl.replace(/\/$/, '');
 
-  create(request: TenantOnboardingRequest) {
-    return this.http.post<{ success: boolean; message?: string; data: number | { tenantId: number } }>(
-      environment.apiUrl.replace(/\/$/, '') + '/TenantOnboarding', request
+  getSubscriptionPlans(): Observable<SubscriptionPlanOption[]> {
+    return this.http.get<SubscriptionPlanOption[]>(
+      `${this.apiUrl}/SubscriptionPlans`
+    );
+  }
+
+  create(
+    request: TenantOnboardingRequest
+  ): Observable<TenantOnboardingResponse> {
+    return this.http.post<TenantOnboardingResponse>(
+      `${this.apiUrl}/TenantOnboarding`,
+      request
     );
   }
 }

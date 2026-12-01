@@ -1,21 +1,75 @@
-export const modules = ['Client Management', 'GST Management', 'Income Tax Management',
-  'TDS Management', 'Audit Management', 'Staff Management', 'Task Management',
-  'Document Management', 'Billing and Payments', 'Notifications', 'Reports and Analytics'];
+export interface SubscriptionPlanOption {
+  subscriptionPlanId: number;
+  code: string;
+  name: string;
+  description: string | null;
+  trialDays: number;
+  isActive: boolean;
+}
 
-export const plans = [
-  { id: 1, title: 'Free Trial · ₹0/mo', detail: '5 users · 1 branch · 5 GB · 14 day trial', count: 5 },
-  { id: 2, title: 'Starter · ₹2,499/mo', detail: '10 users · 2 branches · 25 GB', count: 6 },
-  { id: 3, title: 'Professional · ₹6,499/mo', detail: '30 users · 5 branches · 100 GB', count: 9 },
-  { id: 4, title: 'Enterprise · ₹14,999/mo', detail: '100 users · 20 branches · 500 GB', count: 11 }
-];
+export interface TenantOnboardingRequest {
+  organization: {
+    tenantName: string;
+    displayName: string;
+    businessType: string;
+    tenantCode: string;
+    subdomain: string;
+  };
 
-export function newApplication() {
+  contact: {
+    contactPersonName: string;
+    email: string;
+    phoneNumber: string;
+    gstin: string;
+    pan: string;
+    city: string;
+    state: string;
+    pinCode: string;
+    address: string;
+  };
+
+  administrator: {
+    fullName: string;
+    email: string;
+    roleCode: string;
+  };
+
+  planId: number;
+  moduleNames: string[];
+}
+
+export interface TenantOnboardingResponse {
+  success: boolean;
+  message?: string;
+  data: number | { tenantId: number } | null;
+}
+
+export function newApplication(): TenantOnboardingRequest {
   return {
-    organization: { tenantName: '', displayName: '', businessType: 'CA Firm', tenantCode: '', subdomain: '' },
-    contact: { contactPersonName: '', email: '', phoneNumber: '', gstin: '', pan: '', city: '', state: '', pinCode: '', address: '' },
-    administrator: { fullName: '', email: '', roleCode: 'TenantAdmin' },
-    planId: plans[1].id,
-    moduleNames: modules.slice(0, plans[1].count)
+    organization: {
+      tenantName: '',
+      displayName: '',
+      businessType: 'CA Firm',
+      tenantCode: '',
+      subdomain: '',
+    },
+    contact: {
+      contactPersonName: '',
+      email: '',
+      phoneNumber: '',
+      gstin: '',
+      pan: '',
+      city: '',
+      state: '',
+      pinCode: '',
+      address: '',
+    },
+    administrator: {
+      fullName: '',
+      email: '',
+      roleCode: 'TenantAdmin',
+    },
+    planId: 0,
+    moduleNames: [],
   };
 }
-export type TenantOnboardingRequest = ReturnType<typeof newApplication>;
