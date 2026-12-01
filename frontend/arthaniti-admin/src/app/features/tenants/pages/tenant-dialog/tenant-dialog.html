@@ -1,0 +1,112 @@
+
+<div class="dialog-backdrop" *ngIf="isOpen" (click)="closeDialog()">
+
+  <div class="tenant-dialog" (click)="$event.stopPropagation()">
+
+    <div class="dialog-header">
+      <div>
+        <h2>{{ tenant ? 'Edit Tenant' : 'Create Tenant' }}</h2>
+        <p>{{ tenant ? 'Update tenant information' : 'Add a new tenant to the platform' }}</p>
+      </div>
+
+      <button type="button" class="close-btn" (click)="closeDialog()">×</button>
+    </div>
+
+    <form (ngSubmit)="onSubmit()">
+
+      <div class="form-grid">
+
+        <div class="form-group">
+          <label>Tenant Code <span>*</span></label>
+          <input
+            type="text"
+            name="code"
+            [(ngModel)]="formData.code"
+            placeholder="e.g. TEN001"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label>Tenant Name <span>*</span></label>
+          <input
+            type="text"
+            name="name"
+            [(ngModel)]="formData.name"
+            (ngModelChange)="onNameChange()"
+            placeholder="Enter tenant name"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label>Slug <span>*</span></label>
+          <input
+            type="text"
+            name="slug"
+            [(ngModel)]="formData.slug"
+            placeholder="tenant-slug"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label>Email</label>
+          <input
+            type="email"
+            name="email"
+            [(ngModel)]="formData.email"
+            placeholder="tenant@example.com" />
+        </div>
+
+        <div class="form-group">
+          <label>Phone Number</label>
+          <input
+            type="tel"
+            name="phoneNumber"
+            [(ngModel)]="formData.phoneNumber"
+            placeholder="+91 00000 00000" />
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
+          <select name="status" [(ngModel)]="formData.status">
+            <option [ngValue]="1">Active</option>
+            <option [ngValue]="2">Inactive</option>
+            <option [ngValue]="3">Suspended</option>
+          </select>
+        </div>
+
+        <div class="form-group full-width">
+          <label>Logo URL</label>
+          <input
+            type="text"
+            name="logo"
+            [(ngModel)]="formData.logo"
+            placeholder="Enter logo image URL" />
+        </div>
+
+        <div class="form-group full-width active-row">
+          <div>
+            <label>Active</label>
+            <p>Enable or disable this tenant</p>
+          </div>
+
+          <label class="switch">
+            <input
+              type="checkbox"
+              name="isActive"
+              [(ngModel)]="formData.isActive" />
+            <span class="slider"></span>
+          </label>
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+        <button type="button" class="btn-cancel" (click)="closeDialog()">Cancel</button>
+        <button type="submit" class="btn-save">
+          {{ tenant ? 'Update Tenant' : 'Create Tenant' }}
+        </button>
+      </div>
+
+    </form>
+  </div>
+</div>

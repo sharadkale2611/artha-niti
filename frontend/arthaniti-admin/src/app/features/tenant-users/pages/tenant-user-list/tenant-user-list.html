@@ -1,0 +1,145 @@
+
+<div class="page-container">
+
+  <div class="page-header">
+    <div>
+      <h1>Tenant Users</h1>
+      <p>Manage users assigned to different tenants</p>
+    </div>
+
+    <button class="btn-add" (click)="openCreateDialog()">
+      + Add Tenant User
+    </button>
+  </div>
+
+  <div class="filter-section">
+
+    <div class="search-box">
+      <input
+        type="text"
+        placeholder="Search by User ID or Tenant..."
+        [(ngModel)]="searchText" />
+    </div>
+
+    <div class="tenant-filter">
+      <select [(ngModel)]="selectedTenantId">
+        <option [ngValue]="0">All Tenants</option>
+
+        <option
+          *ngFor="let tenant of tenants"
+          [ngValue]="tenant.tenantId">
+          {{ tenant.name }}
+        </option>
+      </select>
+    </div>
+
+  </div>
+
+  <div class="table-card">
+
+    <div class="table-responsive">
+
+      <table>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Tenant</th>
+            <th>User ID</th>
+            <th>Primary User</th>
+            <th>Joined At</th>
+            <th>Status</th>
+            <th>Active</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let user of filteredUsers; let i = index">
+
+            <td>{{ i + 1 }}</td>
+
+            <td class="tenant-name">
+              {{ getTenantName(user.tenantId) }}
+            </td>
+
+            <td>{{ user.userId }}</td>
+
+            <td>
+              <span
+                class="badge"
+                [class.primary]="user.isPrimary"
+                [class.normal]="!user.isPrimary">
+                {{ user.isPrimary ? 'Primary' : 'Standard' }}
+              </span>
+            </td>
+
+            <td>{{ user.joinedAt | date:'dd MMM yyyy' }}</td>
+
+            <td>
+              <span
+                class="badge"
+                [class.active]="user.status === 1"
+                [class.inactive]="user.status !== 1">
+                {{ user.status === 1 ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+
+            <td>
+              <span
+                class="status-dot"
+                [class.enabled]="user.isActive"
+                [class.disabled]="!user.isActive">
+              </span>
+              {{ user.isActive ? 'Yes' : 'No' }}
+            </td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button
+                  class="btn-edit"
+                  title="Edit"
+                  (click)="openEditDialog(user)">
+                  Edit
+                </button>
+
+                <button
+                  class="btn-delete"
+                  title="Delete"
+                  (click)="deleteUser(user)">
+                  Delete
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredUsers.length === 0">
+            <td colspan="8" class="no-data">
+              No tenant users found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="table-footer">
+      Total Records: <strong>{{ filteredUsers.length }}</strong>
+    </div>
+
+  </div>
+
+</div>
+
+<app-tenant-user-dialog
+  [visible]="showDialog"
+  [editMode]="editMode"
+  [tenantUser]="selectedUser"
+  [tenants]="tenants"
+  (save)="saveUser($event)"
+  (close)="closeDialog()">
+</app-tenant-user-dialog>
