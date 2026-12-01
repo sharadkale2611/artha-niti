@@ -1,43 +1,25 @@
 
-import { Component } from '@angular/core';
+import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+
 import { UserDialogComponent } from '../user-roles-dialog/user-roles-dialog';
 
-export type UserRole =
-  | 'Tenant Admin'
-  | 'Manager'
-  | 'Read-only User'
-  | 'Partner'
-  | 'Accountant'
-  | 'Staff';
+import { UserService } from '../../../../core/services/user-role.service';
 
-export type UserStatus = 'active' | 'inactive';
+import {
+  TenantUser,
+  UserRole,
+  UserStatus,
+  DialogMode,
+  UserDialogData,
+  TenantOption,
+  UserCreate,
+  UserUpdate,
+  TenantAssignmentCreate
+} from '../../../../core/models/user-role.model';
 
-export interface TenantMembership {
-  tenant: string;
-  role: UserRole;
-}
-
-export interface TenantUser {
-  id: number;
-  fullName: string;
-  email: string;
-  role: UserRole;
-  status: UserStatus;
-  memberships: TenantMembership[];
-}
-
-export type DialogMode = 'create' | 'edit' | 'assign';
-
-export interface UserDialogData {
-  fullName: string;
-  email: string;
-  role: UserRole;
-  status: UserStatus;
-  tenant: string;
-  membershipRole: UserRole;
-}
+import { Observable } from 'rxjs';
 
 @Component({
   selector: 'app-user-list',
@@ -50,9 +32,13 @@ export interface UserDialogData {
   templateUrl: './user-roles-list.html',
   styleUrls: ['./user-roles-list.css']
 })
-export class UserListComponent {
+export class UserListComponent implements OnInit {
+
+  private readonly userService = inject(UserService);
 
   Math = Math;
+
+  users: TenantUser[] = [];
 
   roles: UserRole[] = [
     'Tenant Admin',
@@ -63,138 +49,7 @@ export class UserListComponent {
     'Staff'
   ];
 
-  tenants: string[] = [
-    'Mehta',
-    'Sharma',
-    'Pinnacle',
-    'Crestline',
-    'ClearPath',
-    'Aarav',
-    'Kapoor',
-    'Veda',
-    'Sahyadri',
-    'Banyan',
-    'Blue',
-    'Nair',
-    'Summit',
-    'Ledgerwise',
-    'Kaveri',
-    'Triveni'
-  ];
-
-  users: TenantUser[] = [
-    {
-      id: 1,
-      fullName: 'Aditi Shah',
-      email: 'aditi.shah@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Mehta', role: 'Tenant Admin' },
-        { tenant: 'Sharma', role: 'Manager' },
-        { tenant: 'Pinnacle', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 2,
-      fullName: 'Rohan Mehta',
-      email: 'rohan.mehta@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Sharma', role: 'Read-only User' },
-        { tenant: 'ClearPath', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 3,
-      fullName: 'Neha Iyer',
-      email: 'neha.iyer@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Pinnacle', role: 'Read-only User' },
-        { tenant: 'Crestline', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 4,
-      fullName: 'Vikram Rao',
-      email: 'vikram.rao@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Aarav', role: 'Read-only User' },
-        { tenant: 'Kapoor', role: 'Manager' }
-      ]
-    },
-    {
-      id: 5,
-      fullName: 'Ishita Kapoor',
-      email: 'ishita.kapoor@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Kapoor', role: 'Manager' },
-        { tenant: 'Veda', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 6,
-      fullName: 'Karan Patel',
-      email: 'karan.patel@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Sahyadri', role: 'Tenant Admin' },
-        { tenant: 'Banyan', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 7,
-      fullName: 'Priya Nair',
-      email: 'priya.nair@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Blue', role: 'Read-only User' },
-        { tenant: 'Sahyadri', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 8,
-      fullName: 'Arjun Joshi',
-      email: 'arjun.joshi@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Nair', role: 'Read-only User' },
-        { tenant: 'Summit', role: 'Manager' }
-      ]
-    },
-    {
-      id: 9,
-      fullName: 'Mira Desai',
-      email: 'mira.desai@mail.in',
-      role: 'Staff',
-      status: 'active',
-      memberships: [
-        { tenant: 'Ledgerwise', role: 'Manager' },
-        { tenant: 'Kaveri', role: 'Read-only User' }
-      ]
-    },
-    {
-      id: 10,
-      fullName: 'Dev Kulkarni',
-      email: 'dev.kulkarni@mail.in',
-      role: 'Staff',
-      status: 'inactive',
-      memberships: [
-        { tenant: 'Triveni', role: 'Read-only User' },
-        { tenant: 'Blue', role: 'Read-only User' }
-      ]
-    }
-  ];
+  tenants: TenantOption[] = [];
 
   searchTerm = '';
 
@@ -202,13 +57,42 @@ export class UserListComponent {
   pageSize = 10;
 
   isDialogOpen = false;
+  isLoading = false;
+  isSaving = false;
+
+  errorMessage = '';
 
   dialogMode: DialogMode = 'create';
 
   selectedUser: TenantUser | null = null;
 
-  get filteredUsers(): TenantUser[] {
+  ngOnInit(): void {
+    this.loadUsers();
+  }
 
+  // FETCH USERS
+
+  loadUsers(): void {
+    this.isLoading = true;
+    this.errorMessage = '';
+
+    this.userService.getUsers().subscribe({
+      next: (response: TenantUser[]) => {
+        this.users = response ?? [];
+        this.currentPage = 1;
+        this.isLoading = false;
+      },
+      error: (error) => {
+        console.error('Error loading users:', error);
+        this.errorMessage = 'Unable to load users. Please try again.';
+        this.isLoading = false;
+      }
+    });
+  }
+
+  // FILTER USERS
+
+  get filteredUsers(): TenantUser[] {
     const search = this.searchTerm.trim().toLowerCase();
 
     if (!search) {
@@ -216,21 +100,22 @@ export class UserListComponent {
     }
 
     return this.users.filter(user => {
-
       const details =
         user.fullName.toLowerCase().includes(search) ||
         user.email.toLowerCase().includes(search) ||
         user.role.toLowerCase().includes(search) ||
         user.status.toLowerCase().includes(search);
 
-      const memberships = user.memberships.some(item =>
-        item.tenant.toLowerCase().includes(search) ||
+      const memberships = (user.memberships ?? []).some(item =>
+        item.tenantName.toLowerCase().includes(search) ||
         item.role.toLowerCase().includes(search)
       );
 
       return details || memberships;
     });
   }
+
+  // PAGINATION
 
   get totalPages(): number {
     return Math.max(
@@ -240,7 +125,6 @@ export class UserListComponent {
   }
 
   get paginatedUsers(): TenantUser[] {
-
     const start = (this.currentPage - 1) * this.pageSize;
 
     return this.filteredUsers.slice(
@@ -250,7 +134,6 @@ export class UserListComponent {
   }
 
   getInitials(name: string): string {
-
     return name
       .trim()
       .split(/\s+/)
@@ -259,133 +142,155 @@ export class UserListComponent {
       .join('');
   }
 
-  openCreateDialog(): void {
+  // CREATE DIALOG
 
+  openCreateDialog(): void {
     this.dialogMode = 'create';
     this.selectedUser = null;
     this.isDialogOpen = true;
   }
 
-  openEditDialog(user: TenantUser): void {
+  // EDIT DIALOG
 
+  openEditDialog(user: TenantUser): void {
     this.dialogMode = 'edit';
-    this.selectedUser = { ...user };
+    this.selectedUser = user;
     this.isDialogOpen = true;
   }
 
-  openAssignDialog(user: TenantUser): void {
+  // ASSIGN TENANT DIALOG
 
+  openAssignDialog(user: TenantUser): void {
     this.dialogMode = 'assign';
     this.selectedUser = user;
     this.isDialogOpen = true;
   }
 
-  closeDialog(): void {
+  // CLOSE DIALOG
 
+  closeDialog(): void {
     this.isDialogOpen = false;
     this.selectedUser = null;
   }
 
+  // SAVE / UPDATE / ASSIGN
+
   handleDialogSave(data: UserDialogData): void {
+    this.isSaving = true;
+
+    let request$: Observable<unknown>;
 
     if (this.dialogMode === 'create') {
 
-      const newUser: TenantUser = {
-        id: Math.max(0, ...this.users.map(u => u.id)) + 1,
-        fullName: data.fullName.trim(),
-        email: data.email.trim(),
-        role: data.role,
-        status: data.status,
-        memberships: []
+      const payload: UserCreate = {
+        fullName: data.fullName,
+        email: data.email,
+        role: data.role
       };
 
-      this.users = [...this.users, newUser];
-    }
+      request$ = this.userService.createUser(payload);
 
-    else if (
+    } else if (
       this.dialogMode === 'edit' &&
       this.selectedUser
     ) {
 
-      this.users = this.users.map(user =>
-        user.id === this.selectedUser!.id
-          ? {
-              ...user,
-              fullName: data.fullName.trim(),
-              email: data.email.trim(),
-              role: data.role,
-              status: data.status
-            }
-          : user
-      );
-    }
+      const payload: UserUpdate = {
+        fullName: data.fullName,
+        email: data.email,
+        role: data.role,
+        isActive: data.status === 'active'
+      };
 
-    else if (
+      request$ = this.userService.updateUser(
+        this.selectedUser.userId,
+        payload
+      );
+
+    } else if (
       this.dialogMode === 'assign' &&
-      this.selectedUser
+      this.selectedUser &&
+      data.tenantId !== null
     ) {
 
-      const user = this.users.find(
-        item => item.id === this.selectedUser!.id
+      const payload: TenantAssignmentCreate = {
+        tenantId: data.tenantId,
+        role: data.membershipRole
+      };
+
+      request$ = this.userService.assignTenant(
+        this.selectedUser.userId,
+        payload
       );
 
-      if (!user || !data.tenant) {
-        return;
-      }
-
-      const exists = user.memberships.some(
-        item => item.tenant === data.tenant
-      );
-
-      if (exists) {
-        alert('This tenant is already assigned.');
-        return;
-      }
-
-      user.memberships = [
-        ...user.memberships,
-        {
-          tenant: data.tenant,
-          role: data.membershipRole
-        }
-      ];
-
-      this.users = [...this.users];
+    } else {
+      this.isSaving = false;
+      return;
     }
 
-    this.closeDialog();
+    request$.subscribe({
+      next: () => {
+        this.isSaving = false;
+        this.closeDialog();
+        this.loadUsers();
+      },
+      error: (error) => {
+        console.error('Error saving user:', error);
+        this.isSaving = false;
+        this.errorMessage = 'Unable to save user. Please try again.';
+      }
+    });
   }
 
-  removeMembership(userId: number, index: number): void {
+  // REMOVE MEMBERSHIP
 
-    const user = this.users.find(item => item.id === userId);
+  removeMembership(
+    userId: number,
+    membershipId: number
+  ): void {
+    if (!confirm('Are you sure you want to remove this membership?')) {
+      return;
+    }
 
-    if (!user) return;
-
-    user.memberships = user.memberships.filter(
-      (_, i) => i !== index
-    );
-
-    this.users = [...this.users];
+    this.userService.removeMembership(
+      userId,
+      membershipId
+    ).subscribe({
+      next: () => this.loadUsers(),
+      error: (error) => {
+        console.error('Error removing membership:', error);
+        this.errorMessage = 'Unable to remove membership.';
+      }
+    });
   }
+
+  // CHANGE ACCOUNT STATUS
 
   toggleStatus(user: TenantUser): void {
-
-    user.status =
+    const newStatus: UserStatus =
       user.status === 'active' ? 'inactive' : 'active';
 
-    this.users = [...this.users];
+    this.userService.updateStatus(
+      user.userId,
+      newStatus
+    ).subscribe({
+      next: () => this.loadUsers(),
+      error: (error) => {
+        console.error('Error updating status:', error);
+        this.errorMessage = 'Unable to update account status.';
+      }
+    });
   }
 
-  previousPage(): void {
+  // PAGINATION
 
+  previousPage(): void {
     if (this.currentPage > 1) {
       this.currentPage--;
     }
   }
 
   nextPage(): void {
-
     if (this.currentPage < this.totalPages) {
       this.currentPage++;
     }
@@ -396,6 +301,6 @@ export class UserListComponent {
   }
 
   trackById(index: number, user: TenantUser): number {
-    return user.id;
+    return user.userId;
   }
 }

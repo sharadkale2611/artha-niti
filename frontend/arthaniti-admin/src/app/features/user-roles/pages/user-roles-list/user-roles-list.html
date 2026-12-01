@@ -11,7 +11,10 @@
       </p>
     </div>
 
-    <button class="btn-primary" (click)="openCreateDialog()">
+    <button
+      class="btn-primary"
+      type="button"
+      (click)="openCreateDialog()">
       <span class="plus-icon">+</span>
       Create user
     </button>
@@ -41,8 +44,22 @@
 
     </div>
 
+    <!-- LOADING -->
+    <div class="loading-state" *ngIf="isLoading">
+      Loading users...
+    </div>
+
+    <!-- ERROR -->
+    <div class="error-state" *ngIf="errorMessage">
+      {{ errorMessage }}
+
+      <button type="button" (click)="loadUsers()">
+        Retry
+      </button>
+    </div>
+
     <!-- USER TABLE -->
-    <div class="table-responsive">
+    <div class="table-responsive" *ngIf="!isLoading">
 
       <table class="users-table">
 
@@ -86,15 +103,15 @@
 
                 <span
                   class="membership-tag"
-                  *ngFor="let membership of user.memberships; let i = index">
+                  *ngFor="let membership of user.memberships">
 
-                  {{ membership.tenant }} · {{ membership.role }}
+                  {{ membership.tenantName }} · {{ membership.role }}
 
                   <button
                     type="button"
                     class="remove-membership"
                     title="Remove membership"
-                    (click)="removeMembership(user.id, i)">
+                    (click)="removeMembership(user.userId, membership.membershipId)">
                     ×
                   </button>
 
@@ -102,7 +119,7 @@
 
                 <span
                   class="no-membership"
-                  *ngIf="user.memberships.length === 0">
+                  *ngIf="!user.memberships || user.memberships.length === 0">
                   No memberships
                 </span>
 
@@ -164,7 +181,8 @@
 
           </tr>
 
-          <tr *ngIf="paginatedUsers.length === 0">
+          <!-- EMPTY STATE -->
+          <tr *ngIf="paginatedUsers.length === 0 && !isLoading">
             <td colspan="4" class="empty-state">
               No users found.
             </td>
@@ -201,6 +219,7 @@
 
       <button
         class="page-arrow"
+        type="button"
         [disabled]="currentPage === 1"
         (click)="previousPage()">
         ‹
@@ -212,6 +231,7 @@
 
       <button
         class="page-arrow"
+        type="button"
         [disabled]="currentPage >= totalPages"
         (click)="nextPage()">
         ›

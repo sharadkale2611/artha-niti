@@ -425,3 +425,27 @@
     gap: 8px;
   }
 }
+
+.loading-state {
+  padding: 35px;
+  color: #607a9c;
+  text-align: center;
+}
+
+.error-state {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 15px;
+  padding: 20px;
+  color: #dc2626;
+}
+
+.error-state button {
+  padding: 7px 14px;
+  border: 1px solid #cbd8e8;
+  border-radius: 6px;
+  background: #fff;
+  color: #2860ed;
+  cursor: pointer;
+}

@@ -16,140 +16,104 @@ import {
   UserStatus,
   TenantUser,
   DialogMode,
-  UserDialogData
-} from '../user-roles-list/user-roles-list';
+  UserDialogData,
+  TenantOption
+} from '../../../../core/models/user-role.model';
 
 @Component({
   selector: 'app-user-dialog',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule
-  ],
+  imports: [CommonModule, FormsModule],
   templateUrl: './user-roles-dialog.html',
   styleUrls: ['./user-roles-dialog.css']
 })
 export class UserDialogComponent implements OnChanges {
 
-  // INPUT PROPERTIES
-
   @Input() mode: DialogMode = 'create';
-
   @Input() user: TenantUser | null = null;
-
-  @Input() tenants: string[] = [];
-
+  @Input() tenants: TenantOption[] = [];
   @Input() roles: UserRole[] = [];
 
-  // OUTPUT EVENTS
+  // Used to disable the Save button while the API request is running
+  @Input() isSaving = false;
 
   @Output() save = new EventEmitter<UserDialogData>();
-
   @Output() close = new EventEmitter<void>();
-
-  // FORM MODEL
 
   form: UserDialogData = this.emptyForm();
 
-  // DEFAULT FORM VALUES
-
   private emptyForm(): UserDialogData {
-
     return {
       fullName: '',
       email: '',
       role: 'Staff',
       status: 'active',
-      tenant: '',
+      tenantId: null,
       membershipRole: 'Read-only User'
     };
-
   }
-
-  // DETECT INPUT CHANGES
 
   ngOnChanges(changes: SimpleChanges): void {
-
-    if (
-      changes['mode'] ||
-      changes['user']
-    ) {
-
+    if (changes['mode'] || changes['user']) {
       this.loadForm();
-
     }
-
   }
-
-  // LOAD FORM DATA
 
   private loadForm(): void {
-
     this.form = this.emptyForm();
 
-    if (
-      (this.mode === 'edit' ||
-       this.mode === 'assign') &&
-      this.user
-    ) {
-
-      if (this.mode === 'edit') {
-
-        this.form.fullName = this.user.fullName;
-
-        this.form.email = this.user.email;
-
-        this.form.role = this.user.role;
-
-        this.form.status = this.user.status;
-
-      }
-
+    if (!this.user) {
+      return;
     }
 
+    if (this.mode === 'edit') {
+      this.form.fullName = this.user.fullName;
+      this.form.email = this.user.email;
+      this.form.role = this.user.role;
+      this.form.status = this.user.status;
+    }
   }
 
-  // SAVE FORM
-
   saveUser(): void {
+    if (this.isSaving) {
+      return;
+    }
 
-    if (this.mode === 'create' || this.mode === 'edit') {
-
-      const fullName = this.form.fullName.trim();
-
-      const email = this.form.email.trim();
-
-      if (
-        !fullName ||
-        !email ||
-        !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
-      ) {
+    // Assign tenant
+    if (this.mode === 'assign') {
+      if (this.form.tenantId === null) {
         return;
       }
 
+      this.save.emit({
+        ...this.form
+      });
+
+      return;
     }
 
-    if (
-      this.mode === 'assign' &&
-      !this.form.tenant
-    ) {
+    // Create or edit user
+    const fullName = this.form.fullName.trim();
+    const email = this.form.email.trim();
+
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!fullName || !email || !emailPattern.test(email)) {
       return;
     }
 
     this.save.emit({
       ...this.form,
-      fullName: this.form.fullName.trim(),
-      email: this.form.email.trim()
+      fullName,
+      email
     });
-
   }
-
-  // CLOSE DIALOG
 
   closeDialog(): void {
+    if (this.isSaving) {
+      return;
+    }
 
     this.close.emit();
-
   }
-
 }

@@ -114,8 +114,8 @@
               name="status"
               [(ngModel)]="form.status">
 
-              <option value="active">active</option>
-              <option value="inactive">inactive</option>
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
 
             </select>
 
@@ -126,29 +126,42 @@
         <!-- ASSIGN TENANT FORM -->
         <div class="form-grid" *ngIf="mode === 'assign'">
 
+          <!-- TENANT -->
           <label class="form-field">
 
             <span>Tenant <b>*</b></span>
 
             <select
-              name="tenant"
-              [(ngModel)]="form.tenant"
+              name="tenantId"
+              [(ngModel)]="form.tenantId"
+              #tenantId="ngModel"
               required>
 
-              <option value="" disabled>
+              <option [ngValue]="null" disabled>
                 Select tenant
               </option>
 
               <option
                 *ngFor="let tenant of tenants"
-                [ngValue]="tenant">
-                {{ tenant }}
+                [ngValue]="tenant.tenantId">
+                {{ tenant.tenantName }}
               </option>
 
             </select>
 
+            <small
+              class="error-message"
+              *ngIf="tenantId.invalid && tenantId.touched">
+              Please select a tenant.
+            </small>
+
+            <small *ngIf="tenants.length === 0">
+              No tenants available.
+            </small>
+
           </label>
 
+          <!-- MEMBERSHIP ROLE -->
           <label class="form-field">
 
             <span>Role <b>*</b></span>
@@ -185,8 +198,16 @@
         <button
           class="btn-save"
           type="submit"
-          [disabled]="userForm.invalid">
-          Save changes
+          [disabled]="userForm.invalid || isSaving || (mode === 'assign' && tenants.length === 0)">
+
+          {{ isSaving
+              ? 'Saving...'
+              : mode === 'create'
+              ? 'Create user'
+              : mode === 'edit'
+              ? 'Save changes'
+              : 'Assign tenant' }}
+
         </button>
 
       </footer>
