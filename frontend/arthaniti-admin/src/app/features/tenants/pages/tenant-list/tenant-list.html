@@ -1,5 +1,20 @@
 
 <div class="tenant-page">
+  <!-- Loading State -->
+<div class="empty-state" *ngIf="isLoading">
+  <h3>Loading Organizations...</h3>
+</div>
+
+<!-- Error State -->
+<div class="empty-state" *ngIf="!isLoading && errorMessage">
+  <h3>Unable to Load Organizations</h3>
+  <p>{{ errorMessage }}</p>
+
+  <button class="empty-reset-btn" (click)="refreshTenants()">
+    Retry
+  </button>
+</div>
+<div *ngIf="!isLoading && !errorMessage">
 
   <!-- Page Header -->
   <div class="page-header">
@@ -177,5 +192,5 @@
     </button>
 
   </div>
-
+</div>
 </div>
