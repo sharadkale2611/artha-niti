@@ -18,7 +18,7 @@ export class AuthService {
   login(request: LoginRequest): Observable<AuthResponse> {
     if (
       !environment.production &&
-      request.email.toLowerCase() === 'admin@example.com' &&
+      request.email.toLowerCase() === 'admin@arthaniti.com' &&
       request.password === 'Admin@123'
     ) {
       const response: AuthResponse = {

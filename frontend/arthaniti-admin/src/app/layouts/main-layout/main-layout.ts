@@ -47,6 +47,12 @@ export class MainLayout {
   route: '/tenant-users',
   icon: 'bi-people',
 },
+{
+      type: 'item',
+      text: 'Module Permission Matrix',
+      route: '/admin/module-permission-matrix',
+      icon: 'bi-shield-lock',
+    },
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',

@@ -1,3 +1,4 @@
+
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable, map } from 'rxjs';
@@ -6,7 +7,10 @@ import { ApiResponse } from '../models/api-response.model';
 import { environment } from '../../../environments/environment';
 
 import {
-  ModulePermission,
+  TenantModule,
+  TenantRole,
+  ModulePermissionMatrix,
+  ModulePermissionRole,
   ModulePermissionUpdate,
   ModulePermissionBulkUpdate
 } from '../models/module-permission-matrix.model';
@@ -15,22 +19,83 @@ import {
   providedIn: 'root'
 })
 export class ModulePermissionService {
+
   private readonly apiUrl =
-    `${environment.apiUrl}/ModulePermission`;
+    `${environment.apiUrl}/ModulePermissionMatrix`;
+
+  private readonly moduleApiUrl =
+    `${environment.apiUrl}/TenantModule`;
+
+  private readonly roleApiUrl =
+    `${environment.apiUrl}/TenantRole`;
 
   constructor(private http: HttpClient) {}
 
-  /**
-   * Get all module permissions for a specific role
-   */
-  getByRole(role: string): Observable<ModulePermission[]> {
+
+  // =====================================
+  // 1. GET ALL TENANT MODULES
+  // =====================================
+
+  getModules(): Observable<TenantModule[]> {
+
     return this.http
-      .get<ApiResponse<ModulePermission[]>>(
-        `${this.apiUrl}/role/${role}`
+      .get<ApiResponse<TenantModule[]>>(this.moduleApiUrl)
+      .pipe(
+        map(response => {
+
+          if (!response.success || !response.data) {
+            throw new Error(
+              response.message || 'Failed to load modules.'
+            );
+          }
+
+          return response.data.filter(
+            module => module.isActive && !module.isDeleted
+          );
+        })
+      );
+  }
+
+
+  // =====================================
+  // 2. GET ALL TENANT ROLES
+  // =====================================
+
+  getRoles(): Observable<TenantRole[]> {
+
+    return this.http
+      .get<ApiResponse<TenantRole[]>>(this.roleApiUrl)
+      .pipe(
+        map(response => {
+
+          if (!response.success || !response.data) {
+            throw new Error(
+              response.message || 'Failed to load roles.'
+            );
+          }
+
+          return response.data.filter(
+            role => role.isActive && !role.isDeleted
+          );
+        })
+      );
+  }
+
+
+  // =====================================
+  // 3. GET MODULE PERMISSIONS BY ROLE
+  // =====================================
+
+  getByRole(roleId: number): Observable<ModulePermissionMatrix[]> {
+
+    return this.http
+      .get<ApiResponse<ModulePermissionMatrix[]>>(
+        `${this.apiUrl}/role/${roleId}`
       )
       .pipe(
         map(response => {
-          if (!response.success || response.data === null) {
+
+          if (!response.success || !response.data) {
             throw new Error(
               response.message ||
               'Failed to load module permissions.'
@@ -42,18 +107,24 @@ export class ModulePermissionService {
       );
   }
 
-  /**
-   * Get all modules with permissions (optional – if backend supports)
-   */
-  getAll(): Observable<ModulePermission[]> {
+
+  // =====================================
+  // 4. GET ALL MODULE PERMISSION RECORDS
+  // =====================================
+
+  getAll(): Observable<ModulePermissionMatrix[]> {
+
     return this.http
-      .get<ApiResponse<ModulePermission[]>>(this.apiUrl)
+      .get<ApiResponse<ModulePermissionMatrix[]>>(
+        this.apiUrl
+      )
       .pipe(
         map(response => {
-          if (!response.success || response.data === null) {
+
+          if (!response.success || !response.data) {
             throw new Error(
               response.message ||
-              'Failed to load module permissions.'
+              'Failed to load permission records.'
             );
           }
 
@@ -62,40 +133,35 @@ export class ModulePermissionService {
       );
   }
 
-  /**
-   * Update permissions for a single module
-   */
+
+  // =====================================
+  // 5. UPDATE SINGLE MODULE PERMISSION
+  // =====================================
+
   update(
-    moduleId: number,
+    matrixId: number,
     data: ModulePermissionUpdate
   ): Observable<ApiResponse<unknown>> {
+
     return this.http.put<ApiResponse<unknown>>(
-      `${this.apiUrl}/${moduleId}`,
+      `${this.apiUrl}/${matrixId}`,
       data
     );
   }
 
-  /**
-   * Bulk update permissions for a role
-   */
-  updateBulk(
-    data: ModulePermissionUpdate[]
-  ): Observable<ApiResponse<unknown>> {
-    return this.http.put<ApiResponse<unknown>>(
-      `${this.apiUrl}/bulk`,
-      data
-    );
-  }
 
-  /**
-   * Alternative bulk update with role wrapper
-   */
-  updateBulkByRole(
+  // =====================================
+  // 6. SAVE ALL PERMISSIONS BY ROLE
+  // =====================================
+
+  saveBulk(
     payload: ModulePermissionBulkUpdate
   ): Observable<ApiResponse<unknown>> {
+
     return this.http.put<ApiResponse<unknown>>(
-      `${this.apiUrl}/bulk-by-role`,
+      `${this.apiUrl}/bulk`,
       payload
     );
   }
+
 }

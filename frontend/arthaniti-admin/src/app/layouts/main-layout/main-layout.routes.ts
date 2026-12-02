@@ -28,7 +28,13 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/tenant-users/tenant-users.routes')
       .then(m => m.TENANT_USERS_ROUTES)
 },
-     
+{
+   path: 'admin/module-permission-matrix',
+   loadChildren: () =>
+     import('../../features/module-permission-matrix/module-permission-matrix.routes')
+       .then((m) => m.MODULEPERMISSIONMATRIX_ROUTES),
+ },
+
       {
         path: '',
         redirectTo: 'dashboard',
