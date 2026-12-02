@@ -6,7 +6,15 @@
 
     <div class="tenant-identity">
       <div class="tenant-logo">
-        <img *ngIf="tenant.logo" [src]="tenant.logo" [alt]="tenant.name" />
+          <img
+    *ngIf="tenant.logo"
+    [src]="tenant.logo"
+    [alt]="tenant.name + ' logo'"
+    width="38"
+    height="38"
+    loading="lazy"
+    decoding="async"
+  />
         <span *ngIf="!tenant.logo">{{ initials }}</span>
       </div>
 
