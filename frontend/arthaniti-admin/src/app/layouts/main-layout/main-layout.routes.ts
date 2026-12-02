@@ -18,7 +18,7 @@ export const MAIN_ROUTES: Routes = [
       {
         path: 'user-roles',
         loadComponent: () =>
-          import('../../features/user-roles/pages/user-roles-list/user-roles-list').then((m) => m.UserListComponent),
+          import('../../features/user-roles/pages/user-roles-list/user-roles-list').then((m) => m.UserRolesList),
       },
      {
   path: 'tenants',

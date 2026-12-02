@@ -1,4 +1,5 @@
 ﻿
+using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Application.TenantUsers.DTOs;
 using ArthaNiti.Application.TenantUsers.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -13,10 +14,13 @@ namespace ArthaNiti.Api.Controllers;
 public class TenantUsersController : ControllerBase
 {
     private readonly ITenantUserService _service;
+    private readonly ITenantUserListService _listService;
+        
 
-    public TenantUsersController(ITenantUserService service)
+    public TenantUsersController(ITenantUserService service, ITenantUserListService listService)
     {
         _service = service;
+        _listService = listService;
     }
 
     private bool TryGetCurrentContext(
@@ -82,13 +86,32 @@ public class TenantUsersController : ControllerBase
     }
 
     // GET ALL
+    //[HttpGet]
+    //public async Task<IActionResult> GetAll()
+    //{
+    //    if (!TryGetCurrentContext(out int tenantId, out _))
+    //        return Unauthorized();
+
+    //    var result = await _service.GetAllAsync(tenantId);
+
+    //    return Ok(new
+    //    {
+    //        success = true,
+    //        message = "Tenant users fetched successfully.",
+    //        data = result,
+    //        errors = (object?)null
+    //    });
+    //}
+
+
+    // GET ALL
     [HttpGet]
     public async Task<IActionResult> GetAll()
     {
         if (!TryGetCurrentContext(out int tenantId, out _))
             return Unauthorized();
 
-        var result = await _service.GetAllAsync(tenantId);
+        var result = await _listService.GetAllAsync(tenantId);
 
         return Ok(new
         {

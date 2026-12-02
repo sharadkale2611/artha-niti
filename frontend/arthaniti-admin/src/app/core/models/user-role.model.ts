@@ -1,48 +1,57 @@
 
-export type UserRole =
-  | 'Tenant Admin'
-  | 'Manager'
-  | 'Read-only User'
-  | 'Partner'
-  | 'Accountant'
-  | 'Staff';
-
-export type UserStatus = 'active' | 'inactive';
-
-export interface TenantMembership {
-  membershipId: number;
-  tenantId: number;
-  tenantName: string;
-  role: UserRole;
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  errors: string[] | null;
 }
 
 export interface TenantUser {
-  userId: number;
+  tenantUserId: number;
+  tenantId: number;
+  userId: string;
   fullName: string;
   email: string;
-  role: UserRole;
-  status: UserStatus;
-  memberships: TenantMembership[];
-  createdAt?: string;
-  updatedAt?: string | null;
-}
-
-export interface UserCreate {
-  fullName: string;
-  email: string;
-  role: UserRole;
-}
-
-export interface UserUpdate extends UserCreate {
+  isPrimary: boolean;
+  status: number;
+  joinedAt: string;
   isActive: boolean;
 }
 
-export interface TenantAssignmentCreate {
+export interface TenantUserRole {
+  tenantUserRoleId: number;
   tenantId: number;
-  role: UserRole;
+  tenantUserId: number;
+  tenantRoleId: number;
+  isActive: boolean;
+  createdAt: string;
 }
 
+export interface TenantRole {
+  tenantRoleId: number;
+  tenantId: number;
+  name: string;
+  code: string;
+  description?: string;
+  isActive: boolean;
+}
+
+export interface Tenant {
+  tenantId: number;
+  name?: string;
+  tenantName?: string;
+}
+
+export interface UserRoleRow extends TenantUser {
+  tenantName: string;
+  roles: TenantUserRole[];
+}
+
+export type UserStatus = 'active' | 'inactive';
+
 export type DialogMode = 'create' | 'edit' | 'assign';
+
+export type UserRole = string;
 
 export interface TenantOption {
   tenantId: number;
@@ -57,3 +66,4 @@ export interface UserDialogData {
   tenantId: number | null;
   membershipRole: UserRole;
 }
+

@@ -1,78 +1,83 @@
+
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 
-import { environment } from '../../../environments/environment';
+import { environment } from '../../../../environments/environment';
 
 import {
+  ApiResponse,
   TenantUser,
-  UserCreate,
-  UserUpdate,
-  TenantAssignmentCreate,
-  TenantMembership,
-  UserStatus
-} from '../../core/models/user-role.model';
+  TenantUserRole,
+  TenantRole,
+  Tenant
+} from '../models/user-role.model';
 
 @Injectable({
   providedIn: 'root'
 })
-export class UserService {
-
+export class UserRoleService {
   private readonly http = inject(HttpClient);
 
-  private readonly apiUrl =
-    `${environment.apiUrl}/TenantUserRoles`;
+  private readonly baseUrl = environment.apiUrl;
 
-  // GET ALL USERS
-  getUsers(): Observable<TenantUser[]> {
-    return this.http.get<TenantUser[]>(this.apiUrl);
-  }
-
-  // CREATE USER
-  createUser(data: UserCreate): Observable<TenantUser> {
-    return this.http.post<TenantUser>(this.apiUrl, data);
-  }
-
-  // UPDATE USER
-  updateUser(
-    userId: number,
-    data: UserUpdate
-  ): Observable<TenantUser> {
-    return this.http.put<TenantUser>(
-      `${this.apiUrl}/${userId}`,
-      data
+  // Tenant Users
+  getUsers(): Observable<ApiResponse<TenantUser[]>> {
+    return this.http.get<ApiResponse<TenantUser[]>>(
+      `${this.baseUrl}/TenantUsers`
     );
   }
 
-  // ASSIGN TENANT
-  assignTenant(
-    userId: number,
-    data: TenantAssignmentCreate
-  ): Observable<TenantMembership> {
-    return this.http.post<TenantMembership>(
-      `${this.apiUrl}/${userId}/memberships`,
-      data
+  // User Role Assignments
+  getUserRoles(): Observable<ApiResponse<TenantUserRole[]>> {
+    return this.http.get<ApiResponse<TenantUserRole[]>>(
+      `${this.baseUrl}/TenantUserRoles`
     );
   }
 
-  // REMOVE TENANT MEMBERSHIP
-  removeMembership(
-    userId: number,
-    membershipId: number
-  ): Observable<void> {
-    return this.http.delete<void>(
-      `${this.apiUrl}/${userId}/memberships/${membershipId}`
+  // Tenant Roles
+  getRoles(): Observable<ApiResponse<TenantRole[]>> {
+    return this.http.get<ApiResponse<TenantRole[]>>(
+      `${this.baseUrl}/TenantRole`
     );
   }
 
-  // UPDATE ACCOUNT STATUS
-  updateStatus(
-    userId: number,
-    status: UserStatus
-  ): Observable<TenantUser> {
-    return this.http.patch<TenantUser>(
-      `${this.apiUrl}/${userId}/status`,
-      { status }
+  // Tenants
+  getTenants(): Observable<ApiResponse<Tenant[]>> {
+    return this.http.get<ApiResponse<Tenant[]>>(
+      `${this.baseUrl}/Tenant`
     );
+  }
+
+  // Assign Role
+  assignRole(
+    tenantUserId: number,
+    tenantRoleId: number
+  ): Observable<ApiResponse<TenantUserRole>> {
+    return this.http.post<ApiResponse<TenantUserRole>>(
+      `${this.baseUrl}/TenantUserRoles`,
+      {
+        tenantUserId,
+        tenantRoleId
+      }
+    );
+  }
+
+  // Remove only Role Assignment
+  removeRole(
+    tenantUserRoleId: number
+  ): Observable<ApiResponse<boolean>> {
+    return this.http.delete<ApiResponse<boolean>>(
+      `${this.baseUrl}/TenantUserRoles/${tenantUserRoleId}`
+    );
+  }
+}
+export class UserRoleServices {
+  private readonly http = inject(HttpClient);
+
+  private readonly baseUrl = environment.apiUrl;
+
+  constructor() {
+    console.log('API BASE URL:', this.baseUrl);
   }
 }

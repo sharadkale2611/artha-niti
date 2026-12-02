@@ -1,140 +1,176 @@
 
-import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { HttpErrorResponse } from '@angular/common/http';
+import { forkJoin, of, TimeoutError, timeout } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 
-import { UserDialogComponent } from '../user-roles-dialog/user-roles-dialog';
-
-import { UserService } from '../../../../core/services/user-role.service';
+import { UserRoleService } from '../../../../core/services/user-role.service';
 
 import {
   TenantUser,
-  UserRole,
-  UserStatus,
-  DialogMode,
-  UserDialogData,
-  TenantOption,
-  UserCreate,
-  UserUpdate,
-  TenantAssignmentCreate
+  TenantUserRole,
+  TenantRole,
+  Tenant,
+  UserRoleRow
 } from '../../../../core/models/user-role.model';
 
-import { Observable } from 'rxjs';
-
 @Component({
-  selector: 'app-user-list',
+  selector: 'app-user-roles-list',
   standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    UserDialogComponent
-  ],
+  imports: [CommonModule, FormsModule],
   templateUrl: './user-roles-list.html',
-  styleUrls: ['./user-roles-list.css']
+  styleUrl: './user-roles-list.css'
 })
-export class UserListComponent implements OnInit {
-
-  private readonly userService = inject(UserService);
-
-  Math = Math;
+export class UserRolesList implements OnInit {
+  private readonly userRoleService = inject(UserRoleService);
 
   users: TenantUser[] = [];
+  assignments: TenantUserRole[] = [];
+  roles: TenantRole[] = [];
+  tenants: Tenant[] = [];
 
-  roles: UserRole[] = [
-    'Tenant Admin',
-    'Manager',
-    'Read-only User',
-    'Partner',
-    'Accountant',
-    'Staff'
-  ];
+  rows: UserRoleRow[] = [];
 
-  tenants: TenantOption[] = [];
-
-  searchTerm = '';
-
+  searchText = '';
   currentPage = 1;
   pageSize = 10;
 
-  isDialogOpen = false;
-  isLoading = false;
-  isSaving = false;
-
+  loading = false;
   errorMessage = '';
+  warningMessage = '';
 
-  dialogMode: DialogMode = 'create';
-
-  selectedUser: TenantUser | null = null;
+  selectedRoleByUser: Record<number, number | null> = {};
 
   ngOnInit(): void {
-    this.loadUsers();
+    this.loadData();
   }
 
-  // FETCH USERS
-
-  loadUsers(): void {
-    this.isLoading = true;
+  loadData(): void {
+    this.loading = true;
     this.errorMessage = '';
+    this.warningMessage = '';
 
-    this.userService.getUsers().subscribe({
-      next: (response: TenantUser[]) => {
-        this.users = response ?? [];
-        this.currentPage = 1;
-        this.isLoading = false;
+    forkJoin({
+      users: this.userRoleService.getUsers(),
+      assignments: this.userRoleService.getUserRoles(),
+      roles: this.userRoleService.getRoles(),
+      tenants: this.userRoleService.getTenants().pipe(
+        catchError(error => {
+          this.warningMessage = `Tenant names could not be loaded. ${this.describeRequestError(error)}`;
+          return of({ success: false, data: [], message: '', errors: null });
+        })
+      )
+    }).pipe(timeout({ first: 15000 })).subscribe({
+      next: (response) => {
+        this.users = response.users.data ?? [];
+        this.assignments = response.assignments.data ?? [];
+        this.roles = (response.roles.data ?? []).filter(x => x.isActive);
+        this.tenants = response.tenants.data ?? [];
+
+        this.buildRows();
+        this.loading = false;
       },
       error: (error) => {
-        console.error('Error loading users:', error);
-        this.errorMessage = 'Unable to load users. Please try again.';
-        this.isLoading = false;
+        this.loading = false;
+        this.errorMessage = this.describeRequestError(error);
       }
     });
   }
 
-  // FILTER USERS
-
-  get filteredUsers(): TenantUser[] {
-    const search = this.searchTerm.trim().toLowerCase();
-
-    if (!search) {
-      return this.users;
+  private describeRequestError(error: unknown): string {
+    if (error instanceof TimeoutError) {
+      return 'The API did not respond within 15 seconds. Check that the backend is running and responding.';
     }
 
-    return this.users.filter(user => {
-      const details =
-        user.fullName.toLowerCase().includes(search) ||
-        user.email.toLowerCase().includes(search) ||
-        user.role.toLowerCase().includes(search) ||
-        user.status.toLowerCase().includes(search);
+    if (error instanceof HttpErrorResponse) {
+      const endpoint = error.url || 'the API';
 
-      const memberships = (user.memberships ?? []).some(item =>
-        item.tenantName.toLowerCase().includes(search) ||
-        item.role.toLowerCase().includes(search)
+      if (error.status === 0) {
+        return `Could not connect to ${endpoint}. Check the backend, HTTPS certificate, and CORS configuration.`;
+      }
+
+      if (error.status === 401) {
+        return `Authentication failed for ${endpoint} (HTTP 401). Sign in again with a valid account.`;
+      }
+
+      if (error.status === 403) {
+        return `Access was denied for ${endpoint} (HTTP 403). Check that your account has the required role.`;
+      }
+
+      const detail = error.error?.message || error.message;
+      return `${endpoint} returned HTTP ${error.status}${detail ? `: ${detail}` : '.'}`;
+    }
+
+    return 'Unable to load Users & Roles due to an unexpected error.';
+  }
+
+  buildRows(): void {
+    this.rows = this.users.map(user => {
+      const tenant = this.tenants.find(
+        x => x.tenantId === user.tenantId
       );
 
-      return details || memberships;
+      return {
+        ...user,
+        tenantName: tenant?.name || tenant?.tenantName || `Tenant ${user.tenantId}`,
+        roles: this.assignments.filter(
+          assignment =>
+            assignment.tenantUserId === user.tenantUserId &&
+            assignment.isActive
+        )
+      };
     });
   }
 
-  // PAGINATION
+  get filteredRows(): UserRoleRow[] {
+    const search = this.searchText.trim().toLowerCase();
 
-  get totalPages(): number {
-    return Math.max(
-      1,
-      Math.ceil(this.filteredUsers.length / this.pageSize)
-    );
+    if (!search) {
+      return this.rows;
+    }
+
+    return this.rows.filter(user => {
+      const roleNames = user.roles
+        .map(x => this.getRoleName(x.tenantRoleId))
+        .join(' ');
+
+      return (
+        (user.fullName?.toLowerCase().includes(search) ?? false) ||
+        (user.email?.toLowerCase().includes(search) ?? false) ||
+        (user.tenantName?.toLowerCase().includes(search) ?? false) ||
+        roleNames.toLowerCase().includes(search)
+      );
+    });
   }
 
-  get paginatedUsers(): TenantUser[] {
+  get paginatedRows(): UserRoleRow[] {
     const start = (this.currentPage - 1) * this.pageSize;
 
-    return this.filteredUsers.slice(
-      start,
-      start + this.pageSize
+    return this.filteredRows.slice(start, start + this.pageSize);
+  }
+
+  get totalPages(): number {
+    return Math.max(1, Math.ceil(this.filteredRows.length / this.pageSize));
+  }
+
+  getRoleName(roleId: number): string {
+    return this.roles.find(x => x.tenantRoleId === roleId)?.name
+      || `Role ${roleId}`;
+  }
+
+  getRoleOptions(user: UserRoleRow): TenantRole[] {
+    const assignedIds = user.roles.map(x => x.tenantRoleId);
+
+    return this.roles.filter(role =>
+      role.tenantId === user.tenantId &&
+      !assignedIds.includes(role.tenantRoleId)
     );
   }
 
   getInitials(name: string): string {
-    return name
+    return (name || 'U')
       .trim()
       .split(/\s+/)
       .slice(0, 2)
@@ -142,147 +178,9 @@ export class UserListComponent implements OnInit {
       .join('');
   }
 
-  // CREATE DIALOG
-
-  openCreateDialog(): void {
-    this.dialogMode = 'create';
-    this.selectedUser = null;
-    this.isDialogOpen = true;
+  onSearchChange(): void {
+    this.currentPage = 1;
   }
-
-  // EDIT DIALOG
-
-  openEditDialog(user: TenantUser): void {
-    this.dialogMode = 'edit';
-    this.selectedUser = user;
-    this.isDialogOpen = true;
-  }
-
-  // ASSIGN TENANT DIALOG
-
-  openAssignDialog(user: TenantUser): void {
-    this.dialogMode = 'assign';
-    this.selectedUser = user;
-    this.isDialogOpen = true;
-  }
-
-  // CLOSE DIALOG
-
-  closeDialog(): void {
-    this.isDialogOpen = false;
-    this.selectedUser = null;
-  }
-
-  // SAVE / UPDATE / ASSIGN
-
-  handleDialogSave(data: UserDialogData): void {
-    this.isSaving = true;
-
-    let request$: Observable<unknown>;
-
-    if (this.dialogMode === 'create') {
-
-      const payload: UserCreate = {
-        fullName: data.fullName,
-        email: data.email,
-        role: data.role
-      };
-
-      request$ = this.userService.createUser(payload);
-
-    } else if (
-      this.dialogMode === 'edit' &&
-      this.selectedUser
-    ) {
-
-      const payload: UserUpdate = {
-        fullName: data.fullName,
-        email: data.email,
-        role: data.role,
-        isActive: data.status === 'active'
-      };
-
-      request$ = this.userService.updateUser(
-        this.selectedUser.userId,
-        payload
-      );
-
-    } else if (
-      this.dialogMode === 'assign' &&
-      this.selectedUser &&
-      data.tenantId !== null
-    ) {
-
-      const payload: TenantAssignmentCreate = {
-        tenantId: data.tenantId,
-        role: data.membershipRole
-      };
-
-      request$ = this.userService.assignTenant(
-        this.selectedUser.userId,
-        payload
-      );
-
-    } else {
-      this.isSaving = false;
-      return;
-    }
-
-    request$.subscribe({
-      next: () => {
-        this.isSaving = false;
-        this.closeDialog();
-        this.loadUsers();
-      },
-      error: (error) => {
-        console.error('Error saving user:', error);
-        this.isSaving = false;
-        this.errorMessage = 'Unable to save user. Please try again.';
-      }
-    });
-  }
-
-  // REMOVE MEMBERSHIP
-
-  removeMembership(
-    userId: number,
-    membershipId: number
-  ): void {
-    if (!confirm('Are you sure you want to remove this membership?')) {
-      return;
-    }
-
-    this.userService.removeMembership(
-      userId,
-      membershipId
-    ).subscribe({
-      next: () => this.loadUsers(),
-      error: (error) => {
-        console.error('Error removing membership:', error);
-        this.errorMessage = 'Unable to remove membership.';
-      }
-    });
-  }
-
-  // CHANGE ACCOUNT STATUS
-
-  toggleStatus(user: TenantUser): void {
-    const newStatus: UserStatus =
-      user.status === 'active' ? 'inactive' : 'active';
-
-    this.userService.updateStatus(
-      user.userId,
-      newStatus
-    ).subscribe({
-      next: () => this.loadUsers(),
-      error: (error) => {
-        console.error('Error updating status:', error);
-        this.errorMessage = 'Unable to update account status.';
-      }
-    });
-  }
-
-  // PAGINATION
 
   previousPage(): void {
     if (this.currentPage > 1) {
@@ -296,11 +194,50 @@ export class UserListComponent implements OnInit {
     }
   }
 
-  changePageSize(): void {
-    this.currentPage = 1;
+  assignRole(user: UserRoleRow): void {
+    const roleId = this.selectedRoleByUser[user.tenantUserId];
+
+    if (!roleId) {
+      return;
+    }
+
+    this.userRoleService
+      .assignRole(user.tenantUserId, roleId)
+      .subscribe({
+        next: () => {
+          this.selectedRoleByUser[user.tenantUserId] = null;
+          this.loadData();
+        },
+        error: error => {
+          alert(error?.error?.message || 'Unable to assign role.');
+        }
+      });
   }
 
-  trackById(index: number, user: TenantUser): number {
-    return user.userId;
+  removeRole(assignment: TenantUserRole): void {
+    const confirmed = confirm(
+      'Are you sure you want to remove this role assignment?'
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.userRoleService
+      .removeRole(assignment.tenantUserRoleId)
+      .subscribe({
+        next: () => this.loadData(),
+        error: error => {
+          alert(error?.error?.message || 'Unable to remove role.');
+        }
+      });
+  }
+
+  trackByUserId(index: number, user: UserRoleRow): number {
+    return user.tenantUserId;
+  }
+
+  trackByAssignmentId(index: number, role: TenantUserRole): number {
+    return role.tenantUserRoleId;
   }
 }

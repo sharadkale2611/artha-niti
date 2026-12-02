@@ -33,8 +33,6 @@ export class UserDialogComponent implements OnChanges {
   @Input() user: TenantUser | null = null;
   @Input() tenants: TenantOption[] = [];
   @Input() roles: UserRole[] = [];
-
-  // Used to disable the Save button while the API request is running
   @Input() isSaving = false;
 
   @Output() save = new EventEmitter<UserDialogData>();
@@ -54,7 +52,7 @@ export class UserDialogComponent implements OnChanges {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['mode'] || changes['user']) {
+    if (changes['mode'] || changes['user'] || changes['roles']) {
       this.loadForm();
     }
   }
@@ -69,8 +67,13 @@ export class UserDialogComponent implements OnChanges {
     if (this.mode === 'edit') {
       this.form.fullName = this.user.fullName;
       this.form.email = this.user.email;
-      this.form.role = this.user.role;
-      this.form.status = this.user.status;
+
+      // TenantUser मध्ये role property नाही.
+      // Role assignments स्वतंत्रपणे TenantUserRole मध्ये ठेवले आहेत.
+
+      this.form.status = this.user.isActive
+        ? 'active'
+        : 'inactive';
     }
   }
 
@@ -79,20 +82,15 @@ export class UserDialogComponent implements OnChanges {
       return;
     }
 
-    // Assign tenant
     if (this.mode === 'assign') {
       if (this.form.tenantId === null) {
         return;
       }
 
-      this.save.emit({
-        ...this.form
-      });
-
+      this.save.emit({ ...this.form });
       return;
     }
 
-    // Create or edit user
     const fullName = this.form.fullName.trim();
     const email = this.form.email.trim();
 
