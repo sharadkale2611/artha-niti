@@ -1,7 +1,9 @@
 
-import { Component, EventEmitter, OnInit, Output, inject } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, inject ,ChangeDetectorRef} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
+import { environment } from '../../../../../environments/environment';
 
 import {
   TenantCardComponent,
@@ -28,6 +30,7 @@ import {
 export class TenantListComponent implements OnInit {
 
   private tenantService = inject(TenantManagementService);
+  private cdr = inject(ChangeDetectorRef);
 
   // Output Events
   @Output() tenantView = new EventEmitter<TenantCardData>();
@@ -51,46 +54,46 @@ export class TenantListComponent implements OnInit {
   }
 
   // Load Tenant Management API
-  loadTenants(): void {
+ loadTenants(): void {
+  this.isLoading = true;
+  this.errorMessage = '';
 
-    this.isLoading = true;
-    this.errorMessage = '';
+  this.tenantService.getAll()
+    .pipe(
+     finalize(() => {
+  this.isLoading = false;
+  this.cdr.detectChanges();
 
-    this.tenantService.getAll().subscribe({
-
+  console.log('LOADING COMPLETED:', this.isLoading);
+  console.log('TENANTS:', this.tenants.length);
+})
+    )
+    .subscribe({
       next: (response) => {
+        console.log('TENANT API RESPONSE:', response);
 
-        if (response.success && response.data) {
-
+        if (response.success && Array.isArray(response.data)) {
           this.tenants = response.data.map(
             tenant => this.mapTenantData(tenant)
           );
 
+          console.log('MAPPED TENANTS:', this.tenants);
         } else {
-
           this.tenants = [];
           this.errorMessage =
             response.message || 'Unable to load tenants.';
         }
-
-        this.isLoading = false;
       },
-
       error: (error) => {
-
         console.error('Tenant Management API Error:', error);
 
         this.tenants = [];
-
         this.errorMessage =
           error.error?.message ||
           'Failed to load tenant records.';
-
-        this.isLoading = false;
       }
-
     });
-  }
+}
 
   // Convert API Model to Existing Tenant Card Model
   private mapTenantData(tenant: TenantManagement): TenantCardData {
@@ -102,12 +105,15 @@ export class TenantListComponent implements OnInit {
       code: tenant.tenantCode,
 
       name: tenant.tenantName,
+      
 
       // City is not currently returned by TenantManagement API.
       city: '',
-
+      
       // Organization logo comes from Tenants.Logo.
-      logo: tenant.logo || '',
+     logo: tenant.logo
+  ? `${environment.apiUrl.replace(/\/api\/?$/, '')}${tenant.logo}`
+  : '',
 
       tenantStatus: tenant.isActive
         ? 'Active'
