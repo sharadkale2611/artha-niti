@@ -33,6 +33,12 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/tenant-users/tenant-users.routes')
       .then(m => m.TENANT_USERS_ROUTES)
 },
+{
+  path: 'tenants/new',
+  loadChildren: () =>
+    import('../../features/tenant-onboarding/tenant-onboarding.routes')
+      .then(m => m.TENANT_ONBOARDING_ROUTES)
+},
      
       {
         path: '',

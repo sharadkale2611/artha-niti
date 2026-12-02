@@ -2,10 +2,13 @@ IF OBJECT_ID(N'Tenants', N'U') IS NULL
 BEGIN
 CREATE TABLE Tenants (TenantId INT IDENTITY(1,1) PRIMARY KEY, 
 		TenantCode VARCHAR(50) NOT NULL UNIQUE,
-		TenantName VARCHAR(200) NOT NULL, 
-		Slug VARCHAR(150) NOT NULL UNIQUE, 
+		TenantName VARCHAR(200) NOT NULL,
+		DisplayName VARCHAR(200) NULL,
+		BusinessType VARCHAR(100) NULL,
+		Slug VARCHAR(150) NOT NULL UNIQUE,
 		Email VARCHAR(256) NULL, 
-		PhoneNumber VARCHAR(30) NULL, 
+		PhoneNumber VARCHAR(30) NULL,
+		Logo VARCHAR(500) NULL,
 		Status INT NOT NULL DEFAULT 1 CHECK (Status IN (1, 2, 3, 4)), 
 		IsActive BIT NOT NULL DEFAULT 1, 
 		IsDeleted BIT NOT NULL DEFAULT 0, 
@@ -14,3 +17,23 @@ CREATE TABLE Tenants (TenantId INT IDENTITY(1,1) PRIMARY KEY,
 		UpdatedAt DATETIME NULL, 
 		UpdatedBy VARCHAR(450) NULL);
 END
+
+
+IF COL_LENGTH('Tenants', 'Logo') IS NULL
+BEGIN
+    ALTER TABLE Tenants
+    ADD Logo VARCHAR(500) NULL;
+END;
+
+
+IF COL_LENGTH(N'dbo.Tenants', N'DisplayName') IS NULL
+BEGIN
+    ALTER TABLE dbo.Tenants
+    ADD DisplayName VARCHAR(200) NULL;
+END;
+
+IF COL_LENGTH(N'dbo.Tenants', N'BusinessType') IS NULL
+BEGIN
+    ALTER TABLE dbo.Tenants
+    ADD BusinessType VARCHAR(100) NULL;
+END;

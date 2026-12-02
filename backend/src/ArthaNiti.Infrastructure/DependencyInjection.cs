@@ -133,9 +133,19 @@ public static class DependencyInjection
         services.AddScoped<IMenuPermissionService, MenuPermissionService>();
         services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
         services.AddScoped<IBranchService, BranchService>();
+        services.AddScoped<ITenantModuleService, TenantModuleService>();
         services.AddScoped<ITenantUserListService, TenantUserListService>();
 
 
+        services.AddScoped<ITenantContactService, TenantContactService>();
+        services.AddScoped<ITenantOnboardingService, TenantOnboardingService>();
+        services.AddScoped<ISubscriptionFeatureService, SubscriptionFeatureService>();
+        services.AddScoped<ISubscriptionPlanPriceService, SubscriptionPlanPriceService>();
+        services.AddScoped<ITenantSubscriptionService, TenantSubscriptionService>();
+        services.AddScoped<
+    ISubscriptionPlanFeatureService,
+    SubscriptionPlanFeatureService>();
+        services.AddScoped<ITenantManagementService, TenantManagementService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

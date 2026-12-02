@@ -1,12 +1,19 @@
 
-import { Component, EventEmitter, Output } from '@angular/core';
+import { Component, EventEmitter, OnInit, Output, inject ,ChangeDetectorRef} from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { finalize } from 'rxjs';
 
 import {
   TenantCardComponent,
   TenantCardData
 } from '../../../../shared/components/tenant-card/tenant-card';
+
+import { TenantManagementService } from '../../../../core/services/tenant-management.service';
+
+import {
+  TenantManagement
+} from '../../../../core/models/tenant-management.model';
 
 @Component({
   selector: 'app-tenant-list',
@@ -19,7 +26,10 @@ import {
   templateUrl: './tenant-list.html',
   styleUrl: './tenant-list.css'
 })
-export class TenantListComponent {
+export class TenantListComponent implements OnInit {
+
+  private tenantService = inject(TenantManagementService);
+  private cdr = inject(ChangeDetectorRef);
 
   // Output Events
   @Output() tenantView = new EventEmitter<TenantCardData>();
@@ -32,165 +42,96 @@ export class TenantListComponent {
   subscriptionFilter = '';
   sortBy = 'nameAsc';
 
-  // Sample Tenant Data
-  tenants: TenantCardData[] = [
-    {
-      tenantId: 1,
-      code: 'ORG001',
-      name: 'Acme Technologies',
-      city: 'Pune',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Active',
-      subscriptionPlan: 'Enterprise',
-      renewalDate: '2026-12-15',
-      userCount: 120,
-      branchCount: 8
-    },
-    {
-      tenantId: 2,
-      code: 'ORG002',
-      name: 'Bright Solutions',
-      city: 'Mumbai',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Expiring',
-      subscriptionPlan: 'Professional',
-      renewalDate: '2026-12-05',
-      userCount: 85,
-      branchCount: 5
-    },
-    {
-      tenantId: 3,
-      code: 'ORG003',
-      name: 'Nova Enterprises',
-      city: 'Kolhapur',
-      logo: '',
-      tenantStatus: 'Inactive',
-      subscriptionStatus: 'Expired',
-      subscriptionPlan: 'Basic',
-      renewalDate: '2026-10-10',
-      userCount: 25,
-      branchCount: 2
-    },
-    {
-      tenantId: 4,
-      code: 'ORG004',
-      name: 'Global Systems',
-      city: 'Nashik',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Active',
-      subscriptionPlan: 'Enterprise',
-      renewalDate: '2027-02-20',
-      userCount: 200,
-      branchCount: 12
-    },
-    {
-      tenantId: 5,
-      code: 'ORG005',
-      name: 'Vertex Infotech',
-      city: 'Bangalore',
-      logo: '',
-      tenantStatus: 'Suspended',
-      subscriptionStatus: 'Cancelled',
-      subscriptionPlan: 'Professional',
-      renewalDate: '2026-11-15',
-      userCount: 45,
-      branchCount: 3
-    },
-    {
-      tenantId: 6,
-      code: 'ORG006',
-      name: 'Apex Industries',
-      city: 'Hyderabad',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Trial',
-      subscriptionPlan: 'Basic',
-      renewalDate: '2026-12-20',
-      userCount: 35,
-      branchCount: 2
-    },
-    {
-      tenantId: 7,
-      code: 'ORG007',
-      name: 'Pioneer Digital',
-      city: 'Delhi',
-      logo: '',
-      tenantStatus: 'Inactive',
-      subscriptionStatus: 'Expired',
-      subscriptionPlan: 'Professional',
-      renewalDate: '2026-09-30',
-      userCount: 60,
-      branchCount: 4
-    },
-    {
-      tenantId: 8,
-      code: 'ORG008',
-      name: 'Skyline Business Group',
-      city: 'Chennai',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Active',
-      subscriptionPlan: 'Enterprise',
-      renewalDate: '2027-03-15',
-      userCount: 150,
-      branchCount: 10
-    },
-    {
-      tenantId: 9,
-      code: 'ORG009',
-      name: 'Elite Consultancy',
-      city: 'Ahmedabad',
-      logo: '',
-      tenantStatus: 'Suspended',
-      subscriptionStatus: 'Cancelled',
-      subscriptionPlan: 'Basic',
-      renewalDate: '2026-11-01',
-      userCount: 18,
-      branchCount: 1
-    },
-    {
-      tenantId: 10,
-      code: 'ORG010',
-      name: 'Smartwave Technologies',
-      city: 'Nagpur',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Expiring',
-      subscriptionPlan: 'Professional',
-      renewalDate: '2026-12-03',
-      userCount: 95,
-      branchCount: 6
-    },
-    {
-      tenantId: 11,
-      code: 'ORG011',
-      name: 'Prime Solutions',
-      city: 'Satara',
-      logo: '',
-      tenantStatus: 'Active',
-      subscriptionStatus: 'Trial',
-      subscriptionPlan: 'Basic',
-      renewalDate: '2026-12-25',
-      userCount: 30,
-      branchCount: 2
-    },
-    {
-      tenantId: 12,
-      code: 'ORG012',
-      name: 'Future Tech Systems',
-      city: 'Solapur',
-      logo: '',
-      tenantStatus: 'Inactive',
-      subscriptionStatus: 'Expired',
-      subscriptionPlan: 'Professional',
-      renewalDate: '2026-08-15',
-      userCount: 55,
-      branchCount: 3
-    }
-  ];
+  // API Data
+  tenants: TenantCardData[] = [];
+
+  isLoading = false;
+  errorMessage = '';
+
+  ngOnInit(): void {
+    this.loadTenants();
+  }
+
+  // Load Tenant Management API
+ loadTenants(): void {
+  this.isLoading = true;
+  this.errorMessage = '';
+
+  this.tenantService.getAll()
+    .pipe(
+     finalize(() => {
+  this.isLoading = false;
+  this.cdr.detectChanges();
+
+  console.log('LOADING COMPLETED:', this.isLoading);
+  console.log('TENANTS:', this.tenants.length);
+})
+    )
+    .subscribe({
+      next: (response) => {
+        console.log('TENANT API RESPONSE:', response);
+
+        if (response.success && Array.isArray(response.data)) {
+          this.tenants = response.data.map(
+            tenant => this.mapTenantData(tenant)
+          );
+
+          console.log('MAPPED TENANTS:', this.tenants);
+        } else {
+          this.tenants = [];
+          this.errorMessage =
+            response.message || 'Unable to load tenants.';
+        }
+      },
+      error: (error) => {
+        console.error('Tenant Management API Error:', error);
+
+        this.tenants = [];
+        this.errorMessage =
+          error.error?.message ||
+          'Failed to load tenant records.';
+      }
+    });
+}
+
+  // Convert API Model to Existing Tenant Card Model
+  private mapTenantData(tenant: TenantManagement): TenantCardData {
+
+    return {
+
+      tenantId: tenant.tenantId,
+
+      code: tenant.tenantCode,
+
+      name: tenant.tenantName,
+
+      // City is not currently returned by TenantManagement API.
+      city: '',
+
+      // Organization logo comes from Tenants.Logo.
+      logo: tenant.logo || '',
+
+      tenantStatus: tenant.isActive
+        ? 'Active'
+        : 'Inactive',
+
+      subscriptionStatus:
+        tenant.subscription?.statusName || 'No Subscription',
+
+      subscriptionPlan:
+        tenant.subscription?.planName || 'No Plan',
+
+      renewalDate:
+        tenant.subscription?.nextBillingDate || '',
+
+      userCount:
+        tenant.usage?.totalUsers ?? 0,
+
+      branchCount:
+        tenant.usage?.totalBranches ?? 0
+
+    };
+  }
 
   // Search + Filters + Sorting
   get filteredTenants(): TenantCardData[] {
@@ -252,10 +193,16 @@ export class TenantListComponent {
 
   // Reset All Filters
   clearFilters(): void {
+
     this.searchText = '';
     this.statusFilter = '';
     this.subscriptionFilter = '';
     this.sortBy = 'nameAsc';
+  }
+
+  // Refresh API
+  refreshTenants(): void {
+    this.loadTenants();
   }
 
   // Create Tenant

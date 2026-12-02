@@ -24,28 +24,34 @@ namespace ArthaNiti.Infrastructure.Services
             _httpContextAccessor = httpContextAccessor;
         }
 
-        public async Task<TenantDomainResponseDto> CreateAsync(
-            TenantDomainCreateDto dto)
+        //public async Task<TenantDomainResponseDto> CreateAsync(
+        //    TenantDomainCreateDto dto)
+        //{
+        //    ArgumentNullException.ThrowIfNull(dto);
+
+        //    var domain = new TenantDomain
+        //    {
+        //        TenantId = GetCurrentTenantId(),
+        //        DomainName = dto.DomainName.Trim().ToLowerInvariant(),
+        //        DomainType = dto.DomainType,
+        //        IsPrimary = dto.IsPrimary,
+        //        IsVerified = false,
+        //        IsActive = dto.IsActive,
+        //        IsDeleted = false,
+        //        CreatedBy = GetCurrentUserId()
+        //    };
+
+        //    _context.TenantDomains.Add(domain);
+        //    await _context.SaveChangesAsync();
+
+        //    // SQL Server sets CreatedAt using DEFAULT GETDATE().
+        //    return MapToResponse(domain);
+        //}
+        public Task<TenantDomainResponseDto> CreateAsync(TenantDomainCreateDto dto)
         {
             ArgumentNullException.ThrowIfNull(dto);
 
-            var domain = new TenantDomain
-            {
-                TenantId = GetCurrentTenantId(),
-                DomainName = dto.DomainName.Trim().ToLowerInvariant(),
-                DomainType = dto.DomainType,
-                IsPrimary = dto.IsPrimary,
-                IsVerified = false,
-                IsActive = dto.IsActive,
-                IsDeleted = false,
-                CreatedBy = GetCurrentUserId()
-            };
-
-            _context.TenantDomains.Add(domain);
-            await _context.SaveChangesAsync();
-
-            // SQL Server sets CreatedAt using DEFAULT GETDATE().
-            return MapToResponse(domain);
+            return SaveDomainAsync(GetCurrentTenantId(), dto, CancellationToken.None);
         }
 
         public async Task<List<TenantDomainResponseDto>> GetAllAsync()
@@ -194,6 +200,44 @@ namespace ArthaNiti.Infrastructure.Services
                 UpdatedAt = domain.UpdatedAt,
                 UpdatedBy = domain.UpdatedBy
             };
+        }
+
+        public Task<TenantDomainResponseDto> CreateForTenantAsync(
+    int tenantId,
+    TenantDomainCreateDto dto,
+    CancellationToken cancellationToken = default)
+        {
+            ArgumentNullException.ThrowIfNull(dto);
+            ArgumentOutOfRangeException.ThrowIfNegativeOrZero(tenantId);
+
+            if (!GetCurrentUser().IsInRole("SuperAdmin"))
+                throw new UnauthorizedAccessException(
+                    "SuperAdmin access is required to create a domain during onboarding.");
+
+            return SaveDomainAsync(tenantId, dto, cancellationToken);
+        }
+
+        private async Task<TenantDomainResponseDto> SaveDomainAsync(
+            int tenantId,
+            TenantDomainCreateDto dto,
+            CancellationToken cancellationToken)
+        {
+            var domain = new TenantDomain
+            {
+                TenantId = tenantId,
+                DomainName = dto.DomainName.Trim().ToLowerInvariant(),
+                DomainType = dto.DomainType,
+                IsPrimary = dto.IsPrimary,
+                IsVerified = false,
+                IsActive = dto.IsActive,
+                IsDeleted = false,
+                CreatedBy = GetCurrentUserId()
+            };
+
+            _context.TenantDomains.Add(domain);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            return MapToResponse(domain);
         }
     }
 }

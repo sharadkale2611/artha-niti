@@ -47,6 +47,13 @@ export class MainLayout {
   route: '/tenant-users',
   icon: 'bi-people',
 },
+{
+  type: 'item',
+  text: 'Tenant Onboarding',
+  route: '/tenants/new',
+  icon: 'bi-people',
+},
+
      {
       type: 'item',
       text: 'Users & Roles',

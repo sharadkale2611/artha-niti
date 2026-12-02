@@ -40,8 +40,14 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<MenuPermission> MenuPermissions { get; set; }
     public DbSet<Branch> Branches { get; set; }
     public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
+    public DbSet<TenantModule> TenantModules { get; set; }
+    public DbSet<SubscriptionFeature> SubscriptionFeatures { get; set; }
+    public DbSet<SubscriptionPlanPrice> SubscriptionPlanPrices { get; set; }
 
+    public DbSet<TenantContact> TenantContacts { get; set; }
 
+    public DbSet<TenantSubscription> TenantSubscriptions { get; set; }
+    public DbSet<SubscriptionPlanFeature> SubscriptionPlanFeatures { get; set; }
     // DbSet-End
 }
 
