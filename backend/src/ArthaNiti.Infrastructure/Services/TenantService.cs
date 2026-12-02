@@ -45,6 +45,8 @@ public class TenantService : ITenantService
         {
             TenantCode = dto.TenantCode,
             TenantName = dto.TenantName,
+            DisplayName = dto.DisplayName,
+            BusinessType = dto.BusinessType,
             Slug = dto.Slug,
             Email = dto.Email,
             PhoneNumber = dto.PhoneNumber,
@@ -72,7 +74,9 @@ public class TenantService : ITenantService
             return false;
 
         tenant.TenantCode = dto.TenantCode;
-        tenant.TenantName = dto.TenantName;
+        tenant.TenantName = dto.TenantName; 
+        tenant.DisplayName = dto.DisplayName?.Trim() ?? tenant.DisplayName;
+        tenant.BusinessType = dto.BusinessType?.Trim() ?? tenant.BusinessType;
         tenant.Slug = dto.Slug;
         tenant.Email = dto.Email;
         tenant.PhoneNumber = dto.PhoneNumber;
@@ -106,6 +110,8 @@ public class TenantService : ITenantService
             TenantId = tenant.TenantId,
             TenantCode = tenant.TenantCode,
             TenantName = tenant.TenantName,
+            DisplayName = tenant.DisplayName,
+            BusinessType = tenant.BusinessType,
             Slug = tenant.Slug,
             Email = tenant.Email,
             PhoneNumber = tenant.PhoneNumber,

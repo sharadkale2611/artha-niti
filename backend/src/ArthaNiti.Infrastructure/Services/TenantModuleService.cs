@@ -54,50 +54,70 @@ namespace ArthaNiti.Infrastructure.Services
         }
 
         // CREATE
-        public async Task<TenantModuleResponseDto> CreateAsync(
+        public Task<TenantModuleResponseDto> CreateAsync(
+    TenantModuleCreateDto dto,
+    CancellationToken cancellationToken = default)
+        {
+            return CreateForTenantAsync(
+                GetCurrentTenantId(),
+                dto,
+                cancellationToken);
+        }
+
+        public async Task<TenantModuleResponseDto> CreateForTenantAsync(
+            int tenantId,
             TenantModuleCreateDto dto,
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(dto);
 
-            var moduleName = dto.ModuleName.Trim();
+            if (tenantId <= 0)
+                throw new ArgumentOutOfRangeException(nameof(tenantId));
 
-            var existing = await _context.TenantModules
-                .FirstOrDefaultAsync(
-                    x => x.ModuleName == moduleName,
-                    cancellationToken);
+            var moduleName = dto.ModuleName?.Trim();
 
-            if (existing != null)
+            if (string.IsNullOrWhiteSpace(moduleName) || moduleName.Length > 100)
             {
-                if (!existing.IsDeleted)
-                {
-                    throw new InvalidOperationException(
-                        "This module already exists.");
-                }
-
-                // Reactivate soft-deleted module
-                existing.IsDeleted = false;
-                existing.UpdatedAt = DateTime.UtcNow;
-                existing.UpdatedBy = GetCurrentUserId();
-
-                await _context.SaveChangesAsync(cancellationToken);
-
-                return MapToResponse(existing);
+                throw new System.ComponentModel.DataAnnotations.ValidationException(
+                    "Module name must contain between 1 and 100 characters.");
             }
 
-            var entity = new TenantModule
-            {
-                TenantId = GetCurrentTenantId(),
-                ModuleName = moduleName,
-                IsDeleted = false,
-                CreatedAt = DateTime.UtcNow,
-                CreatedBy = GetCurrentUserId()
-            };
+            var userId = GetCurrentUserId();
 
-            _context.TenantModules.Add(entity);
+            // Include soft-deleted rows so the same tenant can restore its module.
+            var entity = await _context.TenantModules
+                .FirstOrDefaultAsync(
+                    x => x.TenantId == tenantId && x.ModuleName == moduleName,
+                    cancellationToken);
+
+            if (entity is null)
+            {
+                entity = new TenantModule
+                {
+                    TenantId = tenantId,
+                    ModuleName = moduleName,
+                    IsActive = dto.IsActive,
+                    IsDeleted = false,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId
+                };
+
+                _context.TenantModules.Add(entity);
+            }
+            else if (entity.IsDeleted)
+            {
+                entity.IsDeleted = false;
+                entity.IsActive = dto.IsActive;
+                entity.UpdatedAt = DateTime.UtcNow;
+                entity.UpdatedBy = userId;
+            }
+            else
+            {
+                throw new InvalidOperationException(
+                    "This module already exists for this tenant.");
+            }
 
             await _context.SaveChangesAsync(cancellationToken);
-
             return MapToResponse(entity);
         }
 
@@ -214,8 +234,10 @@ namespace ArthaNiti.Infrastructure.Services
         // GET MODULES
         private IQueryable<TenantModule> GetTenantModules()
         {
-            return _context.Set<TenantModule>()
-                .Where(x => !x.IsDeleted);
+            var tenantId = GetCurrentTenantId();
+
+            return _context.TenantModules
+                .Where(x => x.TenantId == tenantId && !x.IsDeleted);
         }
 
         //TenantId
@@ -262,5 +284,7 @@ namespace ArthaNiti.Infrastructure.Services
                 UpdatedBy = entity.UpdatedBy
             };
         }
+
+        
     }
 }

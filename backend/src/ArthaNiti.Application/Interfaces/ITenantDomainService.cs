@@ -8,6 +8,10 @@ namespace ArthaNiti.Application.Interfaces
     public interface ITenantDomainService
     {
         Task<TenantDomainResponseDto> CreateAsync(TenantDomainCreateDto dto);
+        Task<TenantDomainResponseDto> CreateForTenantAsync(
+        int tenantId,
+        TenantDomainCreateDto dto,
+        CancellationToken cancellationToken = default);
 
         Task<List<TenantDomainResponseDto>> GetAllAsync();
 

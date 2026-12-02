@@ -1,12 +1,15 @@
 ﻿
 using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArthaNiti.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
+
     public class TenantModuleController : ControllerBase
     {
         private readonly ITenantModuleService _service;

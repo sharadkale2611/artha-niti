@@ -134,6 +134,10 @@ public static class DependencyInjection
         services.AddScoped<ISubscriptionPlanService, SubscriptionPlanService>();
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<ITenantModuleService, TenantModuleService>();
+
+
+        services.AddScoped<ITenantContactService, TenantContactService>();
+        services.AddScoped<ITenantOnboardingService, TenantOnboardingService>();
         services.AddScoped<ISubscriptionFeatureService, SubscriptionFeatureService>();
         services.AddScoped<ISubscriptionPlanPriceService, SubscriptionPlanPriceService>();
         services.AddScoped<ITenantSubscriptionService, TenantSubscriptionService>();

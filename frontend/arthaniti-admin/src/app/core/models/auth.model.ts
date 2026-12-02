@@ -9,5 +9,14 @@ export interface AuthResponse {
   userId: string;
   email: string;
   fullName: string;
+  tenantId: number;
   roles: string[];
 }
+
+export interface AuthApiResponse {
+  success: boolean;
+  message: string;
+  data: AuthResponse;
+}
+
+export type StoredUser = Omit<AuthResponse, 'token' | 'refreshToken'>;

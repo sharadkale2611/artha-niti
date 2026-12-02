@@ -12,6 +12,11 @@ namespace ArthaNiti.Application.DTOs
 
         [Required, StringLength(200)]
         public required string TenantName { get; set; }
+        [StringLength(200)]
+        public string? DisplayName { get; set; }
+
+        [StringLength(100)]
+        public string? BusinessType { get; set; }
 
         [Required, StringLength(150)]
         public required string Slug { get; set; }
