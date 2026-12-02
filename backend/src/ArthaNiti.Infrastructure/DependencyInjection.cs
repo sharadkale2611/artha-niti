@@ -144,6 +144,8 @@ public static class DependencyInjection
         services.AddScoped<
     ISubscriptionPlanFeatureService,
     SubscriptionPlanFeatureService>();
+
+        
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

@@ -1,8 +1,22 @@
 export interface SubscriptionPlanOption {
   subscriptionPlanId: number;
+  subscriptionPlanPriceId: number;
+
   code: string;
   name: string;
   description: string | null;
+
+  monthlyPrice: number;
+  currencyCode: string;
+
+  maxUsers: number | null;
+  maxBranches: number | null;
+  storageGb: number | null;
+
+  isUsersUnlimited: boolean;
+  isBranchesUnlimited: boolean;
+  isStorageUnlimited: boolean;
+
   trialDays: number;
   isActive: boolean;
 }

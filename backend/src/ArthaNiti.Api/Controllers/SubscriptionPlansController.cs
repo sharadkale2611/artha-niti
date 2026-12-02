@@ -1,6 +1,7 @@
 ﻿
 using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace ArthaNiti.Api.Controllers;
@@ -101,5 +102,18 @@ public class SubscriptionPlansController : ControllerBase
         {
             return BadRequest(new { message = ex.Message });
         }
+    }
+
+    // GET: api/SubscriptionPlans/onboarding
+
+    [HttpGet("onboarding")]
+    [Authorize(Roles = "SuperAdmin")]
+    public async Task<IActionResult> GetOnboardingPlans(
+        CancellationToken cancellationToken)
+    {
+        var result = await _service
+            .GetOnboardingPlansAsync(cancellationToken);
+
+        return Ok(result);
     }
 }
