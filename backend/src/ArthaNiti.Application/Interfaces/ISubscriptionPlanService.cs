@@ -19,4 +19,8 @@ public interface ISubscriptionPlanService
         string? updatedBy);
 
     Task<bool> DeleteAsync(int id, string? deletedBy);
+
+    Task<IEnumerable<SubscriptionPlanOnboardingDto>>
+        GetOnboardingPlansAsync(
+            CancellationToken cancellationToken = default);
 }

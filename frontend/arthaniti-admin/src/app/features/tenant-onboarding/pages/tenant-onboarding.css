@@ -237,3 +237,58 @@ button:disabled {
     font-size: 14px;
   }
 }
+/* Subscription Plan Cards */
+
+.plan-tile {
+  min-height: 108px;
+  padding: 18px;
+  transition: border-color 0.2s ease,
+              background-color 0.2s ease;
+}
+
+.plan-tile:hover {
+  border-color: #3368db;
+  background: #f8faff;
+}
+
+.plan-tile:has(input:checked) {
+  border-color: #3368db;
+  background: #f5f8ff;
+}
+
+.plan-title {
+  font-size: 17px;
+  font-weight: 600;
+  color: #172941;
+}
+
+.plan-features {
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+/* Modules Grid */
+
+.grid.four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+.tile input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  margin: 0 0 4px;
+  padding: 0;
+  accent-color: #2564ed;
+}
+
+@media (max-width: 900px) {
+  .grid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .grid.four {
+    grid-template-columns: 1fr;
+  }
+}
