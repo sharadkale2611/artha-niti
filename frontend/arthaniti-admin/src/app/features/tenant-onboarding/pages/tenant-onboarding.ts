@@ -1,22 +1,31 @@
 import { Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { CurrencyPipe } from '@angular/common';
+import { ActivatedRoute, Router } from '@angular/router';
+import { finalize } from 'rxjs';
 
 import {
   newApplication,
   type SubscriptionPlanOption,
+  type TenantOnboardingDetails,
+  type TenantOnboardingUpdateRequest,
 } from '../../../core/models/tenant-onboarding';
+
 import { TenantOnboardingService } from '../../../core/services/tenant-onboarding.service';
-import { CurrencyPipe } from '@angular/common';
 
 @Component({
   selector: 'app-tenant-onboarding',
   standalone: true,
-  imports: [FormsModule,CurrencyPipe],
+  imports: [FormsModule, CurrencyPipe],
   templateUrl: './tenant-onboarding.html',
   styleUrl: './tenant-onboarding.css',
 })
 export class TenantOnboarding {
+
   private readonly api = inject(TenantOnboardingService);
+  private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+
   private readonly draftKey = 'arthaniti.onboarding.v1';
 
   readonly steps = [
@@ -34,7 +43,7 @@ export class TenantOnboarding {
     'Set up the first tenant administrator.',
     'Choose a subscription for this organization.',
     'Configure the initial application modules.',
-    'Review the setup before creating the tenant.',
+    'Review the setup before submitting.',
   ];
 
   readonly businessTypes = [
@@ -44,42 +53,240 @@ export class TenantOnboarding {
     'Financial Services',
   ];
 
+  // Subscription plans
   readonly availablePlans = signal<SubscriptionPlanOption[]>([]);
   readonly plansLoading = signal(false);
   readonly plansError = signal('');
 
+  // Modules
   readonly moduleOptions = signal<string[]>([]);
   readonly modulesLoading = signal(false);
   readonly modulesError = signal('');
 
+  // General state
   readonly busy = signal(false);
   readonly notice = signal('');
   readonly createdTenantId = signal<number | null>(null);
+
+  // Edit mode
+  readonly editMode = signal(false);
+  readonly tenantId = signal<number | null>(null);
+  readonly tenantContactId = signal<number | null>(null);
+  readonly subscriptionPlanId = signal<number | null>(null);
+
+  readonly detailsLoading = signal(false);
+  readonly detailsError = signal('');
 
   form = newApplication();
   step = 0;
 
   constructor() {
-    this.restoreDraft();
-    this.loadPlans();
-    this.loadModules();
+
+    const raw = this.route.snapshot.paramMap.get('tenantId');
+
+    if (raw !== null) {
+
+      this.editMode.set(true);
+
+      const id = Number(raw);
+
+      if (!Number.isSafeInteger(id) || id <= 0) {
+        this.detailsError.set('Invalid tenant ID.');
+        return;
+      }
+
+      this.tenantId.set(id);
+      this.loadTenantDetails(id);
+
+    } else {
+
+      this.restoreDraft();
+      this.loadPlans();
+      this.loadModules();
+
+    }
   }
 
+  // ==========================================
+  // SELECTED PLAN
+  // ==========================================
+
   get selectedPlan(): SubscriptionPlanOption | undefined {
+
     return this.availablePlans().find(
       plan => plan.subscriptionPlanId === this.form.planId
     );
   }
 
-  get continueDisabled(): boolean {
-    if (this.busy()) return true;
+  // ==========================================
+  // CONTINUE BUTTON VALIDATION
+  // ==========================================
 
-    if (this.step >= 3 && (this.plansLoading() || !this.selectedPlan)) {
+  get continueDisabled(): boolean {
+
+    if (
+      this.busy() ||
+      this.detailsLoading() ||
+      !!this.detailsError()
+    ) {
       return true;
     }
 
-    return this.step >= 4 && (this.modulesLoading() || !!this.modulesError());
+    if (
+      this.editMode() &&
+      this.tenantContactId() === null
+    ) {
+      return true;
+    }
+
+    if (
+      !this.editMode() &&
+      this.step >= 3 &&
+      (
+        this.plansLoading() ||
+        !this.selectedPlan
+      )
+    ) {
+      return true;
+    }
+
+    return this.step >= 4 &&
+      (
+        this.modulesLoading() ||
+        !!this.modulesError()
+      );
   }
+
+  // ==========================================
+  // GET TENANT DETAILS
+  // ==========================================
+
+  loadTenantDetails(id: number): void {
+
+    this.detailsLoading.set(true);
+    this.detailsError.set('');
+
+    this.api.getById(id)
+      .pipe(
+        finalize(() => this.detailsLoading.set(false))
+      )
+      .subscribe({
+
+        next: response => {
+
+          if (
+            !response.success ||
+            !response.data ||
+            response.data.tenantId !== id
+          ) {
+
+            this.detailsError.set(
+              response.message ||
+              'Tenant details not found.'
+            );
+
+            return;
+          }
+
+          this.bindTenantDetails(response.data);
+
+          if (this.tenantContactId() === null) {
+
+            this.detailsError.set(
+              'No contact record exists. This tenant cannot be updated through onboarding.'
+            );
+
+            return;
+          }
+
+          this.loadPlans();
+          this.loadModules();
+        },
+
+        error: error => {
+
+          this.detailsError.set(
+            error.error?.message ||
+            'Could not load tenant details.'
+          );
+
+        },
+      });
+  }
+
+  // ==========================================
+  // BIND EXISTING TENANT DATA
+  // ==========================================
+
+  private bindTenantDetails(
+    data: TenantOnboardingDetails
+  ): void {
+
+    this.tenantContactId.set(data.tenantContactId);
+    this.subscriptionPlanId.set(data.planId);
+
+    this.form = {
+
+      organization: {
+        tenantName: data.organization.tenantName,
+        displayName: data.organization.displayName ?? '',
+        businessType: data.organization.businessType ?? '',
+        tenantCode: data.organization.tenantCode,
+        subdomain: data.organization.subdomain,
+      },
+
+      contact: {
+        contactPersonName:
+          data.contact?.contactPersonName ?? '',
+
+        email:
+          data.contact?.email ?? '',
+
+        phoneNumber:
+          data.contact?.phoneNumber ?? '',
+
+        gstin:
+          data.contact?.gstin ?? '',
+
+        pan:
+          data.contact?.pan ?? '',
+
+        city:
+          data.contact?.city ?? '',
+
+        state:
+          data.contact?.state ?? '',
+
+        pinCode:
+          data.contact?.pinCode ?? '',
+
+        address:
+          data.contact?.address ?? '',
+      },
+
+      administrator: {
+        fullName: data.administrator?.fullName ?? '',
+        email: data.administrator?.email ?? '',
+        roleCode: data.administrator?.roleCode ?? '',
+      },
+
+      planId: data.planId ?? 0,
+
+      moduleNames: [
+        ...new Map(
+          (data.moduleNames ?? []).map(
+            name => [name.toLowerCase(), name]
+          )
+        ).values()
+      ],
+    };
+
+    this.step = 0;
+  }
+
+  // ==========================================
+  // GET SUBSCRIPTION PLANS
+  // ==========================================
 
   loadPlans(): void {
 
@@ -88,84 +295,145 @@ export class TenantOnboarding {
     this.plansLoading.set(true);
     this.plansError.set('');
 
-    this.api.getSubscriptionPlans().subscribe({
+    this.api.getSubscriptionPlans()
+      .pipe(
+        finalize(() => this.plansLoading.set(false))
+      )
+      .subscribe({
 
-      next: plans => {
+        next: plans => {
 
-        const activePlans = plans.filter(
-          plan => plan.isActive
-        );
-
-        this.availablePlans.set(activePlans);
-        this.plansLoading.set(false);
-
-        if (activePlans.length === 0) {
-          this.plansError.set(
-            'No active subscription plans are available.'
+          const activePlans = plans.filter(
+            plan => plan.isActive
           );
-        }
 
-        if (!this.selectedPlan) {
-          this.form.planId = 0;
-          this.form.moduleNames = [];
-          this.step = Math.min(this.step, 3);
-        }
-      },
+          this.availablePlans.set(activePlans);
 
-      error: error => {
+          if (activePlans.length === 0) {
 
-        console.error(
-          'Subscription plans loading failed:',
-          error
-        );
+            this.plansError.set(
+              'No active subscription plans are available.'
+            );
+          }
 
-        this.availablePlans.set([]);
-        this.plansLoading.set(false);
+          if (!this.editMode() && !this.selectedPlan) {
 
-        this.plansError.set(
-          error.error?.message ||
-          'Could not load subscription plans.'
-        );
+            this.form.planId = 0;
+            this.form.moduleNames = [];
 
-        this.step = Math.min(this.step, 3);
-      },
-    });
+            this.step = Math.min(this.step, 3);
+          }
+        },
+
+        error: error => {
+
+          console.error(
+            'Subscription plans loading failed:',
+            error
+          );
+
+          this.availablePlans.set([]);
+
+          this.plansError.set(
+            error.error?.message ||
+            'Could not load subscription plans.'
+          );
+
+          if (!this.editMode()) {
+            this.step = Math.min(this.step, 3);
+          }
+        },
+      });
   }
+
+  // ==========================================
+  // GET MODULE OPTIONS
+  // ==========================================
+
   loadModules(): void {
+
     if (this.modulesLoading()) return;
 
     this.modulesLoading.set(true);
     this.modulesError.set('');
 
-    this.api.getModuleOptions().subscribe({
-      next: names => {
-        this.moduleOptions.set(names);
+    this.api.getModuleOptions()
+      .pipe(
+        finalize(() => this.modulesLoading.set(false))
+      )
+      .subscribe({
 
-        // A saved draft may contain a module that is no longer active.
-        const selected = new Set(this.form.moduleNames);
-        this.form.moduleNames = names.filter(name => selected.has(name));
+        next: names => {
 
-        this.modulesLoading.set(false);
-      },
-      error: () => {
-        this.modulesLoading.set(false);
-        this.modulesError.set('Could not load tenant modules. Please retry.');
+          const options = new Map<string, string>();
 
-        // A draft reopened on Review needs access to the Retry button.
-        this.step = Math.min(this.step, 4);
-      },
-    });
+          for (const name of names) {
+            options.set(name.toLowerCase(), name);
+          }
+
+          if (this.editMode()) {
+
+            // Preserve existing tenant modules
+            for (const name of this.form.moduleNames) {
+              options.set(name.toLowerCase(), name);
+            }
+
+          } else {
+
+            const selected = new Set(
+              this.form.moduleNames.map(
+                name => name.toLowerCase()
+              )
+            );
+
+            this.form.moduleNames = [
+              ...options.values()
+            ].filter(
+              name => selected.has(name.toLowerCase())
+            );
+          }
+
+          this.moduleOptions.set([
+            ...options.values()
+          ]);
+        },
+
+        error: () => {
+
+          this.modulesError.set(
+            'Could not load tenant modules. Please retry.'
+          );
+
+          this.step = Math.min(this.step, 4);
+        },
+      });
   }
 
+  // ==========================================
+  // SELECT SUBSCRIPTION PLAN
+  // ==========================================
+
   selectPlan(planId: number): void {
+
+    if (this.editMode()) return;
+
     if (this.form.planId === planId) return;
 
     this.form.planId = planId;
     this.form.moduleNames = [];
+
     this.notice.set('');
   }
 
-  toggleModule(name: string, checked: boolean): void {
+  // ==========================================
+  // SELECT / REMOVE MODULE
+  // ==========================================
+
+  toggleModule(
+    name: string,
+    checked: boolean
+  ): void {
+
     const selected = new Set(this.form.moduleNames);
 
     if (checked) {
@@ -174,20 +442,31 @@ export class TenantOnboarding {
       selected.delete(name);
     }
 
-    this.form.moduleNames = this.moduleOptions().filter(option =>
-      selected.has(option)
-    );
+    this.form.moduleNames = [...selected];
   }
 
+  // ==========================================
+  // PREVIOUS STEP
+  // ==========================================
+
   previous(): void {
+
     if (this.busy() || this.step === 0) return;
 
     this.step--;
     this.notice.set('');
   }
 
+  // ==========================================
+  // SAVE DRAFT
+  // ==========================================
+
   saveDraft(): void {
+
+    if (this.editMode()) return;
+
     try {
+
       sessionStorage.setItem(
         this.draftKey,
         JSON.stringify({
@@ -197,26 +476,51 @@ export class TenantOnboarding {
         })
       );
 
-      this.notice.set('Draft saved in this browser tab.');
+      this.notice.set(
+        'Draft saved in this browser tab.'
+      );
+
     } catch {
-      this.notice.set('Could not save the draft in this browser.');
+
+      this.notice.set(
+        'Could not save the draft.'
+      );
     }
   }
 
+  // ==========================================
+  // RESTORE DRAFT
+  // ==========================================
+
   private restoreDraft(): void {
+
     try {
+
       const raw = sessionStorage.getItem(this.draftKey);
+
       if (!raw) return;
 
       const draft = JSON.parse(raw);
       const restored = newApplication();
 
-      for (const group of ['organization', 'contact', 'administrator'] as const) {
+      for (
+        const group of [
+          'organization',
+          'contact',
+          'administrator'
+        ] as const
+      ) {
+
         for (const key of Object.keys(restored[group])) {
+
           const value = draft?.form?.[group]?.[key];
 
           if (typeof value === 'string') {
-            Object.assign(restored[group], { [key]: value });
+
+            Object.assign(
+              restored[group],
+              { [key]: value }
+            );
           }
         }
       }
@@ -228,75 +532,150 @@ export class TenantOnboarding {
         Number.isInteger(savedPlanId) &&
         savedPlanId > 0
       ) {
+
         restored.planId = savedPlanId;
 
-        const savedNames: unknown = draft.form.moduleNames;
+        const savedNames: unknown =
+          draft.form.moduleNames;
+
         if (Array.isArray(savedNames)) {
+
           restored.moduleNames = savedNames.filter(
-            (name): name is string => typeof name === 'string'
+            (name): name is string =>
+              typeof name === 'string'
           );
         }
       }
 
       this.form = restored;
 
-      const lastStep = restored.planId > 0 ? 5 : 3;
-      this.step = Number.isInteger(draft?.step)
-        ? Math.max(0, Math.min(lastStep, draft.step))
-        : 0;
+      // Revalidate all steps after restoring a draft.
+      this.step = 0;
 
       this.notice.set('Draft restored.');
+
     } catch {
-      this.notice.set('Could not restore the saved draft.');
+
+      this.notice.set(
+        'Could not restore the saved draft.'
+      );
     }
   }
 
+  // ==========================================
+  // CONTINUE / CREATE / UPDATE
+  // ==========================================
+
   advance(element: HTMLFormElement): void {
-    if (this.continueDisabled || this.createdTenantId() !== null) return;
-    if (!element.reportValidity()) return;
+
+    if (
+      this.continueDisabled ||
+      this.createdTenantId() !== null ||
+      !element.reportValidity()
+    ) {
+      return;
+    }
 
     this.notice.set('');
 
     if (this.step < this.steps.length - 1) {
+
       this.step++;
       return;
     }
 
+    const id = this.tenantId();
+    const contactId = this.tenantContactId();
+
+    if (this.editMode() && (!id || !contactId)) {
+
+      this.notice.set(
+        'Tenant ID or contact ID is missing.'
+      );
+
+      return;
+    }
+
+    const request: TenantOnboardingUpdateRequest = {
+
+      organization: {
+        ...this.form.organization
+      },
+
+      tenantContactId: contactId ?? 0,
+
+      contact: {
+        ...this.form.contact
+      },
+
+      moduleNames: [
+        ...this.form.moduleNames
+      ],
+    };
+
     this.busy.set(true);
 
-    this.api.create(this.form).subscribe({
-      next: response => {
-        this.busy.set(false);
+    // Edit mode = PUT
+    // Create mode = POST
 
-        const tenantId =
-          typeof response?.data === 'number'
-            ? response.data
-            : response?.data?.tenantId;
+    const operation = this.editMode()
+      ? this.api.update(id!, request)
+      : this.api.create(this.form);
 
-        if (!response?.success || !tenantId) {
+    operation
+      .pipe(
+        finalize(() => this.busy.set(false))
+      )
+      .subscribe({
+
+        next: response => {
+
+          const savedId =
+            typeof response.data === 'number'
+              ? response.data
+              : response.data?.tenantId;
+
+          if (!response.success || !savedId) {
+
+            this.notice.set(
+              response.message ||
+              'Could not confirm save.'
+            );
+
+            return;
+          }
+
+          this.createdTenantId.set(savedId);
+
+          if (!this.editMode()) {
+
+            try {
+
+              sessionStorage.removeItem(this.draftKey);
+
+            } catch {
+              // Tenant has already been created.
+            }
+          }
+        },
+
+        error: error => {
+
           this.notice.set(
-            response?.message ||
-              'Could not confirm creation. Check the tenant list.'
-          );
-          return;
-        }
-
-        this.createdTenantId.set(tenantId);
-
-        try {
-          sessionStorage.removeItem(this.draftKey);
-        } catch {
-          // The tenant has already been created.
-        }
-      },
-      error: error => {
-        this.busy.set(false);
-        this.notice.set(
-          error.error?.message ||
+            error.error?.message ||
             error.error?.title ||
-            'Tenant creation failed. Check the API connection and try again.'
-        );
-      },
-    });
+            'Tenant save failed. Please retry.'
+          );
+        },
+      });
+  }
+
+  // ==========================================
+  // BACK TO TENANTS LIST
+  // ==========================================
+
+  goBack(): void {
+
+    void this.router.navigate(['/tenants']);
   }
 }

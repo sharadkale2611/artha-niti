@@ -87,3 +87,52 @@ export function newApplication(): TenantOnboardingRequest {
     moduleNames: [],
   };
 }
+
+export interface TenantOnboardingDetails {
+  tenantId: number;
+
+  organization: {
+    tenantName: string;
+    displayName: string | null;
+    businessType: string | null;
+    tenantCode: string;
+    subdomain: string;
+  };
+
+  tenantContactId: number | null;
+
+  contact: {
+    contactPersonName: string;
+    email: string;
+    phoneNumber: string;
+    gstin: string | null;
+    pan: string | null;
+    city: string;
+    state: string | null;
+    pinCode: string | null;
+    address: string | null;
+  } | null;
+
+  administrator: {
+    fullName: string;
+    email: string;
+    roleCode: string;
+  } | null;
+
+  planId: number | null;
+  subscriptionPlanPriceId: number | null;
+  tenantSubscriptionId: number | null;
+
+  moduleNames: string[];
+  isActive: boolean;
+}
+
+export interface TenantOnboardingUpdateRequest {
+  organization: TenantOnboardingRequest['organization'];
+
+  tenantContactId: number;
+
+  contact: TenantOnboardingRequest['contact'];
+
+  moduleNames: string[];
+}

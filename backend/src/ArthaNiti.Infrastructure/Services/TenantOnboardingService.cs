@@ -1,5 +1,6 @@
 ﻿using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
+using ArthaNiti.Domain.Entities;
 using ArthaNiti.Domain.Enums;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
@@ -289,6 +290,476 @@ namespace ArthaNiti.Infrastructure.Services
             await transaction.CommitAsync(cancellationToken);
 
             return tenantId;
+        }
+
+        public async Task<List<TenantOnboardingResponseDto>> GetAllAsync(CancellationToken cancellationToken = default)
+        {
+            var tenants = await _context.Tenants
+        .AsNoTracking()
+        .Where(x => x.IsDeleted == false)
+        .OrderByDescending(x => x.TenantId)
+        .ToListAsync(cancellationToken);
+
+            var result = new List<TenantOnboardingResponseDto>();
+
+            foreach (var tenant in tenants)
+            {
+                var response = await MapToOnboardingResponseAsync(
+                    tenant,
+                    cancellationToken);
+
+                result.Add(response);
+            }
+
+            return result;
+
+        }
+
+        public async Task<TenantOnboardingResponseDto?> GetByIdAsync(int tenantId, CancellationToken cancellationToken = default)
+        {
+            var tenant = await _context.Tenants
+        .AsNoTracking()
+        .FirstOrDefaultAsync(
+            x => x.TenantId == tenantId &&
+                 x.IsDeleted == false,
+            cancellationToken);
+
+            if (tenant is null)
+                return null;
+
+            return await MapToOnboardingResponseAsync(
+                tenant,
+                cancellationToken);
+        }
+
+        public async Task<bool> UpdateAsync(int tenantId, TenantOnboardingUpdateDto dto, CancellationToken cancellationToken = default)
+        {
+            var organization = dto.Organization;
+
+            var subdomain = organization.Subdomain?
+                .Trim()
+                .ToLowerInvariant();
+
+            var tenantCode = organization.TenantCode.Trim();
+
+            var now = DateTime.UtcNow;
+
+            // ==========================================
+            // AUTHENTICATED USER
+            // ==========================================
+
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            if (user?.Identity?.IsAuthenticated != true ||
+                !user.IsInRole("SuperAdmin"))
+            {
+                throw new UnauthorizedAccessException(
+                    "SuperAdmin access is required.");
+            }
+
+            var updatedBy =
+                user.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? user.FindFirst("sub")?.Value
+                ?? throw new UnauthorizedAccessException(
+                    "Authenticated user ID is missing.");
+
+            // ==========================================
+            // VALIDATE SUBDOMAIN
+            // ==========================================
+
+            if (string.IsNullOrWhiteSpace(subdomain) ||
+                !Regex.IsMatch(
+                    subdomain,
+                    @"\A[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\z"))
+            {
+                throw new ValidationException(
+                    "Please enter a valid subdomain.");
+            }
+
+            if (dto.ModuleNames is null)
+            {
+                throw new ValidationException(
+                    "ModuleNames must be an array.");
+            }
+
+            if (dto.ModuleNames.Any(x =>
+                string.IsNullOrWhiteSpace(x) ||
+                x.Trim().Length > 100))
+            {
+                throw new ValidationException(
+                    "Module names must contain between 1 and 100 characters.");
+            }
+
+            var moduleNames = dto.ModuleNames
+                .Select(x => x.Trim())
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .ToArray();
+
+            var domainName = $"{subdomain}.arthaniti.in";
+
+            // ==========================================
+            // BEGIN TRANSACTION
+            // ==========================================
+
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync(
+                    System.Data.IsolationLevel.Serializable,
+                    cancellationToken);
+
+            // ==========================================
+            // GET TENANT
+            // ==========================================
+
+            var tenant = await _context.Tenants
+                .FirstOrDefaultAsync(
+                    x => x.TenantId == tenantId &&
+                         x.IsDeleted == false,
+                    cancellationToken);
+
+            if (tenant is null)
+                return false;
+
+            // ==========================================
+            // CHECK DUPLICATE TENANT CODE
+            // ==========================================
+
+            var duplicateCode = await _context.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(
+                    x => x.TenantId != tenantId &&
+                         x.TenantCode == tenantCode,
+                    cancellationToken);
+
+            if (duplicateCode)
+            {
+                throw new ValidationException(
+                    "Tenant code already exists.");
+            }
+
+            // ==========================================
+            // CHECK DUPLICATE SUBDOMAIN
+            // ==========================================
+
+            var duplicateSlug = await _context.Tenants
+                .IgnoreQueryFilters()
+                .AnyAsync(
+                    x => x.TenantId != tenantId &&
+                         x.Slug == subdomain,
+                    cancellationToken);
+
+            if (duplicateSlug)
+            {
+                throw new ValidationException(
+                    "Subdomain already exists.");
+            }
+
+            // ==========================================
+            // GET TENANT CONTACT
+            // ==========================================
+
+            var contact = await _context.TenantContacts
+                .FirstOrDefaultAsync(
+                    x => x.TenantContactId == dto.TenantContactId &&
+                         x.TenantId == tenantId &&
+                         !x.IsDeleted,
+                    cancellationToken);
+
+            if (contact is null)
+            {
+                throw new ValidationException(
+                    "Tenant contact not found.");
+            }
+
+            // ==========================================
+            // GET PRIMARY SUBDOMAIN
+            // ==========================================
+
+            var domain = await _context.TenantDomains
+                .Where(x =>
+                    x.TenantId == tenantId &&
+                    x.DomainType == DomainType.Subdomain &&
+                    !x.IsDeleted)
+                .OrderByDescending(x => x.IsPrimary)
+                .ThenBy(x => x.TenantDomainId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            var domainId = domain?.TenantDomainId ?? 0;
+
+            var duplicateDomain = await _context.TenantDomains
+                .AnyAsync(
+                    x => x.TenantDomainId != domainId &&
+                         x.DomainName == domainName,
+                    cancellationToken);
+
+            if (duplicateDomain)
+            {
+                throw new ValidationException(
+                    "Domain name already exists.");
+            }
+
+            // ==========================================
+            // 1. UPDATE ORGANIZATION
+            // ==========================================
+
+            tenant.TenantCode = tenantCode;
+            tenant.TenantName = organization.TenantName.Trim();
+
+            tenant.DisplayName =
+                organization.DisplayName?.Trim();
+
+            tenant.BusinessType =
+                organization.BusinessType?.Trim();
+
+            tenant.Slug = subdomain;
+
+            tenant.UpdatedAt = now;
+            tenant.UpdatedBy = updatedBy;
+
+            // ==========================================
+            // 2. UPDATE CONTACT
+            // ==========================================
+
+            contact.ContactPersonName =
+                dto.Contact.ContactPersonName.Trim();
+
+            contact.Email =
+                dto.Contact.Email.Trim();
+
+            contact.PhoneNumber =
+                dto.Contact.PhoneNumber.Trim();
+
+            contact.GSTIN =
+                dto.Contact.GSTIN?.Trim();
+
+            contact.PAN =
+                dto.Contact.PAN?.Trim();
+
+            contact.City =
+                dto.Contact.City.Trim();
+
+            contact.State =
+                dto.Contact.State?.Trim();
+
+            contact.PinCode =
+                dto.Contact.PinCode?.Trim();
+
+            contact.Address =
+                dto.Contact.Address?.Trim();
+
+            contact.UpdatedAt = now;
+            contact.UpdatedBy = updatedBy;
+
+            // ==========================================
+            // 3. UPDATE DOMAIN
+            // ==========================================
+
+            if (domain is null)
+            {
+                var hasPrimaryDomain =
+                    await _context.TenantDomains.AnyAsync(
+                        x => x.TenantId == tenantId &&
+                             x.IsPrimary &&
+                             !x.IsDeleted,
+                        cancellationToken);
+
+                await _domainService.CreateForTenantAsync(
+                    tenantId,
+                    new TenantDomainCreateDto
+                    {
+                        DomainName = domainName,
+                        DomainType = DomainType.Subdomain,
+                        IsPrimary = !hasPrimaryDomain,
+                        IsActive = true
+                    },
+                    cancellationToken);
+            }
+            else if (!string.Equals(
+                domain.DomainName,
+                domainName,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                domain.DomainName = domainName;
+
+                // Reset verification when domain changes
+                domain.IsVerified = false;
+                domain.VerificationToken = null;
+                domain.VerifiedAt = null;
+
+                domain.UpdatedAt = now;
+                domain.UpdatedBy = updatedBy;
+            }
+
+            // ==========================================
+            // 4. GET EXISTING MODULES
+            // ==========================================
+
+            var existingModules = await _context.TenantModules
+                .Where(x => x.TenantId == tenantId)
+                .ToListAsync(cancellationToken);
+
+            var selectedModules = new HashSet<string>(
+                moduleNames,
+                StringComparer.OrdinalIgnoreCase);
+
+            // ==========================================
+            // REMOVE UNSELECTED MODULES
+            // ==========================================
+
+            foreach (var module in existingModules)
+            {
+                if (!module.IsDeleted &&
+                    !selectedModules.Contains(module.ModuleName))
+                {
+                    module.IsDeleted = true;
+                    module.IsActive = false;
+
+                    module.UpdatedAt = now;
+                    module.UpdatedBy = updatedBy;
+                }
+            }
+
+            // ==========================================
+            // ADD OR RESTORE SELECTED MODULES
+            // ==========================================
+
+            foreach (var moduleName in moduleNames)
+            {
+                var existingModule = existingModules
+                    .Where(x => string.Equals(
+                        x.ModuleName,
+                        moduleName,
+                        StringComparison.OrdinalIgnoreCase))
+                    .OrderBy(x => x.IsDeleted)
+                    .ThenBy(x => x.ModuleId)
+                    .FirstOrDefault();
+
+                if (existingModule is null)
+                {
+                    await _moduleService.CreateForTenantAsync(
+                        tenantId,
+                        new TenantModuleCreateDto
+                        {
+                            ModuleName = moduleName,
+                            IsActive = true
+                        },
+                        cancellationToken);
+                }
+                else if (existingModule.IsDeleted ||
+                         !existingModule.IsActive)
+                {
+                    existingModule.IsDeleted = false;
+                    existingModule.IsActive = true;
+
+                    existingModule.UpdatedAt = now;
+                    existingModule.UpdatedBy = updatedBy;
+                }
+            }
+
+            // ==========================================
+            // SAVE AND COMMIT
+            // ==========================================
+
+            await _context.SaveChangesAsync(cancellationToken);
+
+            await transaction.CommitAsync(cancellationToken);
+
+            return true;
+        }
+
+        private async Task<TenantOnboardingResponseDto>
+        MapToOnboardingResponseAsync(
+        Tenant tenant,
+        CancellationToken cancellationToken = default)
+        {
+            // ==========================================
+            // CONTACT
+            // ==========================================
+
+            var contact = await _context.TenantContacts
+                .AsNoTracking()
+                .Where(x =>
+                    x.TenantId == tenant.TenantId &&
+                    !x.IsDeleted &&
+                    x.IsActive)
+                .OrderBy(x => x.TenantContactId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            // ==========================================
+            // SUBSCRIPTION
+            // ==========================================
+
+            var subscription = await _context.TenantSubscriptions
+                .AsNoTracking()
+                .Where(x =>
+                    x.TenantId == tenant.TenantId &&
+                    x.IsCurrent &&
+                    !x.IsDeleted)
+                .OrderByDescending(x => x.TenantSubscriptionId)
+                .FirstOrDefaultAsync(cancellationToken);
+
+            // ==========================================
+            // MODULES
+            // ==========================================
+
+            var moduleNames = await _context.TenantModules
+                .AsNoTracking()
+                .Where(x =>
+                    x.TenantId == tenant.TenantId &&
+                    !x.IsDeleted &&
+                    x.IsActive)
+                .OrderBy(x => x.ModuleName)
+                .Select(x => x.ModuleName)
+                .ToListAsync(cancellationToken);
+
+            // ==========================================
+            // RESPONSE
+            // ==========================================
+
+            return new TenantOnboardingResponseDto
+            {
+                TenantId = tenant.TenantId,
+
+                Organization = new OnboardingOrganizationDto
+                {
+                    TenantCode = tenant.TenantCode,
+                    TenantName = tenant.TenantName,
+                    DisplayName = tenant.DisplayName,
+                    BusinessType = tenant.BusinessType,
+                    Subdomain = tenant.Slug
+                },
+
+                TenantContactId = contact?.TenantContactId,
+
+                Contact = contact is null
+                    ? null
+                    : new TenantContactCreateDto
+                    {
+                        ContactPersonName = contact.ContactPersonName,
+                        Email = contact.Email,
+                        PhoneNumber = contact.PhoneNumber,
+                        GSTIN = contact.GSTIN,
+                        PAN = contact.PAN,
+                        City = contact.City,
+                        State = contact.State,
+                        PinCode = contact.PinCode,
+                        Address = contact.Address
+                    },
+
+                // Pending administrator integration
+                Administrator = null,
+
+                PlanId = subscription?.SubscriptionPlanId,
+
+                SubscriptionPlanPriceId =
+                    subscription?.SubscriptionPlanPriceId,
+
+                TenantSubscriptionId =
+                    subscription?.TenantSubscriptionId,
+
+                ModuleNames = moduleNames,
+
+                IsActive = tenant.IsActive ?? false
+            };
         }
     }
 }
