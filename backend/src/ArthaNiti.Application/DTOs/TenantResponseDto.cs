@@ -11,12 +11,15 @@ namespace ArthaNiti.Application.DTOs
         public string TenantCode { get; set; }
 
         public string TenantName { get; set; }
+        public string DisplayName { get; set; }
+        public string BusinessType { get; set; }
 
         public string Slug { get; set; }
 
         public string? Email { get; set; }
 
         public string? PhoneNumber { get; set; }
+        public string? Logo { get; set; }
 
         public int Status { get; set; }
 

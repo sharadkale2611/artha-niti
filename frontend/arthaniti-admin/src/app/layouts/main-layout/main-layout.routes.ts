@@ -29,6 +29,13 @@ export const MAIN_ROUTES: Routes = [
       .then(m => m.TENANT_USERS_ROUTES)
 },
 {
+  path: 'tenants/new',
+  loadChildren: () =>
+    import('../../features/tenant-onboarding/tenant-onboarding.routes')
+      .then(m => m.TENANT_ONBOARDING_ROUTES)
+},
+     
+{
    path: 'admin/module-permission-matrix',
    loadChildren: () =>
      import('../../features/module-permission-matrix/module-permission-matrix.routes')

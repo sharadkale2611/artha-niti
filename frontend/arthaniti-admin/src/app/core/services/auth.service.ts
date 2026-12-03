@@ -1,148 +1,139 @@
-import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { Observable, firstValueFrom, from, of, tap } from 'rxjs';
+import { Injectable, inject } from '@angular/core';
+import { Observable, firstValueFrom, from } from 'rxjs';
 
 import { environment } from '../../../environments/environment';
-import { LoginRequest, AuthResponse } from '../models/auth.model';
+import type {
+  AuthApiResponse,
+  AuthResponse,
+  LoginRequest,
+  StoredUser,
+} from '../models/auth.model';
 
-let lockWarningShown = false;
-
-@Injectable({
-  providedIn: 'root'
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly http = inject(HttpClient);
-
-  private readonly apiUrl = `${environment.apiUrl}/Auth`;
+  private readonly apiUrl = `${environment.apiUrl.replace(/\/+$/, '')}/Auth`;
+  private readonly lockName = 'arthaniti-admin-auth-session';
 
   login(request: LoginRequest): Observable<AuthResponse> {
-    if (
-      !environment.production &&
-      request.email.toLowerCase() === 'admin@arthaniti.com' &&
-      request.password === 'Admin@123'
-    ) {
-      const response: AuthResponse = {
-        token: 'dummy-development-access-token',
-        refreshToken: 'dummy-development-refresh-token',
-        userId: '00000000-0000-0000-0000-000000000001',
-        email: request.email,
-        fullName: 'Demo Administrator',
-        roles: ['SuperAdmin'],
-      };
+    return from(
+      this.withSessionLock(async () => {
+        const response = await firstValueFrom(
+          this.http.post<AuthApiResponse>(`${this.apiUrl}/login`, request)
+        );
 
-      this.storeTokens(response);
-      return of(response);
-    }
-
-    return this.http
-      .post<AuthResponse>(`${this.apiUrl}/login`, request)
-      .pipe(
-        tap(response => {
-          this.storeTokens(response);
-        })
-      );
+        return this.storeSession(response);
+      })
+    );
   }
 
   getAccessToken(): string | null {
     return localStorage.getItem('accessToken');
   }
 
-  refreshSession(failedAccessToken: string): Observable<string> {
-    return from(this.withSessionLock(async () => {
-      const currentToken = this.getAccessToken();
-      const refreshToken = localStorage.getItem('refreshToken');
-      if (!currentToken || !refreshToken) {
-        throw new Error('The session is no longer available.');
-      }
+  getStoredUser(): StoredUser | null {
+    const raw = localStorage.getItem('user');
+    if (!raw) return null;
 
-      if (currentToken !== failedAccessToken) {
-        return currentToken;
-      }
-
-      const response = await firstValueFrom(
-        this.http.post<AuthResponse>(`${this.apiUrl}/refresh-token`, { refreshToken })
-      );
-      if (this.getAccessToken() !== currentToken ||
-          localStorage.getItem('refreshToken') !== refreshToken) {
-        throw new Error('The session changed during refresh.');
-      }
-      this.storeTokens(response);
-      return response.token;
-    }));
-  }
-
-  signOut(): Observable<void> {
-    return from(this.withSessionLock(async () => {
-      const refreshToken = localStorage.getItem('refreshToken');
-      try {
-        if (refreshToken) {
-          await firstValueFrom(this.http.post(`${this.apiUrl}/logout`, { refreshToken }));
-        }
-      } finally {
-        if (localStorage.getItem('refreshToken') === refreshToken) {
-          this.logout();
-        }
-      }
-    }));
-  }
-
-  private withSessionLock<T>(action: () => Promise<T>): Promise<T> {
-    if (navigator.locks) {
-      return       navigator.locks.request('arthaniti-admin-auth-session', action);
+    try {
+      return JSON.parse(raw) as StoredUser;
+    } catch {
+      return null;
     }
-    if (!lockWarningShown) {
-      console.warn('Cross-tab session coordination is unavailable in this browser.');
-      lockWarningShown = true;
-    }
-    return action();
-  }
-
-  private storeTokens(response: AuthResponse): void {
-    if (!response.token || !response.refreshToken) {
-      throw new Error('The server returned an incomplete authentication response.');
-    }
-    localStorage.setItem('accessToken', response.token);
-    localStorage.setItem('refreshToken', response.refreshToken);
-    localStorage.setItem('user', JSON.stringify(response));
   }
 
   isAuthenticated(): boolean {
-    return !!localStorage.getItem('accessToken');
+    return !!this.getAccessToken();
   }
 
   hasAdminRole(): boolean {
-    const user = localStorage.getItem('user');
-
-    if (!user) {
-      return false;
-    }
-
-    try {
-      const response = JSON.parse(user) as AuthResponse;
-
-      return response.roles?.includes('SuperAdmin') ?? false;
-    } catch {
-      return false;
-    }
+    return this.getStoredUser()?.roles?.includes('SuperAdmin') ?? false;
   }
 
-  getStoredUser(): AuthResponse | null {
-    const user = localStorage.getItem('user');
+  refreshSession(failedAccessToken: string): Observable<string> {
+    return from(
+      this.withSessionLock(async () => {
+        const currentToken = this.getAccessToken();
+        const refreshToken = localStorage.getItem('refreshToken');
 
-    if (!user) {
-      return null;
-    }
+        if (!currentToken || !refreshToken) {
+          throw new Error('Please sign in again.');
+        }
 
-    try {
-      return JSON.parse(user) as AuthResponse;
-    } catch {
-      return null;
-    }
+        // Another request may have refreshed the session while this one waited.
+        if (currentToken !== failedAccessToken) {
+          return currentToken;
+        }
+
+        const response = await firstValueFrom(
+          this.http.post<AuthApiResponse>(
+            `${this.apiUrl}/refresh-token`,
+            { refreshToken }
+          )
+        );
+
+        if (
+          this.getAccessToken() !== currentToken ||
+          localStorage.getItem('refreshToken') !== refreshToken
+        ) {
+          throw new Error('The session changed during refresh.');
+        }
+
+        return this.storeSession(response).token;
+      })
+    );
+  }
+
+  signOut(): Observable<void> {
+    return from(
+      this.withSessionLock(async () => {
+        const refreshToken = localStorage.getItem('refreshToken');
+
+        try {
+          if (refreshToken) {
+            await firstValueFrom(
+              this.http.post(`${this.apiUrl}/logout`, { refreshToken })
+            );
+          }
+        } finally {
+          if (localStorage.getItem('refreshToken') === refreshToken) {
+            this.logout();
+          }
+        }
+      })
+    );
   }
 
   logout(): void {
     localStorage.removeItem('accessToken');
     localStorage.removeItem('refreshToken');
     localStorage.removeItem('user');
+  }
+
+  private storeSession(response: AuthApiResponse): AuthResponse {
+    const session = response?.data;
+
+    if (!response?.success || !session?.token || !session.refreshToken) {
+      throw new Error(
+        response?.message || 'The API returned an incomplete session.'
+      );
+    }
+
+    const { token, refreshToken, ...user } = session;
+
+    localStorage.setItem('accessToken', token);
+    localStorage.setItem('refreshToken', refreshToken);
+    localStorage.setItem('user', JSON.stringify(user));
+
+    return session;
+  }
+
+  private withSessionLock<T>(action: () => Promise<T>): Promise<T> {
+    if (navigator.locks) {
+      return navigator.locks.request(this.lockName, action);
+    }
+
+    return action();
   }
 }

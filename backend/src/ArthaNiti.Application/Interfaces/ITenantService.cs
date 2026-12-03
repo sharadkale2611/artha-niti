@@ -1,4 +1,4 @@
-﻿
+﻿using Microsoft.AspNetCore.Http;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -27,5 +27,9 @@ public interface ITenantService
     Task<bool> DeleteAsync(
         int id,
         CancellationToken cancellationToken = default);
+    Task<TenantResponseDto?> UploadLogoAsync(
+    int id,
+    IFormFile logo,
+    CancellationToken cancellationToken = default);
 }
 

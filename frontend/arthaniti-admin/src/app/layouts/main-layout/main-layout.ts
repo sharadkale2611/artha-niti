@@ -48,6 +48,13 @@ export class MainLayout {
   icon: 'bi-people',
 },
 {
+  type: 'item',
+  text: 'Tenant Onboarding',
+  route: '/tenants/new',
+  icon: 'bi-people',
+},
+
+{
       type: 'item',
       text: 'Module Permission Matrix',
       route: '/admin/module-permission-matrix',

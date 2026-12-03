@@ -504,5 +504,21 @@ namespace ArthaNiti.Api.Controllers
                 });
             }
         }
+        [HttpGet("role/{roleId:int}")]
+        public async Task<IActionResult> GetByRole(
+    int roleId,
+    CancellationToken cancellationToken)
+        {
+            var result = await _service.GetByRoleAsync(
+                roleId,
+                cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                message = "Module permissions fetched successfully.",
+                data = result
+            });
+        }
     }
 }

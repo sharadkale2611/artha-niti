@@ -94,7 +94,17 @@ export interface ModulePermission {
    6. SINGLE PERMISSION UPDATE MODEL
 ===================================== */
 
+// export interface ModulePermissionUpdate {
+//   moduleId: number;
+
+//   canView: boolean;
+//   canCreate: boolean;
+//   canEdit: boolean;
+//   canDelete: boolean;
+//   canApprove: boolean;
+// }
 export interface ModulePermissionUpdate {
+  roleId: number;
   moduleId: number;
 
   canView: boolean;
@@ -102,6 +112,8 @@ export interface ModulePermissionUpdate {
   canEdit: boolean;
   canDelete: boolean;
   canApprove: boolean;
+
+  isActive: boolean;
 }
 
 
@@ -109,7 +121,7 @@ export interface ModulePermissionUpdate {
    7. BULK PERMISSION UPDATE MODEL
 ===================================== */
 
-export interface ModulePermissionBulkUpdate {
-  roleId: number;
-  permissions: ModulePermissionUpdate[];
-}
+// export interface ModulePermissionBulkUpdate {
+//   roleId: number;
+//   permissions: ModulePermissionUpdate[];
+// }

@@ -15,6 +15,11 @@ namespace ArthaNiti.Application.DTOs
         [Required]
         [StringLength(200)]
         public string TenantName { get; set; }
+        [StringLength(200)]
+        public string? DisplayName { get; set; }
+
+        [StringLength(100)]
+        public string? BusinessType { get; set; }
 
         [Required]
         [StringLength(150)]
@@ -25,6 +30,9 @@ namespace ArthaNiti.Application.DTOs
 
         [StringLength(30)]
         public string? PhoneNumber { get; set; }
+
+        [StringLength(500)]
+        public string? Logo { get; set; }
 
         public int? Status { get; set; }
 

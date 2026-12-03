@@ -12,7 +12,6 @@ import {
   ModulePermissionMatrix,
   ModulePermissionRole,
   ModulePermissionUpdate,
-  ModulePermissionBulkUpdate
 } from '../models/module-permission-matrix.model';
 
 @Injectable({
@@ -48,10 +47,10 @@ export class ModulePermissionService {
               response.message || 'Failed to load modules.'
             );
           }
-
-          return response.data.filter(
-            module => module.isActive && !module.isDeleted
-          );
+           return response.data;
+          // return response.data.filter(
+          //   module => module.isActive && !module.isDeleted
+          // );
         })
       );
   }
@@ -138,30 +137,50 @@ export class ModulePermissionService {
   // 5. UPDATE SINGLE MODULE PERMISSION
   // =====================================
 
-  update(
-    matrixId: number,
-    data: ModulePermissionUpdate
-  ): Observable<ApiResponse<unknown>> {
+  // update(
+  //   matrixId: number,
+  //   data: ModulePermissionUpdate
+  // ): Observable<ApiResponse<unknown>> {
 
-    return this.http.put<ApiResponse<unknown>>(
-      `${this.apiUrl}/${matrixId}`,
-      data
-    );
-  }
+  //   return this.http.put<ApiResponse<unknown>>(
+  //     `${this.apiUrl}/${matrixId}`,
+  //     data
+  //   );
+  // }
 
 
   // =====================================
   // 6. SAVE ALL PERMISSIONS BY ROLE
   // =====================================
 
-  saveBulk(
-    payload: ModulePermissionBulkUpdate
-  ): Observable<ApiResponse<unknown>> {
+  // saveBulk(
+  //   payload: ModulePermissionBulkUpdate
+  // ): Observable<ApiResponse<unknown>> {
 
-    return this.http.put<ApiResponse<unknown>>(
-      `${this.apiUrl}/bulk`,
-      payload
-    );
-  }
+  //   return this.http.put<ApiResponse<unknown>>(
+  //     `${this.apiUrl}/bulk`,
+  //     payload
+  //   );
+  // }
+  // CREATE SINGLE MODULE PERMISSION
+create(
+  data: ModulePermissionUpdate
+): Observable<ApiResponse<ModulePermissionMatrix>> {
+  return this.http.post<ApiResponse<ModulePermissionMatrix>>(
+    this.apiUrl,
+    data
+  );
+}
+
+// UPDATE SINGLE MODULE PERMISSION
+update(
+  matrixId: number,
+  data: ModulePermissionUpdate
+): Observable<ApiResponse<ModulePermissionMatrix>> {
+  return this.http.put<ApiResponse<ModulePermissionMatrix>>(
+    `${this.apiUrl}/${matrixId}`,
+    data
+  );
+}
 
 }

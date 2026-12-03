@@ -18,7 +18,10 @@ namespace ArthaNiti.Application.Interfaces
         Task<TenantModuleResponseDto> CreateAsync(
             TenantModuleCreateDto dto,
             CancellationToken cancellationToken = default);
-
+        Task<TenantModuleResponseDto> CreateForTenantAsync(
+            int tenantId,
+            TenantModuleCreateDto dto,
+            CancellationToken cancellationToken = default);
         Task<bool> UpdateAsync(
             int id,
             TenantModuleUpdateDto dto,

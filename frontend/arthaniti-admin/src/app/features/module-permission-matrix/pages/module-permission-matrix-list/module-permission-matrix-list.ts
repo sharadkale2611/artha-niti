@@ -1,12 +1,14 @@
 
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
+
 import {
   ChangeDetectorRef,
   Component,
   OnInit,
   inject
 } from '@angular/core';
+
 import { FormsModule } from '@angular/forms';
 
 import {
@@ -20,8 +22,7 @@ import {
   TenantModule,
   TenantRole,
   ModulePermissionMatrix,
-  ModulePermissionUpdate,
-  ModulePermissionBulkUpdate
+  ModulePermissionUpdate
 } from '../../../../core/models/module-permission-matrix.model';
 
 import {
@@ -48,7 +49,9 @@ export class ModulePermissionMatrixComponent implements OnInit {
   // =====================================
 
   roles: TenantRole[] = [];
+
   tenantModules: TenantModule[] = [];
+
   permissionRecords: ModulePermissionMatrix[] = [];
 
   selectedRoleId: number | null = null;
@@ -79,6 +82,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
   searchText = '';
 
   currentPage = 1;
+
   readonly pageSize = 10;
 
   readonly permissionKeys = [
@@ -104,6 +108,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
   loadInitialData(): void {
 
     this.isLoading = true;
+
     this.errorMessage = '';
     this.actionError = '';
     this.successMessage = '';
@@ -113,48 +118,58 @@ export class ModulePermissionMatrixComponent implements OnInit {
       modules: this.permissionService.getModules()
     })
       .pipe(
-        timeout(15000)
+        timeout(15000),
+        finalize(() => {
+          this.isLoading = false;
+          this.cdr.detectChanges();
+        })
       )
       .subscribe({
 
         next: ({ roles, modules }) => {
 
-          // Only active and non-deleted records
+          // Active roles only
           this.roles = (roles ?? []).filter(
             role => role.isActive && !role.isDeleted
           );
 
+          // Active modules only
           this.tenantModules = (modules ?? []).filter(
             module => module.isActive && !module.isDeleted
           );
 
+          console.log('ROLES FROM API:', this.roles);
+          console.log('MODULES FROM API:', modules);
+          console.log('FILTERED TENANT MODULES:', this.tenantModules);
+
+          console.table(this.tenantModules);
+
           if (this.roles.length === 0) {
-            this.isLoading = false;
+
             this.errorMessage = 'No active roles found.';
+
             this.cdr.detectChanges();
             return;
           }
 
           if (this.tenantModules.length === 0) {
-            this.isLoading = false;
+
             this.errorMessage = 'No active modules found.';
+
             this.cdr.detectChanges();
             return;
           }
 
-          // Select first role by default
+          // Select first role
           this.selectedRoleId = this.roles[0].tenantRoleId;
 
-          // Load permissions for selected role
-          // loadPermissions() manages its own loading state
+          // Load permissions
           this.loadPermissions();
         },
 
         error: (error: unknown) => {
 
           console.error('Initial data loading error:', error);
-
-          this.isLoading = false;
 
           this.errorMessage = this.getErrorMessage(
             error,
@@ -173,11 +188,13 @@ export class ModulePermissionMatrixComponent implements OnInit {
   loadPermissions(): void {
 
     if (this.selectedRoleId === null) {
+
       this.errorMessage = 'Please select a role.';
       return;
     }
 
     this.isLoading = true;
+
     this.errorMessage = '';
     this.actionError = '';
 
@@ -196,11 +213,14 @@ export class ModulePermissionMatrixComponent implements OnInit {
 
         next: (response) => {
 
-          console.log('Permission Matrix Response:', response);
+          console.log('PERMISSION MATRIX RESPONSE:', response);
 
           this.permissionRecords = response ?? [];
 
-          // Merge modules with saved permissions
+          console.log('TENANT MODULES BEFORE MERGE:', this.tenantModules);
+          console.log('PERMISSION RECORDS:', this.permissionRecords);
+
+          // Merge Tenant Modules with saved permissions
           this.modules = this.tenantModules.map(module => {
 
             const permission = this.permissionRecords.find(
@@ -208,6 +228,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
             );
 
             return {
+
               ...module,
 
               canView: permission?.canView ?? false,
@@ -215,6 +236,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
               canEdit: permission?.canEdit ?? false,
               canDelete: permission?.canDelete ?? false,
               canApprove: permission?.canApprove ?? false
+
             };
           });
 
@@ -223,42 +245,32 @@ export class ModulePermissionMatrixComponent implements OnInit {
           this.cdr.detectChanges();
         },
 
-        // error: (error: unknown) => {
-
-        //   console.error('Permission loading error:', error);
-
-        //   this.modules = [];
-        //   this.permissionRecords = [];
-
-        //   this.errorMessage = this.getErrorMessage(
-        //     error,
-        //     'Unable to load module permissions.'
-        //   );
-
-        //   this.cdr.detectChanges();
-        // }
         error: (error: unknown) => {
-  console.error('Permission loading error:', error);
 
-  this.permissionRecords = [];
+          console.error('Permission loading error:', error);
 
-  // Keep modules visible with unchecked permissions
-  this.modules = this.tenantModules.map(module => ({
-    ...module,
-    canView: false,
-    canCreate: false,
-    canEdit: false,
-    canDelete: false,
-    canApprove: false
-  }));
+          this.permissionRecords = [];
 
-  this.errorMessage = this.getErrorMessage(
-    error,
-    'Unable to load permissions.'
-  );
+          // Keep modules visible with unchecked permissions
+          this.modules = this.tenantModules.map(module => ({
 
-  this.cdr.detectChanges();
-}
+            ...module,
+
+            canView: false,
+            canCreate: false,
+            canEdit: false,
+            canDelete: false,
+            canApprove: false
+
+          }));
+
+          this.errorMessage = this.getErrorMessage(
+            error,
+            'Unable to load permissions.'
+          );
+
+          this.cdr.detectChanges();
+        }
       });
   }
 
@@ -273,6 +285,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
     }
 
     this.currentPage = 1;
+
     this.actionError = '';
     this.successMessage = '';
     this.errorMessage = '';
@@ -352,78 +365,228 @@ export class ModulePermissionMatrixComponent implements OnInit {
   }
 
   // =====================================
-  // SAVE PERMISSIONS
+  // SAVE PERMISSIONS - SINGLE CREATE / UPDATE
   // =====================================
 
-  savePermissions(): void {
+savePermissions(): void {
 
-    if (this.isSaving || this.selectedRoleId === null) {
-      return;
-    }
+  if (this.isSaving || this.selectedRoleId === null) {
+    return;
+  }
 
-    if (this.modules.length === 0) {
-      this.actionError = 'No module permissions available to save.';
-      return;
-    }
+  if (this.modules.length === 0) {
+    this.actionError = 'No module permissions available to save.';
+    return;
+  }
 
-    this.isSaving = true;
-    this.actionError = '';
-    this.successMessage = '';
+  this.isSaving = true;
 
-    const permissions: ModulePermissionUpdate[] =
-      this.modules.map(module => ({
-        moduleId: module.moduleId,
-        canView: module.canView,
-        canCreate: module.canCreate,
-        canEdit: module.canEdit,
-        canDelete: module.canDelete,
-        canApprove: module.canApprove
-      }));
+  this.actionError = '';
+  this.successMessage = '';
 
-    const payload: ModulePermissionBulkUpdate = {
-      roleId: this.selectedRoleId,
-      permissions
+  const requests = this.modules.flatMap(module => {
+
+    // Check whether at least one permission is selected
+    const hasAnyPermission =
+      module.canView ||
+      module.canCreate ||
+      module.canEdit ||
+      module.canDelete ||
+      module.canApprove;
+
+    // Find existing permission record
+    const existingRecord = this.permissionRecords.find(
+      p => Number(p.moduleId) === Number(module.moduleId)
+    );
+
+    // Prepare payload
+    const payload: ModulePermissionUpdate = {
+
+      roleId: this.selectedRoleId!,
+
+      moduleId: module.moduleId,
+
+      canView: module.canView,
+      canCreate: module.canCreate,
+      canEdit: module.canEdit,
+      canDelete: module.canDelete,
+      canApprove: module.canApprove,
+
+      isActive: true
     };
 
-    this.permissionService
-      .saveBulk(payload)
-      .pipe(
-        timeout(15000),
-        finalize(() => {
-          this.isSaving = false;
-          this.cdr.detectChanges();
-        })
-      )
-      .subscribe({
+    // CASE 1: Existing record -> UPDATE
+    // If all permissions are false, backend will soft delete it.
+    if (existingRecord && existingRecord.matrixId > 0) {
 
-        next: (response) => {
+      return [
+        this.permissionService.update(
+          existingRecord.matrixId,
+          payload
+        )
+      ];
+    }
 
-          if (response && response.success === false) {
+    // CASE 2: New record with no permission -> SKIP
+    if (!hasAnyPermission) {
+      return [];
+    }
 
-            this.actionError =
-              response.message || 'Failed to save permissions.';
+    // CASE 3: New record with permission -> CREATE
+    return [
+      this.permissionService.create(payload)
+    ];
 
-            return;
-          }
+  });
 
-          this.successMessage =
-            response?.message || 'Permissions saved successfully.';
+  // No API requests available
+  if (requests.length === 0) {
 
-          // Reload saved permissions without clearing success message
-          this.loadPermissions();
-        },
+    this.isSaving = false;
 
-        error: (error: unknown) => {
+    this.successMessage = 'No permission changes to save.';
 
-          console.error('Permission save error:', error);
+    this.cdr.detectChanges();
 
-          this.actionError = this.getErrorMessage(
-            error,
-            'Failed to save permissions.'
-          );
-        }
-      });
+    return;
   }
+
+  // Execute API requests
+  forkJoin(requests)
+    .pipe(
+      timeout(15000),
+      finalize(() => {
+        this.isSaving = false;
+        this.cdr.detectChanges();
+      })
+    )
+    .subscribe({
+
+      next: responses => {
+
+        const failedResponse = responses.find(
+          response => response?.success === false
+        );
+
+        if (failedResponse) {
+
+          this.actionError =
+            failedResponse.message || 'Failed to save permissions.';
+
+          return;
+        }
+
+        this.successMessage = 'Permissions saved successfully.';
+
+        // Reload saved permissions
+        this.loadPermissions();
+      },
+
+      error: (error: unknown) => {
+
+        console.error('Permission save error:', error);
+
+        this.actionError = this.getErrorMessage(
+          error,
+          'Failed to save permissions.'
+        );
+      }
+    });
+}
+
+  // savePermissions(): void {
+
+  //   if (this.isSaving || this.selectedRoleId === null) {
+  //     return;
+  //   }
+
+  //   if (this.modules.length === 0) {
+
+  //     this.actionError = 'No module permissions available to save.';
+  //     return;
+  //   }
+
+  //   this.isSaving = true;
+
+  //   this.actionError = '';
+  //   this.successMessage = '';
+
+  //   const requests = this.modules.map(module => {
+
+  //     const payload: ModulePermissionUpdate = {
+
+  //       roleId: this.selectedRoleId!,
+
+  //       moduleId: module.moduleId,
+
+  //       canView: module.canView,
+  //       canCreate: module.canCreate,
+  //       canEdit: module.canEdit,
+  //       canDelete: module.canDelete,
+  //       canApprove: module.canApprove,
+
+  //       isActive: true
+  //     };
+
+  //     // Find existing permission record
+  //     const existingRecord = this.permissionRecords.find(
+  //       p => Number(p.moduleId) === Number(module.moduleId)
+  //     );
+
+  //     // Existing record -> UPDATE
+  //     if (existingRecord && existingRecord.matrixId > 0) {
+
+  //       return this.permissionService.update(
+  //         existingRecord.matrixId,
+  //         payload
+  //       );
+  //     }
+
+  //     // New record -> CREATE
+  //     return this.permissionService.create(payload);
+  //   });
+
+  //   forkJoin(requests)
+  //     .pipe(
+  //       timeout(15000),
+  //       finalize(() => {
+  //         this.isSaving = false;
+  //         this.cdr.detectChanges();
+  //       })
+  //     )
+  //     .subscribe({
+
+  //       next: responses => {
+
+  //         const failedResponse = responses.find(
+  //           response => response?.success === false
+  //         );
+
+  //         if (failedResponse) {
+
+  //           this.actionError =
+  //             failedResponse.message || 'Failed to save permissions.';
+
+  //           return;
+  //         }
+
+  //         this.successMessage = 'Permissions saved successfully.';
+
+  //         // Reload saved permissions
+  //         this.loadPermissions();
+  //       },
+
+  //       error: (error: unknown) => {
+
+  //         console.error('Permission save error:', error);
+
+  //         this.actionError = this.getErrorMessage(
+  //           error,
+  //           'Failed to save permissions.'
+  //         );
+  //       }
+  //     });
+  // }
 
   // =====================================
   // TRACK BY MODULE ID
@@ -447,6 +610,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
   ): string {
 
     if (error instanceof TimeoutError) {
+
       return 'Request timed out. Please check whether the backend API is running.';
     }
 
@@ -471,6 +635,7 @@ export class ModulePermissionMatrixComponent implements OnInit {
         : [];
 
       if (errors.length || message) {
+
         return errors.join(' ') || message;
       }
     }

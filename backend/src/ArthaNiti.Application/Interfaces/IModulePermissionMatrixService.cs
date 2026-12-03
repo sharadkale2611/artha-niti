@@ -32,5 +32,9 @@ namespace ArthaNiti.Application.Interfaces
         Task<bool> DeleteAsync(
             int id,
             CancellationToken cancellationToken = default);
+
+        Task<List<ModulePermissionMatrixResponseDto>> GetByRoleAsync(
+             int roleId,
+            CancellationToken cancellationToken = default);
     }
 }

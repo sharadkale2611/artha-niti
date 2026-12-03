@@ -49,11 +49,15 @@
   overflow: hidden;
 }
 
+
 .tenant-logo img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+  display: block;
+  width: 38px;
+  height: 38px;
+  object-fit: contain;
+  border-radius: 10px;
 }
+
 
 .tenant-info {
   min-width: 0;

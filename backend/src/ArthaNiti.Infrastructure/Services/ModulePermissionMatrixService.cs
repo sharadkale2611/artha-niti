@@ -59,6 +59,11 @@ namespace ArthaNiti.Infrastructure.Services
             CancellationToken cancellationToken = default)
         {
             ArgumentNullException.ThrowIfNull(dto);
+            if (!HasAnyPermission(dto))
+            {
+                throw new InvalidOperationException(
+                    "At least one permission must be selected for a module.");
+            }
 
             var tenantId = GetCurrentTenantId();
 
@@ -122,56 +127,126 @@ namespace ArthaNiti.Infrastructure.Services
         }
 
         // UPDATE
-        public async Task<ModulePermissionMatrixResponseDto?> UpdateAsync(
-            int id,
-            ModulePermissionMatrixUpdateDto dto,
-            CancellationToken cancellationToken = default)
-        {
-            ArgumentNullException.ThrowIfNull(dto);
+        //public async Task<ModulePermissionMatrixResponseDto?> UpdateAsync(
+        //    int id,
+        //    ModulePermissionMatrixUpdateDto dto,
+        //    CancellationToken cancellationToken = default)
+        //{
+        //    ArgumentNullException.ThrowIfNull(dto);
 
-            var tenantId = GetCurrentTenantId();
+        //    var tenantId = GetCurrentTenantId();
 
-            var duplicate = await GetModulePermissionMatrix()
-                .AnyAsync(
-                    x => x.MatrixId != id &&
-                         x.TenantId == tenantId &&
-                         x.RoleId == dto.RoleId &&
-                         x.ModuleId == dto.ModuleId,
-                    cancellationToken);
+        //    var duplicate = await GetModulePermissionMatrix()
+        //        .AnyAsync(
+        //            x => x.MatrixId != id &&
+        //                 x.TenantId == tenantId &&
+        //                 x.RoleId == dto.RoleId &&
+        //                 x.ModuleId == dto.ModuleId,
+        //            cancellationToken);
 
-            if (duplicate)
-            {
-                throw new InvalidOperationException(
-                    "Permission matrix already exists for this Role and Module.");
-            }
+        //    if (duplicate)
+        //    {
+        //        throw new InvalidOperationException(
+        //            "Permission matrix already exists for this Role and Module.");
+        //    }
 
-            var userId = GetCurrentUserId();
-            var updatedAt = DateTime.UtcNow;
+        //    var userId = GetCurrentUserId();
+        //    var updatedAt = DateTime.UtcNow;
 
-            var affectedRows = await GetModulePermissionMatrix()
-                .Where(x => x.MatrixId == id)
-                .ExecuteUpdateAsync(setters =>
-                {
-                    setters.SetProperty(x => x.RoleId, dto.RoleId);
-                    setters.SetProperty(x => x.ModuleId, dto.ModuleId);
+        //    var affectedRows = await GetModulePermissionMatrix()
+        //        .Where(x => x.MatrixId == id)
+        //        .ExecuteUpdateAsync(setters =>
+        //        {
+        //            setters.SetProperty(x => x.RoleId, dto.RoleId);
+        //            setters.SetProperty(x => x.ModuleId, dto.ModuleId);
 
-                    setters.SetProperty(x => x.CanView, dto.CanView);
-                    setters.SetProperty(x => x.CanCreate, dto.CanCreate);
-                    setters.SetProperty(x => x.CanEdit, dto.CanEdit);
-                    setters.SetProperty(x => x.CanDelete, dto.CanDelete);
-                    setters.SetProperty(x => x.CanApprove, dto.CanApprove);
+        //            setters.SetProperty(x => x.CanView, dto.CanView);
+        //            setters.SetProperty(x => x.CanCreate, dto.CanCreate);
+        //            setters.SetProperty(x => x.CanEdit, dto.CanEdit);
+        //            setters.SetProperty(x => x.CanDelete, dto.CanDelete);
+        //            setters.SetProperty(x => x.CanApprove, dto.CanApprove);
 
-                    setters.SetProperty(x => x.IsActive, dto.IsActive);
+        //            setters.SetProperty(x => x.IsActive, dto.IsActive);
 
-                    setters.SetProperty(x => x.UpdatedAt, updatedAt);
-                    setters.SetProperty(x => x.UpdatedBy, userId);
-                }, cancellationToken);
+        //            setters.SetProperty(x => x.UpdatedAt, updatedAt);
+        //            setters.SetProperty(x => x.UpdatedBy, userId);
+        //        }, cancellationToken);
 
-            if (affectedRows == 0)
-                return null;
+        //    if (affectedRows == 0)
+        //        return null;
 
-            return await GetByIdAsync(id, cancellationToken);
-        }
+        //    return await GetByIdAsync(id, cancellationToken);
+        //}
+
+        //update
+        
+public async Task<ModulePermissionMatrixResponseDto?> UpdateAsync(
+    int id,
+    ModulePermissionMatrixUpdateDto dto,
+    CancellationToken cancellationToken = default)
+{
+    ArgumentNullException.ThrowIfNull(dto);
+
+    var tenantId = GetCurrentTenantId();
+    var userId = GetCurrentUserId();
+    var updatedAt = DateTime.UtcNow;
+
+    // GET EXISTING RECORD
+    var entity = await GetModulePermissionMatrix()
+        .FirstOrDefaultAsync(
+            x => x.MatrixId == id,
+            cancellationToken);
+
+    if (entity == null)
+        return null;
+
+    // CHECK WHETHER ANY PERMISSION IS SELECTED
+    if (!HasAnyPermission(dto))
+    {
+        // SOFT DELETE WHEN ALL PERMISSIONS ARE FALSE
+        entity.IsDeleted = true;
+        entity.IsActive = false;
+        entity.UpdatedAt = updatedAt;
+        entity.UpdatedBy = userId;
+
+        await _context.SaveChangesAsync(cancellationToken);
+
+        return MapToResponse(entity);
+    }
+
+    // CHECK DUPLICATE ROLE AND MODULE
+    var duplicate = await GetModulePermissionMatrix()
+        .AnyAsync(
+            x => x.MatrixId != id &&
+                 x.TenantId == tenantId &&
+                 x.RoleId == dto.RoleId &&
+                 x.ModuleId == dto.ModuleId,
+            cancellationToken);
+
+    if (duplicate)
+    {
+        throw new InvalidOperationException(
+            "Permission matrix already exists for this Role and Module.");
+    }
+
+    // UPDATE PERMISSIONS
+    entity.RoleId = dto.RoleId;
+    entity.ModuleId = dto.ModuleId;
+
+    entity.CanView = dto.CanView;
+    entity.CanCreate = dto.CanCreate;
+    entity.CanEdit = dto.CanEdit;
+    entity.CanDelete = dto.CanDelete;
+    entity.CanApprove = dto.CanApprove;
+
+    entity.IsActive = dto.IsActive;
+    entity.UpdatedAt = updatedAt;
+    entity.UpdatedBy = userId;
+
+    await _context.SaveChangesAsync(cancellationToken);
+
+    return MapToResponse(entity);
+}
 
         // UPDATE STATUS
         public async Task<bool> UpdateStatusAsync(
@@ -277,6 +352,40 @@ namespace ArthaNiti.Infrastructure.Services
                 UpdatedAt = entity.UpdatedAt,
                 UpdatedBy = entity.UpdatedBy
             };
+        }
+
+        public async Task<List<ModulePermissionMatrixResponseDto>> GetByRoleAsync(int roleId, CancellationToken cancellationToken = default)
+        {
+            var tenantId = GetCurrentTenantId();
+
+            var records = await _context.ModulePermissionMatrixs
+                .AsNoTracking()
+                .Where(x =>
+                    x.TenantId == tenantId &&
+                    x.RoleId == roleId &&
+                    !x.IsDeleted)
+                .ToListAsync(cancellationToken);
+
+            return records.Select(MapToResponse).ToList();
+        }
+        private static bool HasAnyPermission(
+    ModulePermissionMatrixCreateDto dto)
+        {
+            return dto.CanView ||
+                   dto.CanCreate ||
+                   dto.CanEdit ||
+                   dto.CanDelete ||
+                   dto.CanApprove;
+        }
+
+        private static bool HasAnyPermission(
+            ModulePermissionMatrixUpdateDto dto)
+        {
+            return dto.CanView ||
+                   dto.CanCreate ||
+                   dto.CanEdit ||
+                   dto.CanDelete ||
+                   dto.CanApprove;
         }
     }
 }
