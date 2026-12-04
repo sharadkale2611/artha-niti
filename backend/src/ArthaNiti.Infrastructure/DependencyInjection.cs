@@ -135,6 +135,8 @@ public static class DependencyInjection
         services.AddScoped<IBranchService, BranchService>();
         services.AddScoped<ITenantModuleService, TenantModuleService>();
         services.AddScoped<IModulePermissionMatrixService, ModulePermissionMatrixService>();
+        services.AddScoped<ITenantUserListService, TenantUserListService>();
+
 
         services.AddScoped<ITenantContactService, TenantContactService>();
         services.AddScoped<ITenantOnboardingService, TenantOnboardingService>();

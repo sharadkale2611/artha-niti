@@ -40,6 +40,7 @@ public class TenantUserRolesController : ControllerBase
             return false;
 
         currentUserId = userClaim;
+        tenantId = int.Parse(tenantClaim);
 
         return true;
     }
