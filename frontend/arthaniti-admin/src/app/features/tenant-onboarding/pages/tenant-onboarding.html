@@ -152,31 +152,80 @@
         }
 
         @case (3) {
+
           @if (plansLoading()) {
-            <p role="status">Loading subscription plans…</p>
+
+            <p role="status">
+              Loading subscription plans…
+            </p>
+
           } @else if (plansError() || availablePlans().length === 0) {
+
             <p role="status">
               {{ plansError() || 'No active subscription plans are available.' }}
             </p>
-            <button type="button" (click)="loadPlans()">Refresh plans</button>
+
+            <button type="button" (click)="loadPlans()">
+              Refresh plans
+            </button>
+
           } @else {
+
             <div class="grid two">
+
               @for (plan of availablePlans(); track plan.subscriptionPlanId) {
-                <label class="tile">
-                  <input type="radio" name="plan" required
-                         [checked]="form.planId === plan.subscriptionPlanId"
-                         (change)="selectPlan(plan.subscriptionPlanId)">
-                  <strong>{{ plan.name }}</strong>
-                  @if (plan.description) {
-                    <small>{{ plan.description }}</small>
-                  }
-                  @if (plan.trialDays > 0) {
-                    <small>{{ plan.trialDays }} day trial</small>
-                  }
+
+                <label class="tile plan-tile">
+
+                  <input
+                    type="radio"
+                    name="plan"
+                    required
+                    [checked]="form.planId === plan.subscriptionPlanId"
+                    (change)="selectPlan(plan.subscriptionPlanId)"
+                  >
+
+                  <strong class="plan-title">
+
+                    {{ plan.name }} ·
+                    {{ plan.monthlyPrice | currency:plan.currencyCode:'symbol':'1.0-2' }}/mo
+
+                  </strong>
+
+                  <small class="plan-features">
+
+                    {{ plan.isUsersUnlimited
+                        ? 'Unlimited'
+                        : (plan.maxUsers ?? 'Not specified') }} users
+
+                    ·
+
+                    {{ plan.isBranchesUnlimited
+                        ? 'Unlimited'
+                        : (plan.maxBranches ?? 'Not specified') }} branches
+
+                    ·
+
+                    {{ plan.isStorageUnlimited
+                        ? 'Unlimited storage'
+                        : plan.storageGb !== null
+                          ? plan.storageGb + ' GB'
+                          : 'Storage not specified' }}
+
+                    @if (plan.trialDays > 0) {
+                      · {{ plan.trialDays }} day trial
+                    }
+
+                  </small>
+
                 </label>
+
               }
+
             </div>
+
           }
+
         }
 
         @case (4) {

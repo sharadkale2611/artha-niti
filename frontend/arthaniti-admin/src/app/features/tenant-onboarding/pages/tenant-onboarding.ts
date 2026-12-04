@@ -6,11 +6,12 @@ import {
   type SubscriptionPlanOption,
 } from '../../../core/models/tenant-onboarding';
 import { TenantOnboardingService } from '../../../core/services/tenant-onboarding.service';
+import { CurrencyPipe } from '@angular/common';
 
 @Component({
   selector: 'app-tenant-onboarding',
   standalone: true,
-  imports: [FormsModule],
+  imports: [FormsModule,CurrencyPipe],
   templateUrl: './tenant-onboarding.html',
   styleUrl: './tenant-onboarding.css',
 })
@@ -81,15 +82,28 @@ export class TenantOnboarding {
   }
 
   loadPlans(): void {
+
     if (this.plansLoading()) return;
 
     this.plansLoading.set(true);
     this.plansError.set('');
 
     this.api.getSubscriptionPlans().subscribe({
+
       next: plans => {
-        this.availablePlans.set(plans.filter(plan => plan.isActive));
+
+        const activePlans = plans.filter(
+          plan => plan.isActive
+        );
+
+        this.availablePlans.set(activePlans);
         this.plansLoading.set(false);
+
+        if (activePlans.length === 0) {
+          this.plansError.set(
+            'No active subscription plans are available.'
+          );
+        }
 
         if (!this.selectedPlan) {
           this.form.planId = 0;
@@ -97,15 +111,26 @@ export class TenantOnboarding {
           this.step = Math.min(this.step, 3);
         }
       },
-      error: () => {
+
+      error: error => {
+
+        console.error(
+          'Subscription plans loading failed:',
+          error
+        );
+
         this.availablePlans.set([]);
         this.plansLoading.set(false);
-        this.plansError.set('Could not load subscription plans.');
+
+        this.plansError.set(
+          error.error?.message ||
+          'Could not load subscription plans.'
+        );
+
         this.step = Math.min(this.step, 3);
       },
     });
   }
-
   loadModules(): void {
     if (this.modulesLoading()) return;
 

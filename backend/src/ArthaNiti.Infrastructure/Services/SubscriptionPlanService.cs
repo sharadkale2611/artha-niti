@@ -2,6 +2,7 @@
 using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Domain.Entities;
+using ArthaNiti.Domain.Enums;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
@@ -297,5 +298,132 @@ public class SubscriptionPlanService : ISubscriptionPlanService
             UpdatedAt = plan.UpdatedAt,
             UpdatedBy = plan.UpdatedBy
         };
+    }
+
+    public async Task<IEnumerable<SubscriptionPlanOnboardingDto>>
+    GetOnboardingPlansAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var now = DateTime.Now;
+
+        // 1. Get active subscription plans
+        var plans = await _context.SubscriptionPlans
+            .AsNoTracking()
+            .Where(x =>
+                x.IsActive &&
+                !x.IsDeleted &&
+                x.IsPublic)
+            .OrderBy(x => x.DisplayOrder)
+            .ThenBy(x => x.SubscriptionPlanId)
+            .ToListAsync(cancellationToken);
+
+        var planIds = plans
+            .Select(x => x.SubscriptionPlanId)
+            .ToList();
+
+        // 2. Get active monthly prices
+        var prices = await _context.SubscriptionPlanPrices
+            .AsNoTracking()
+            .Where(x =>
+                planIds.Contains(x.SubscriptionPlanId) &&
+                x.BillingCycle == BillingCycle.Monthly &&
+                x.CurrencyCode == "INR" &&
+                x.IsActive &&
+                !x.IsDeleted &&
+                x.EffectiveFrom <= now &&
+                (x.EffectiveTo == null || x.EffectiveTo > now))
+            .OrderByDescending(x => x.EffectiveFrom)
+            .ThenByDescending(x => x.SubscriptionPlanPriceId)
+            .ToListAsync(cancellationToken);
+
+        // 3. Get plan-wise features
+        var features = await (
+            from planFeature in _context.SubscriptionPlanFeatures
+                .AsNoTracking()
+
+            join feature in _context.SubscriptionFeatures
+                .AsNoTracking()
+
+            on planFeature.SubscriptionFeatureId
+                equals feature.SubscriptionFeatureId
+
+            where planIds.Contains(planFeature.SubscriptionPlanId)
+                && planFeature.IsActive
+                && !planFeature.IsDeleted
+                && planFeature.IsEnabled
+                && feature.IsActive
+                && !feature.IsDeleted
+
+            select new
+            {
+                planFeature.SubscriptionPlanId,
+                feature.Code,
+                planFeature.LimitValue,
+                planFeature.IsUnlimited
+            }
+        ).ToListAsync(cancellationToken);
+
+        var result = new List<SubscriptionPlanOnboardingDto>();
+
+        // 4. Map plan, price and features
+        foreach (var plan in plans)
+        {
+            var price = prices.FirstOrDefault(x =>
+                x.SubscriptionPlanId == plan.SubscriptionPlanId);
+
+            // Do not display plans without valid pricing
+            if (price == null)
+                continue;
+
+            var planFeatures = features
+                .Where(x =>
+                    x.SubscriptionPlanId == plan.SubscriptionPlanId)
+                .ToList();
+
+            var users = planFeatures.FirstOrDefault(
+                x => x.Code == "MAX_USERS");
+
+            var branches = planFeatures.FirstOrDefault(
+                x => x.Code == "MAX_BRANCHES");
+
+            var storage = planFeatures.FirstOrDefault(
+                x => x.Code == "STORAGE_MB");
+
+            result.Add(new SubscriptionPlanOnboardingDto
+            {
+                SubscriptionPlanId = plan.SubscriptionPlanId,
+
+                SubscriptionPlanPriceId =
+                    price.SubscriptionPlanPriceId,
+
+                Code = plan.Code,
+                Name = plan.Name,
+                Description = plan.Description,
+
+                MonthlyPrice = price.SellingPrice,
+                CurrencyCode = price.CurrencyCode,
+
+                MaxUsers = users?.LimitValue,
+                MaxBranches = branches?.LimitValue,
+
+                StorageGb = storage?.LimitValue / 1024m,
+
+                IsUsersUnlimited =
+                    users?.IsUnlimited ?? false,
+
+                IsBranchesUnlimited =
+                    branches?.IsUnlimited ?? false,
+
+                IsStorageUnlimited =
+                    storage?.IsUnlimited ?? false,
+
+                TrialDays = plan.TrialDays,
+                IsFree = plan.IsFree,
+                IsPopular = plan.IsPopular,
+                IsActive = plan.IsActive
+            });
+        }
+
+        return result;
     }
 }

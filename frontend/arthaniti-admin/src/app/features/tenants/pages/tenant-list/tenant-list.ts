@@ -3,6 +3,7 @@ import { Component, EventEmitter, OnInit, Output, inject ,ChangeDetectorRef} fro
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
+import { environment } from '../../../../../environments/environment';
 
 import {
   TenantCardComponent,
@@ -104,12 +105,15 @@ export class TenantListComponent implements OnInit {
       code: tenant.tenantCode,
 
       name: tenant.tenantName,
+      
 
       // City is not currently returned by TenantManagement API.
       city: '',
-
+      
       // Organization logo comes from Tenants.Logo.
-      logo: tenant.logo || '',
+     logo: tenant.logo
+  ? `${environment.apiUrl.replace(/\/api\/?$/, '')}${tenant.logo}`
+  : '',
 
       tenantStatus: tenant.isActive
         ? 'Active'
