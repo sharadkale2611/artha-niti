@@ -17,9 +17,7 @@
         <h2 id="dialog-title">
           {{ mode === 'create'
               ? 'Create user'
-              : mode === 'edit'
-              ? 'Edit user'
-              : 'Assign tenant' }}
+              : 'Edit user' }}
         </h2>
       </div>
 
@@ -34,12 +32,19 @@
     </header>
 
     <!-- FORM -->
-    <form #userForm="ngForm" (ngSubmit)="saveUser()">
+    <form #userForm="ngForm" (ngSubmit)="saveUser(userForm)">
 
       <div class="dialog-body">
 
+        <p
+          class="error-message"
+          role="alert"
+          *ngIf="saveErrorMessage">
+          {{ saveErrorMessage }}
+        </p>
+
         <!-- CREATE / EDIT FORM -->
-        <div class="form-grid" *ngIf="mode !== 'assign'">
+        <div class="form-grid" *ngIf="mode === 'create'">
 
           <!-- FULL NAME -->
           <label class="form-field">
@@ -89,19 +94,31 @@
           <!-- DEFAULT ROLE -->
           <label class="form-field">
 
-            <span>Default role</span>
+            <span>Default role <b>*</b></span>
 
             <select
               name="role"
-              [(ngModel)]="form.role">
+              [(ngModel)]="form.role"
+              #roleControl="ngModel"
+              required>
+
+              <option [ngValue]="''" disabled>
+                Select a default role
+              </option>
 
               <option
-                *ngFor="let role of roles"
-                [ngValue]="role">
-                {{ role }}
+                *ngFor="let role of roleOptions"
+                [ngValue]="role.code">
+                {{ role.name }}
               </option>
 
             </select>
+
+            <small
+              class="error-message"
+              *ngIf="roleControl.invalid && roleControl.touched">
+              Select a default role.
+            </small>
 
           </label>
 
@@ -123,64 +140,23 @@
 
         </div>
 
-        <!-- ASSIGN TENANT FORM -->
-        <div class="form-grid" *ngIf="mode === 'assign'">
-
-          <!-- TENANT -->
+        <div class="form-grid" *ngIf="mode === 'edit'">
           <label class="form-field">
-
-            <span>Tenant <b>*</b></span>
-
-            <select
-              name="tenantId"
-              [(ngModel)]="form.tenantId"
-              #tenantId="ngModel"
-              required>
-
-              <option [ngValue]="null" disabled>
-                Select tenant
-              </option>
-
-              <option
-                *ngFor="let tenant of tenants"
-                [ngValue]="tenant.tenantId">
-                {{ tenant.tenantName }}
-              </option>
-
+            <span>Status</span>
+            <select name="status" [(ngModel)]="form.status">
+              <option value="active">Active</option>
+              <option value="inactive">Inactive</option>
             </select>
-
-            <small
-              class="error-message"
-              *ngIf="tenantId.invalid && tenantId.touched">
-              Please select a tenant.
-            </small>
-
-            <small *ngIf="tenants.length === 0">
-              No tenants available.
-            </small>
-
           </label>
 
-          <!-- MEMBERSHIP ROLE -->
-          <label class="form-field">
-
-            <span>Role <b>*</b></span>
-
-            <select
-              name="membershipRole"
-              [(ngModel)]="form.membershipRole"
-              required>
-
-              <option
-                *ngFor="let role of roles"
-                [ngValue]="role">
-                {{ role }}
-              </option>
-
-            </select>
-
+          <label class="form-field checkbox-field">
+            <input
+              type="checkbox"
+              name="isPrimary"
+              [(ngModel)]="form.isPrimary"
+            />
+            <span>Primary user</span>
           </label>
-
         </div>
 
       </div>
@@ -198,15 +174,13 @@
         <button
           class="btn-save"
           type="submit"
-          [disabled]="userForm.invalid || isSaving || (mode === 'assign' && tenants.length === 0)">
+          [disabled]="isSaving">
 
           {{ isSaving
               ? 'Saving...'
               : mode === 'create'
               ? 'Create user'
-              : mode === 'edit'
-              ? 'Save changes'
-              : 'Assign tenant' }}
+              : 'Save changes' }}
 
         </button>
 

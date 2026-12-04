@@ -10,7 +10,9 @@ import {
   TenantUser,
   TenantUserRole,
   TenantRole,
-  Tenant
+  Tenant,
+  TenantUserProvisionRequest,
+  TenantUserProvisionResponse
 } from '../models/user-role.model';
 
 @Injectable({
@@ -25,6 +27,31 @@ export class UserRoleService {
   getUsers(): Observable<ApiResponse<TenantUser[]>> {
     return this.http.get<ApiResponse<TenantUser[]>>(
       `${this.baseUrl}/TenantUsers`
+    );
+  }
+
+  provisionUser(
+    request: TenantUserProvisionRequest
+  ): Observable<ApiResponse<TenantUserProvisionResponse>> {
+    return this.http.post<ApiResponse<TenantUserProvisionResponse>>(
+      `${this.baseUrl}/TenantUsers/provision`,
+      request
+    );
+  }
+
+  updateUser(
+    tenantUserId: number,
+    request: { isPrimary: boolean; status: number; isActive: boolean }
+  ): Observable<ApiResponse<TenantUser>> {
+    return this.http.put<ApiResponse<TenantUser>>(
+      `${this.baseUrl}/TenantUsers/${tenantUserId}`,
+      request
+    );
+  }
+
+  deleteUser(tenantUserId: number): Observable<ApiResponse<null>> {
+    return this.http.delete<ApiResponse<null>>(
+      `${this.baseUrl}/TenantUsers/${tenantUserId}`
     );
   }
 

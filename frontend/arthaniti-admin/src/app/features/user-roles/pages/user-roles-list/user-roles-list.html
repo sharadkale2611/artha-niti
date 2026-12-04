@@ -3,29 +3,16 @@
 
   <div class="page-header">
     <div>
+      <p class="page-eyebrow">ARTHANITI PLATFORM</p>
       <h2>Users &amp; roles</h2>
-      <p>Manage users, tenant memberships and role assignments.</p>
+      <p>Manage user accounts and tenant-specific memberships.</p>
     </div>
-
-    <button class="primary-btn" type="button" disabled title="User creation workflow to be connected">
-      <span>+</span> Create user
+    <button
+      class="primary-btn"
+      type="button"
+      (click)="openCreateUserDialog()">
+      <span aria-hidden="true">+</span> Create user
     </button>
-  </div>
-
-  <div class="toolbar">
-    <div class="search-box">
-      <span class="search-icon">⌕</span>
-      <input
-        type="text"
-        placeholder="Search by name, email or role..."
-        [(ngModel)]="searchText"
-        (ngModelChange)="onSearchChange()"
-      />
-    </div>
-
-    <span class="result-count">
-      {{ filteredRows.length }} users
-    </span>
   </div>
 
   <div *ngIf="loading" class="message">
@@ -34,14 +21,38 @@
 
   <div *ngIf="errorMessage && !loading" class="error-message">
     {{ errorMessage }}
-    <button type="button" (click)="loadData()">Retry</button>
+    <button
+      type="button"
+      (click)="loadData()">
+      Retry
+    </button>
   </div>
 
-  <div *ngIf="warningMessage && !loading && !errorMessage" class="message">
+  <div *ngIf="warningMessage && !loading && !errorMessage" class="warning-message">
     {{ warningMessage }}
   </div>
 
-  <div class="table-container" *ngIf="!loading && !errorMessage">
+  <div *ngIf="successMessage" class="success-message" role="status">
+    {{ successMessage }}
+  </div>
+
+  <section class="table-container" *ngIf="!loading && !errorMessage">
+    <div class="toolbar">
+      <label class="search-box">
+        <span class="search-icon" aria-hidden="true">⌕</span>
+        <input
+          type="search"
+          placeholder="Search name, email, role..."
+          [(ngModel)]="searchText"
+          (ngModelChange)="onSearchChange()"
+          aria-label="Search users"
+        />
+      </label>
+      <span class="result-count">
+        {{ filteredRows.length }} users · roles are scoped per membership
+      </span>
+    </div>
+
     <table>
       <thead>
         <tr>
@@ -53,14 +64,15 @@
       </thead>
 
       <tbody>
-        <tr *ngFor="let user of paginatedRows; trackBy: trackByUserId">
+
+        <tr
+          *ngFor="let user of paginatedRows; trackBy: trackByUserId">
 
           <td>
             <div class="user-info">
               <div class="avatar">
                 {{ getInitials(user.fullName) }}
               </div>
-
               <div class="user-details">
                 <strong>{{ user.fullName }}</strong>
                 <span>{{ user.email }}</span>
@@ -70,28 +82,26 @@
 
           <td>
             <div class="membership-cell">
-              <div class="tenant-name">
-                {{ user.tenantName }}
-              </div>
-
               <div class="role-list">
                 <span
                   class="role-chip"
-                  *ngFor="let assignment of user.roles; trackBy: trackByAssignmentId"
-                >
-                  {{ getRoleName(assignment.tenantRoleId) }}
-
+                  *ngFor="
+                    let assignment of user.roles;
+                    trackBy: trackByAssignmentId
+                  ">
+                   {{ getRoleName(assignment.tenantRoleId) }}
                   <button
                     type="button"
                     class="remove-role"
+                    [attr.aria-label]="'Remove ' + getRoleName(assignment.tenantRoleId) + ' role'"
                     title="Remove role assignment"
-                    (click)="removeRole(assignment)"
-                  >
+                    (click)="removeRole(assignment)">
                     ×
                   </button>
                 </span>
-
-                <span class="no-role" *ngIf="user.roles.length === 0">
+                <span
+                  class="no-role"
+                  *ngIf="user.roles.length === 0">
                   No roles assigned
                 </span>
               </div>
@@ -99,25 +109,22 @@
               <div class="assign-role">
                 <select
                   [(ngModel)]="selectedRoleByUser[user.tenantUserId]"
-                  [name]="'role-' + user.tenantUserId"
-                >
-                  <option [ngValue]="null">Select role</option>
-
+                  [name]="'role-' + user.tenantUserId">
+                  <option [ngValue]="null">
+                    Select role
+                  </option>
                   <option
                     *ngFor="let role of getRoleOptions(user)"
-                    [ngValue]="role.tenantRoleId"
-                  >
+                    [ngValue]="role.tenantRoleId">
                     {{ role.name }}
                   </option>
                 </select>
-
                 <button
                   type="button"
                   class="assign-btn"
                   [disabled]="!selectedRoleByUser[user.tenantUserId]"
-                  (click)="assignRole(user)"
-                >
-                  Assign
+                  (click)="assignRole(user)">
+                  Add role
                 </button>
               </div>
             </div>
@@ -127,17 +134,45 @@
             <span
               class="status-badge"
               [class.active]="user.isActive"
-              [class.inactive]="!user.isActive"
-            >
+              [class.inactive]="!user.isActive">
               <span class="status-dot"></span>
               {{ user.isActive ? 'Active' : 'Inactive' }}
             </span>
           </td>
 
-          <td>
-            <span class="action-label">Role management</span>
+          <td class="actions-cell">
+            <button
+              type="button"
+              class="icon-button"
+              [attr.aria-label]="'Edit ' + user.fullName"
+              title="Edit user"
+              (click)="openEditUserDialog(user)">
+              <i class="bi bi-pencil" aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="icon-button status-toggle"
+              [class.is-active]="user.isActive"
+              [disabled]="pendingUserActions.has(user.tenantUserId)"
+              [attr.aria-label]="(user.isActive ? 'Deactivate ' : 'Activate ') + user.fullName"
+              [title]="user.isActive ? 'Deactivate user' : 'Activate user'"
+              (click)="toggleUserStatus(user)">
+              <i
+                class="bi"
+                [class.bi-toggle-on]="user.isActive"
+                [class.bi-toggle-off]="!user.isActive"
+                aria-hidden="true"></i>
+            </button>
+            <button
+              type="button"
+              class="icon-button delete-action"
+              [disabled]="pendingUserActions.has(user.tenantUserId)"
+              [attr.aria-label]="'Delete ' + user.fullName"
+              title="Delete user"
+              (click)="deleteUser(user)">
+              <i class="bi bi-trash3" aria-hidden="true"></i>
+            </button>
           </td>
-
         </tr>
 
         <tr *ngIf="filteredRows.length === 0">
@@ -147,38 +182,51 @@
         </tr>
       </tbody>
     </table>
-  </div>
 
-  <div class="pagination" *ngIf="!loading && !errorMessage">
-    <span>
-      Showing
-      {{ filteredRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1 }}
-      -
-      {{ (currentPage - 1) * pageSize + paginatedRows.length }}
-      of {{ filteredRows.length }}
-    </span>
-
-    <div class="pagination-controls">
+    <div class="pagination">
+      <div class="pagination-summary">
+        <span>
+          Showing
+          {{ filteredRows.length === 0 ? 0 : (currentPage - 1) * pageSize + 1 }}
+          - {{ (currentPage - 1) * pageSize + paginatedRows.length }}
+          of {{ filteredRows.length }}
+        </span>
+        <label>
+          Rows
+          <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()">
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+          </select>
+        </label>
+      </div>
+      <div class="pagination-controls">
+        <span class="page-number">Page {{ currentPage }} of {{ totalPages }}</span>
       <button
         type="button"
+        aria-label="Previous page"
         [disabled]="currentPage === 1"
-        (click)="previousPage()"
-      >
-        Previous
+        (click)="previousPage()">
+        ‹
       </button>
-
-      <span class="page-number">
-        {{ currentPage }} / {{ totalPages }}
-      </span>
-
       <button
         type="button"
+        aria-label="Next page"
         [disabled]="currentPage >= totalPages"
-        (click)="nextPage()"
-      >
-        Next
+        (click)="nextPage()">
+        ›
       </button>
+      </div>
     </div>
-  </div>
+  </section>
 
+<app-user-dialog
+  *ngIf="showUserDialog"
+  [mode]="dialogMode"
+  [user]="selectedUser"
+  [isSaving]="savingUser"
+  [saveErrorMessage]="dialogErrorMessage"
+  (save)="handleDialogSave($event)"
+  (close)="closeUserDialog()">
+</app-user-dialog>
 </div>

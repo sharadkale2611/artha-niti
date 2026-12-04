@@ -85,6 +85,49 @@ public class TenantUsersController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPost("provision")]
+    public async Task<IActionResult> Provision(
+        [FromBody] TenantUserProvisionRequestDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentContext(out int tenantId, out string userId))
+            return Unauthorized(new
+            {
+                success = false,
+                message = "Invalid Tenant or User claims.",
+                data = (object?)null,
+                errors = new[] { "TenantId or UserId claim missing." }
+            });
+
+        try
+        {
+            var result = await _service.ProvisionAsync(
+                tenantId,
+                userId,
+                dto,
+                cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                message = "User created successfully.",
+                data = result,
+                errors = (object?)null
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                success = false,
+                message = ex.Message,
+                data = (object?)null,
+                errors = new[] { ex.Message }
+            });
+        }
+    }
+
     // GET ALL
     //[HttpGet]
     //public async Task<IActionResult> GetAll()

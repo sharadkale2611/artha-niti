@@ -14,9 +14,11 @@ public class TenantUserProvisionRequestDto
     [StringLength(256)]
     public string Email { get; set; } = string.Empty;
 
-    [Required]
-    [RegularExpression("^(Tenant Admin|Manager|Read-only User|Partner|Accountant|Staff)$")]
-    public string DefaultRole { get; set; } = string.Empty;
+    [RegularExpression("^(ADMIN|MANAGER|STAFF|READ_ONLY)$")]
+    public string? TenantRoleCode { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? TenantRoleId { get; set; }
 
     [Required]
     [RegularExpression("^(active|inactive)$")]

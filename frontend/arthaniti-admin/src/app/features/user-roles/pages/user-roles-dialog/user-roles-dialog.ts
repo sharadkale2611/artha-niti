@@ -9,15 +9,14 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 
 import {
-  UserRole,
   UserStatus,
   TenantUser,
   DialogMode,
   UserDialogData,
-  TenantOption
+  DEFAULT_TENANT_ROLES
 } from '../../../../core/models/user-role.model';
 
 @Component({
@@ -28,31 +27,32 @@ import {
   styleUrls: ['./user-roles-dialog.css']
 })
 export class UserDialogComponent implements OnChanges {
-
   @Input() mode: DialogMode = 'create';
   @Input() user: TenantUser | null = null;
-  @Input() tenants: TenantOption[] = [];
-  @Input() roles: UserRole[] = [];
   @Input() isSaving = false;
+  @Input() saveErrorMessage = '';
 
   @Output() save = new EventEmitter<UserDialogData>();
   @Output() close = new EventEmitter<void>();
 
   form: UserDialogData = this.emptyForm();
 
+  get roleOptions(): typeof DEFAULT_TENANT_ROLES {
+    return DEFAULT_TENANT_ROLES;
+  }
+
   private emptyForm(): UserDialogData {
     return {
       fullName: '',
       email: '',
-      role: 'Staff',
+      role: 'STAFF',
       status: 'active',
-      tenantId: null,
-      membershipRole: 'Read-only User'
+      isPrimary: false
     };
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['mode'] || changes['user'] || changes['roles']) {
+    if (changes['mode'] || changes['user']) {
       this.loadForm();
     }
   }
@@ -74,19 +74,21 @@ export class UserDialogComponent implements OnChanges {
       this.form.status = this.user.isActive
         ? 'active'
         : 'inactive';
+      this.form.isPrimary = this.user.isPrimary;
     }
   }
 
-  saveUser(): void {
+  saveUser(userForm: NgForm): void {
     if (this.isSaving) {
       return;
     }
 
-    if (this.mode === 'assign') {
-      if (this.form.tenantId === null) {
-        return;
-      }
+    if (userForm.invalid) {
+      userForm.control.markAllAsTouched();
+      return;
+    }
 
+    if (this.mode === 'edit') {
       this.save.emit({ ...this.form });
       return;
     }
@@ -100,11 +102,7 @@ export class UserDialogComponent implements OnChanges {
       return;
     }
 
-    this.save.emit({
-      ...this.form,
-      fullName,
-      email
-    });
+    this.save.emit({ ...this.form, fullName, email });
   }
 
   closeDialog(): void {
