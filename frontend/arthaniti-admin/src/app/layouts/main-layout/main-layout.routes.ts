@@ -19,6 +19,39 @@ export const MAIN_ROUTES: Routes = [
           import('../../features/dashboard/dashboard')
             .then(m => m.Dashboard),
       },
+      {
+        path: 'user-roles',
+        loadComponent: () =>
+          import('../../features/user-roles/pages/user-roles-list/user-roles-list').then((m) => m.UserRolesList),
+      },
+     {
+  path: 'tenants',
+  loadChildren: () =>
+    import('../../features/tenants/tenants.routes').then(
+      (m) => m.TENANTS_ROUTES
+    ),
+},
+{
+  path: 'tenant-users',
+  loadChildren: () =>
+    import('../../features/tenant-users/tenant-users.routes')
+      .then(m => m.TENANT_USERS_ROUTES)
+},
+{
+  path: 'tenants/new',
+  loadChildren: () =>
+    import('../../features/tenant-onboarding/tenant-onboarding.routes')
+      .then(m => m.TENANT_ONBOARDING_ROUTES)
+},
+     
+{
+   path: 'admin/module-permission-matrix',
+   loadChildren: () =>
+     import('../../features/module-permission-matrix/module-permission-matrix.routes')
+       .then((m) => m.MODULEPERMISSIONMATRIX_ROUTES),
+ },
+
+      
 
       // CREATE TENANT
       {

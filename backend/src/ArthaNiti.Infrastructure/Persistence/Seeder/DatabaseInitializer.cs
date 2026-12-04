@@ -2,6 +2,7 @@
 using ArthaNiti.Infrastructure.Identity;
 using ArthaNiti.Infrastructure.Persistence.Seeder;
 using ArthaNiti.Infrastructure.Services;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -17,6 +18,8 @@ public static class DatabaseInitializer
 
         var dbContext = scope.ServiceProvider
             .GetRequiredService<ArthaNitiDbContext>();
+        var hostEnvironment = scope.ServiceProvider
+            .GetRequiredService<IWebHostEnvironment>();
 
         // --------------------------------------------
         // Apply EF Core migrations only when model
@@ -61,6 +64,10 @@ public static class DatabaseInitializer
         await DatabaseSeeder.SeedAsync(
             dbContext,
             userManager,
-            roleManager);
+            roleManager,
+            seedDefaultTenantRoles: string.Equals(
+                hostEnvironment.EnvironmentName,
+                "Development",
+                StringComparison.OrdinalIgnoreCase));
     }
 }

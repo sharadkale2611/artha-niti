@@ -1,4 +1,5 @@
 ﻿
+using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Application.TenantUsers.DTOs;
 using ArthaNiti.Application.TenantUsers.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -13,10 +14,13 @@ namespace ArthaNiti.Api.Controllers;
 public class TenantUsersController : ControllerBase
 {
     private readonly ITenantUserService _service;
+    private readonly ITenantUserListService _listService;
+        
 
-    public TenantUsersController(ITenantUserService service)
+    public TenantUsersController(ITenantUserService service, ITenantUserListService listService)
     {
         _service = service;
+        _listService = listService;
     }
 
     private bool TryGetCurrentContext(
@@ -81,6 +85,68 @@ public class TenantUsersController : ControllerBase
         }
     }
 
+    [Authorize(Roles = "SuperAdmin")]
+    [HttpPost("provision")]
+    public async Task<IActionResult> Provision(
+        [FromBody] TenantUserProvisionRequestDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!TryGetCurrentContext(out int tenantId, out string userId))
+            return Unauthorized(new
+            {
+                success = false,
+                message = "Invalid Tenant or User claims.",
+                data = (object?)null,
+                errors = new[] { "TenantId or UserId claim missing." }
+            });
+
+        try
+        {
+            var result = await _service.ProvisionAsync(
+                tenantId,
+                userId,
+                dto,
+                cancellationToken);
+
+            return Ok(new
+            {
+                success = true,
+                message = "User created successfully.",
+                data = result,
+                errors = (object?)null
+            });
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(new
+            {
+                success = false,
+                message = ex.Message,
+                data = (object?)null,
+                errors = new[] { ex.Message }
+            });
+        }
+    }
+
+    // GET ALL
+    //[HttpGet]
+    //public async Task<IActionResult> GetAll()
+    //{
+    //    if (!TryGetCurrentContext(out int tenantId, out _))
+    //        return Unauthorized();
+
+    //    var result = await _service.GetAllAsync(tenantId);
+
+    //    return Ok(new
+    //    {
+    //        success = true,
+    //        message = "Tenant users fetched successfully.",
+    //        data = result,
+    //        errors = (object?)null
+    //    });
+    //}
+
+
     // GET ALL
     [HttpGet]
     public async Task<IActionResult> GetAll()
@@ -88,7 +154,7 @@ public class TenantUsersController : ControllerBase
         if (!TryGetCurrentContext(out int tenantId, out _))
             return Unauthorized();
 
-        var result = await _service.GetAllAsync(tenantId);
+        var result = await _listService.GetAllAsync(tenantId);
 
         return Ok(new
         {

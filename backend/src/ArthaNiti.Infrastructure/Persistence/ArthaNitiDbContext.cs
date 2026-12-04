@@ -48,6 +48,7 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
 
     public DbSet<TenantSubscription> TenantSubscriptions { get; set; }
     public DbSet<SubscriptionPlanFeature> SubscriptionPlanFeatures { get; set; }
+    public DbSet<ModulePermissionMatrix> ModulePermissionMatrixs { get; set; }
     // DbSet-End
 }
 

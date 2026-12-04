@@ -5,6 +5,12 @@ namespace ArthaNiti.Application.TenantUsers.Interfaces;
 
 public interface ITenantUserService
 {
+    Task<TenantUserProvisionResponseDto> ProvisionAsync(
+        int tenantId,
+        string currentUserId,
+        TenantUserProvisionRequestDto dto,
+        CancellationToken cancellationToken);
+
     Task<TenantUserResponseDto> CreateAsync(
         int tenantId,
         string currentUserId,
