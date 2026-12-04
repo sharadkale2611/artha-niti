@@ -322,104 +322,24 @@
         <!-- ====================================== -->
 
         @case (2) {
-
-          @if (editMode()) {
-
-            <div class="info-message">
-
-              Administrator assignment cannot be changed
-              through this onboarding update.
-
-            </div>
-
-            <div class="grid two">
-
-              <div class="tile">
-
-                <small>Administrator name</small>
-
-                <strong>
-                  {{ form.administrator.fullName || 'Not assigned' }}
-                </strong>
-
-              </div>
-
-              <div class="tile">
-
-                <small>Administrator email</small>
-
-                <strong>
-                  {{ form.administrator.email || 'Not assigned' }}
-                </strong>
-
-              </div>
-
-              <div class="tile">
-
-                <small>Administrator role</small>
-
-                <strong>
-                  {{ form.administrator.roleCode || 'Not assigned' }}
-                </strong>
-
-              </div>
-
-            </div>
-
-          } @else {
-
-            <div class="grid two">
-
-              <label>
-
-                Administrator name *
-
-                <input
-                  name="adminName"
-                  [(ngModel)]="form.administrator.fullName"
-                  maxlength="150"
-                  pattern=".*\S.*"
-                  required>
-
-              </label>
-
-              <label>
-
-                Administrator email *
-
-                <input
-                  type="email"
-                  name="adminEmail"
-                  [(ngModel)]="form.administrator.email"
-                  maxlength="256"
-                  required>
-
-              </label>
-
-              <label>
-
-                Administrator role
-
-                <select
-                  name="roleCode"
-                  [(ngModel)]="form.administrator.roleCode">
-
-                  <option value="TenantAdmin">
-                    Tenant Admin
-                  </option>
-
-                  <option value="Partner">
-                    Partner
-                  </option>
-
-                </select>
-
-              </label>
-
-            </div>
-
+          @if (editMode() && hasAdministrator()) {
+            <div class="info-message">Administrator email changes require a separate verification workflow.</div>
           }
-
+          <div class="grid two">
+            <label>Administrator name *
+              <input name="adminName" [(ngModel)]="form.administrator.fullName"
+                maxlength="150" pattern=".*\S.*" required>
+            </label>
+            <label>Administrator email *
+              <input type="email" name="adminEmail" [(ngModel)]="form.administrator.email"
+                maxlength="256" [readOnly]="editMode() && hasAdministrator()" required>
+            </label>
+            <label>Administrator role
+              <select name="roleCode" [(ngModel)]="form.administrator.roleCode" required>
+                <option value="TenantAdmin">Tenant Admin</option>
+              </select>
+            </label>
+          </div>
         }
 
         <!-- ====================================== -->
@@ -427,73 +347,19 @@
         <!-- ====================================== -->
 
         @case (3) {
-
           @if (editMode()) {
-
             <div class="info-message">
-
-              Subscription plan cannot be changed
-              through this onboarding update.
-
+              Existing plan changes are subject to backend billing rules.
+              Active or trial subscriptions require a separate plan change workflow.
             </div>
-
-            <div class="tile">
-
-              <small>Current subscription plan</small>
-
-              @if (selectedPlan; as plan) {
-
-                <strong>{{ plan.name }}</strong>
-
-                <small>
-                  Current catalog price:
-
-                  {{ plan.monthlyPrice
-                      | currency:plan.currencyCode:'symbol':'1.0-2' }}
-
-                  / month
-                </small>
-
-                <small class="plan-features">
-
-                  {{ plan.isUsersUnlimited
-                      ? 'Unlimited'
-                      : (plan.maxUsers ?? 'Not specified') }}
-
-                  users ·
-
-                  {{ plan.isBranchesUnlimited
-                      ? 'Unlimited'
-                      : (plan.maxBranches ?? 'Not specified') }}
-
-                  branches ·
-
-                  {{ plan.isStorageUnlimited
-                      ? 'Unlimited storage'
-                      : plan.storageGb !== null
-                        ? plan.storageGb + ' GB'
-                        : 'Storage not specified' }}
-
-                </small>
-
-              } @else if (subscriptionPlanId() !== null) {
-
-                <strong>
-                  Plan ID: {{ subscriptionPlanId() }}
-                </strong>
-
-                <small>Plan details unavailable.</small>
-
-              } @else {
-
-                <strong>No subscription assigned</strong>
-
-              }
-
-            </div>
-
-          } @else {
-
+            @if (subscriptionPlanId() !== null) {
+              <div class="tile">
+                <small>Existing subscription</small>
+                <strong>Plan ID: {{ subscriptionPlanId() }}</strong>
+                <button type="button" (click)="keepExistingPlan()">Keep existing plan</button>
+              </div>
+            }
+          }
             @if (plansLoading()) {
 
               <p role="status">
@@ -534,7 +400,7 @@
                     <input
                       type="radio"
                       name="plan"
-                      required
+                      [value]="plan.subscriptionPlanId"
                       [checked]="form.planId === plan.subscriptionPlanId"
                       (change)="selectPlan(plan.subscriptionPlanId)">
 
@@ -592,8 +458,6 @@
               </div>
 
             }
-
-          }
 
         }
 

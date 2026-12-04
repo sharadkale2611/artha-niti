@@ -22,18 +22,18 @@ public class TenantUserRoleService : ITenantUserRoleService
         string currentUserId,
         TenantUserRoleCreateDto dto)
     {
-        // Check TenantUser exists
-        bool tenantUserExists = await _context.Set<TenantUser>()
+        // Check TenantRole belongs to the same tenant
+        bool tenantRoleExists = await _context.Set<TenantRole>()
             .AnyAsync(x =>
-                x.TenantUserId == dto.TenantUserId &&
+                x.TenantRoleId == dto.TenantRoleId &&
                 x.TenantId == tenantId &&
-                !x.IsDeleted &&
-                x.IsActive);
+                x.IsActive == true &&
+                x.IsDeleted == false);
 
-        if (!tenantUserExists)
+        if (!tenantRoleExists)
         {
             throw new InvalidOperationException(
-                "Tenant user not found or inactive.");
+                "Tenant role not found or inactive.");
         }
 
         // Check duplicate role assignment

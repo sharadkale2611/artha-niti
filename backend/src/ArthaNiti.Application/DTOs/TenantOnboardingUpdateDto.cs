@@ -22,6 +22,14 @@ namespace ArthaNiti.Application.DTOs
             get; set;
         }
 
+        public OnboardingAdministratorDto? Administrator
+        {
+            get; set;
+        }
+
+        [Range(1, int.MaxValue)]
+        public int? PlanId { get; set; }
+
         [Required]
         public List<string> ModuleNames { get; set; } = [];
     }

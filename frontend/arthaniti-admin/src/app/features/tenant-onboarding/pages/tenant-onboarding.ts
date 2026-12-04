@@ -73,6 +73,7 @@ export class TenantOnboarding {
   readonly tenantId = signal<number | null>(null);
   readonly tenantContactId = signal<number | null>(null);
   readonly subscriptionPlanId = signal<number | null>(null);
+  readonly hasAdministrator = signal(false);
 
   readonly detailsLoading = signal(false);
   readonly detailsError = signal('');
@@ -139,15 +140,12 @@ export class TenantOnboarding {
       return true;
     }
 
-    if (
-      !this.editMode() &&
-      this.step >= 3 &&
-      (
-        this.plansLoading() ||
-        !this.selectedPlan
-      )
-    ) {
-      return true;
+    if (this.step >= 3) {
+      const keepingExisting = this.editMode() &&
+        this.subscriptionPlanId() !== null &&
+        this.form.planId === this.subscriptionPlanId();
+      if (!keepingExisting && (this.plansLoading() ||
+          !!this.plansError() || !this.selectedPlan)) return true;
     }
 
     return this.step >= 4 &&
@@ -224,6 +222,7 @@ export class TenantOnboarding {
 
     this.tenantContactId.set(data.tenantContactId);
     this.subscriptionPlanId.set(data.planId);
+    this.hasAdministrator.set(data.administrator !== null);
 
     this.form = {
 
@@ -267,7 +266,7 @@ export class TenantOnboarding {
       administrator: {
         fullName: data.administrator?.fullName ?? '',
         email: data.administrator?.email ?? '',
-        roleCode: data.administrator?.roleCode ?? '',
+        roleCode: data.administrator?.roleCode ?? 'TenantAdmin',
       },
 
       planId: data.planId ?? 0,
@@ -413,14 +412,18 @@ export class TenantOnboarding {
   // SELECT SUBSCRIPTION PLAN
   // ==========================================
 
+  keepExistingPlan(): void {
+    const id = this.subscriptionPlanId();
+    if (id !== null) this.form.planId = id;
+  }
+
   selectPlan(planId: number): void {
 
-    if (this.editMode()) return;
-
+    if (!this.availablePlans().some(p => p.subscriptionPlanId === planId)) return;
     if (this.form.planId === planId) return;
 
     this.form.planId = planId;
-    this.form.moduleNames = [];
+    if (!this.editMode()) this.form.moduleNames = [];
 
     this.notice.set('');
   }
@@ -547,6 +550,7 @@ export class TenantOnboarding {
         }
       }
 
+      restored.administrator.roleCode = 'TenantAdmin';
       this.form = restored;
 
       // Revalidate all steps after restoring a draft.
@@ -603,6 +607,11 @@ export class TenantOnboarding {
       },
 
       tenantContactId: contactId ?? 0,
+
+      administrator: { ...this.form.administrator },
+
+      planId: this.form.planId === this.subscriptionPlanId()
+        ? null : this.form.planId,
 
       contact: {
         ...this.form.contact

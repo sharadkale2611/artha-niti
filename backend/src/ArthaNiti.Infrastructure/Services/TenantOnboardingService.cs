@@ -1,9 +1,15 @@
 ﻿using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
+using ArthaNiti.Application.TenantUserRoles.DTOs;
+using ArthaNiti.Application.TenantUserRoles.Interfaces;
+using ArthaNiti.Application.TenantUsers.DTOs;
+using ArthaNiti.Application.TenantUsers.Interfaces;
 using ArthaNiti.Domain.Entities;
 using ArthaNiti.Domain.Enums;
+using ArthaNiti.Infrastructure.Identity;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using System.ComponentModel.DataAnnotations;
 using System.Security.Claims;
@@ -25,15 +31,24 @@ namespace ArthaNiti.Infrastructure.Services
 
         private readonly IHttpContextAccessor _httpContextAccessor;
 
+        private readonly UserManager<AppUser> _userManager;
+        private readonly RoleManager<AppRole> _roleManager;
+        private readonly ITenantUserService _tenantUserService;
+        private readonly ITenantUserRoleService _tenantUserRoleService;
+
         public TenantOnboardingService(
-            ArthaNitiDbContext context,
-            ITenantService tenantService,
-            ITenantContactService contactService,
-            ITenantDomainService domainService,
-            ISubscriptionPlanService subscriptionService,
-            ITenantModuleService moduleService,
-            ITenantSubscriptionService tenantSubscriptionService,
-            IHttpContextAccessor httpContextAccessor)
+        ArthaNitiDbContext context,
+        ITenantService tenantService,
+        ITenantContactService contactService,
+        ITenantDomainService domainService,
+        ISubscriptionPlanService subscriptionService,
+        ITenantModuleService moduleService,
+        ITenantSubscriptionService tenantSubscriptionService,
+        IHttpContextAccessor httpContextAccessor,
+        UserManager<AppUser> userManager,
+        RoleManager<AppRole> roleManager,
+        ITenantUserService tenantUserService,
+        ITenantUserRoleService tenantUserRoleService)
         {
             _context = context;
             _tenantService = tenantService;
@@ -41,9 +56,13 @@ namespace ArthaNiti.Infrastructure.Services
             _domainService = domainService;
             _subscriptionService = subscriptionService;
             _moduleService = moduleService;
-
             _tenantSubscriptionService = tenantSubscriptionService;
             _httpContextAccessor = httpContextAccessor;
+
+            _userManager = userManager;
+            _roleManager = roleManager;
+            _tenantUserService = tenantUserService;
+            _tenantUserRoleService = tenantUserRoleService;
         }
 
         public async Task<int> CreateAsync(
@@ -191,33 +210,37 @@ namespace ArthaNiti.Infrastructure.Services
             // 8. ADMINISTRATOR ASSIGNMENT
             // ================================================
 
-            // Pending administrator service integration.
-
+            await SaveAdministratorAsync(
+                tenantId,
+                dto.Administrator,
+                createdBy ?? throw new UnauthorizedAccessException(
+                    "Authenticated user ID is missing."),
+                cancellationToken);
             // ================================================
             // 9. CREATE TENANT SUBSCRIPTION
             // ================================================
-
             var isFreePlan =
-                plan.IsFree &&
-                planPrice.SellingPrice == 0 &&
-                planPrice.SetupFee == 0;
+            plan.IsFree &&
+            planPrice.SellingPrice == 0 &&
+            planPrice.SetupFee == 0;
 
-            var hasTrial =
-                !isFreePlan && plan.TrialDays > 0;
+            var hasTrial = plan.TrialDays > 0;
 
-            var subscriptionStatus = isFreePlan
-                ? TenantSubscriptionStatus.Active
-                : hasTrial
-                    ? TenantSubscriptionStatus.Trial
+            var subscriptionStatus = hasTrial
+                ? TenantSubscriptionStatus.Trial
+                : isFreePlan
+                    ? TenantSubscriptionStatus.Active
                     : TenantSubscriptionStatus.PendingPayment;
 
             DateTime? trialEndDate = hasTrial
                 ? now.AddDays(plan.TrialDays)
                 : null;
 
-            DateTime? currentPeriodEnd = isFreePlan
-                ? now.AddMonths(1)
-                : trialEndDate;
+            DateTime? currentPeriodEnd = hasTrial
+                ? trialEndDate
+                : isFreePlan
+                    ? now.AddMonths(1)
+                    : null;
 
             await _tenantSubscriptionService.CreateAsync(
                 new TenantSubscriptionCreateDto
@@ -654,6 +677,31 @@ namespace ArthaNiti.Infrastructure.Services
                     existingModule.UpdatedBy = updatedBy;
                 }
             }
+            // ==========================================
+            // UPDATE ADMINISTRATOR
+            // ==========================================
+
+            if (dto.Administrator != null)
+            {
+                await SaveAdministratorAsync(
+                    tenantId,
+                    dto.Administrator,
+                    updatedBy,
+                    cancellationToken);
+            }
+
+            // ==========================================
+            // UPDATE SUBSCRIPTION PLAN
+            // ==========================================
+
+            if (dto.PlanId.HasValue)
+            {
+                await SaveSubscriptionAsync(
+                    tenantId,
+                    dto.PlanId.Value,
+                    updatedBy,
+                    cancellationToken);
+            }
 
             // ==========================================
             // SAVE AND COMMIT
@@ -664,6 +712,236 @@ namespace ArthaNiti.Infrastructure.Services
             await transaction.CommitAsync(cancellationToken);
 
             return true;
+        }
+
+        private async Task SaveAdministratorAsync(
+    int tenantId,
+    OnboardingAdministratorDto dto,
+    string currentUserId,
+    CancellationToken cancellationToken = default)
+        {
+            var email = dto.Email.Trim();
+            var fullName = dto.FullName.Trim();
+
+            const string tenantRoleCode = "TenantAdmin";
+            const string identityRoleName = "Admin";
+
+            var now = DateTime.UtcNow;
+
+            // VALIDATE ADMINISTRATOR ROLE
+
+            if (!string.Equals(
+                dto.RoleCode?.Trim(),
+                tenantRoleCode,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new ValidationException(
+                    "Invalid administrator role.");
+            }
+
+            // CHECK IDENTITY ROLE
+
+            if (!await _roleManager.RoleExistsAsync(identityRoleName))
+            {
+                throw new ValidationException(
+                    "Admin identity role does not exist.");
+            }
+
+            // GET EXISTING ADMINISTRATOR
+
+            var existingAdminIds = await (
+                from tenantUser in _context.TenantUsers
+
+                join userRole in _context.TenantUserRoles
+                    on tenantUser.TenantUserId
+                    equals userRole.TenantUserId
+
+                join role in _context.TenantRoles
+                    on userRole.TenantRoleId
+                    equals role.TenantRoleId
+
+                where tenantUser.TenantId == tenantId
+                    && userRole.TenantId == tenantId
+                    && role.TenantId == tenantId
+                    && tenantUser.IsActive
+                    && !tenantUser.IsDeleted
+                    && userRole.IsActive
+                    && !userRole.IsDeleted
+                    && role.IsActive == true
+                    && role.IsDeleted == false
+                    && role.Code == tenantRoleCode
+
+                select tenantUser.UserId
+            )
+            .Distinct()
+            .ToListAsync(cancellationToken);
+
+            if (existingAdminIds.Count > 1)
+            {
+                throw new ValidationException(
+                    "Multiple administrators found.");
+            }
+
+            var existingAdminId =
+                existingAdminIds.FirstOrDefault();
+
+            var emailUser =
+                await _userManager.FindByEmailAsync(email);
+
+            // UPDATE EXISTING ADMINISTRATOR
+
+            if (existingAdminId != null)
+            {
+                var existingAdmin =
+                    await _userManager.FindByIdAsync(existingAdminId);
+
+                if (existingAdmin == null ||
+                    existingAdmin.TenantId != tenantId)
+                {
+                    throw new ValidationException(
+                        "Invalid administrator account.");
+                }
+
+                if (await _userManager.IsInRoleAsync(
+                    existingAdmin, "SuperAdmin"))
+                {
+                    throw new ValidationException(
+                        "SuperAdmin account cannot be modified.");
+                }
+
+                if (emailUser != null &&
+                    emailUser.Id != existingAdmin.Id)
+                {
+                    throw new ValidationException(
+                        "Email is already registered.");
+                }
+
+                // Email change requires verification workflow
+                if (!string.Equals(
+                    existingAdmin.Email,
+                    email,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    throw new ValidationException(
+                        "Administrator email change requires verification.");
+                }
+
+                existingAdmin.FullName = fullName;
+
+                var updateResult =
+                    await _userManager.UpdateAsync(existingAdmin);
+
+                EnsureIdentitySuccess(updateResult);
+
+                return;
+            }
+
+            // PREVENT DUPLICATE ACCOUNT
+
+            if (emailUser != null)
+            {
+                throw new ValidationException(
+                    "Email is already registered.");
+            }
+
+            // CREATE ADMINISTRATOR ACCOUNT
+
+            var adminUser = new AppUser
+            {
+                TenantId = tenantId,
+                FullName = fullName,
+                UserName = email,
+                Email = email,
+                EmailConfirmed = false
+            };
+
+            var createResult =
+                await _userManager.CreateAsync(adminUser);
+
+            EnsureIdentitySuccess(createResult);
+
+            // ASSIGN IDENTITY ROLE
+
+            var identityRoleResult =
+                await _userManager.AddToRoleAsync(
+                    adminUser,
+                    identityRoleName);
+
+            EnsureIdentitySuccess(identityRoleResult);
+
+            // GET OR CREATE TENANT ROLE
+
+            var tenantRole = await _context.TenantRoles
+                .FirstOrDefaultAsync(
+                    x => x.TenantId == tenantId &&
+                         x.Code == tenantRoleCode,
+                    cancellationToken);
+
+            if (tenantRole == null)
+            {
+                tenantRole = new TenantRole
+                {
+                    TenantId = tenantId,
+                    Code = tenantRoleCode,
+                    Name = "Tenant Administrator",
+                    Description = "Tenant administrator role",
+                    IsSystemRole = true,
+                    IsActive = true,
+                    IsDeleted = false,
+                    CreatedAt = now,
+                    CreatedBy = currentUserId
+                };
+
+                _context.TenantRoles.Add(tenantRole);
+
+                await _context.SaveChangesAsync(
+                    cancellationToken);
+            }
+            else if (tenantRole.IsDeleted != false ||
+                     tenantRole.IsActive != true)
+            {
+                throw new ValidationException(
+                    "Tenant administrator role is inactive.");
+            }
+
+            // CREATE TENANT USER
+
+            var tenantUserResponse =
+                await _tenantUserService.CreateAsync(
+                    tenantId,
+                    currentUserId,
+                    new TenantUserCreateDto
+                    {
+                        UserId = adminUser.Id,
+                        IsPrimary = true,
+                        Status = 1
+                    });
+
+            // ASSIGN TENANT ROLE
+
+            await _tenantUserRoleService.CreateAsync(
+                tenantId,
+                currentUserId,
+                new TenantUserRoleCreateDto
+                {
+                    TenantUserId =
+                        tenantUserResponse.TenantUserId,
+
+                    TenantRoleId =
+                        tenantRole.TenantRoleId
+                });
+        }
+        private static void EnsureIdentitySuccess(
+            IdentityResult result)
+        {
+            if (!result.Succeeded)
+            {
+                var errors = string.Join(
+                    ", ",
+                    result.Errors.Select(x => x.Description));
+
+                throw new ValidationException(errors);
+            }
         }
 
         private async Task<TenantOnboardingResponseDto>
@@ -683,7 +961,48 @@ namespace ArthaNiti.Infrastructure.Services
                     x.IsActive)
                 .OrderBy(x => x.TenantContactId)
                 .FirstOrDefaultAsync(cancellationToken);
+            // ==========================================
+            // ADMINISTRATOR
+            // ==========================================
 
+            var administrator = await (
+                from tenantUser in _context.TenantUsers.AsNoTracking()
+
+                join user in _context.Users.AsNoTracking()
+                    on tenantUser.UserId equals user.Id
+
+                join userRole in _context.TenantUserRoles.AsNoTracking()
+                    on tenantUser.TenantUserId equals userRole.TenantUserId
+
+                join role in _context.TenantRoles.AsNoTracking()
+                    on userRole.TenantRoleId equals role.TenantRoleId
+
+                where tenantUser.TenantId == tenant.TenantId
+                    && user.TenantId == tenant.TenantId
+                    && userRole.TenantId == tenant.TenantId
+                    && role.TenantId == tenant.TenantId
+
+                    && tenantUser.IsActive
+                    && !tenantUser.IsDeleted
+
+                    && userRole.IsActive
+                    && !userRole.IsDeleted
+
+                    && role.IsActive == true
+                    && role.IsDeleted == false
+
+                    && role.Code == "TenantAdmin"
+
+                orderby tenantUser.IsPrimary descending,
+                        tenantUser.TenantUserId
+
+                select new OnboardingAdministratorDto
+                {
+                    FullName = user.FullName,
+                    Email = user.Email ?? string.Empty,
+                    RoleCode = role.Code
+                }
+            ).FirstOrDefaultAsync(cancellationToken);
             // ==========================================
             // SUBSCRIPTION
             // ==========================================
@@ -746,7 +1065,7 @@ namespace ArthaNiti.Infrastructure.Services
                     },
 
                 // Pending administrator integration
-                Administrator = null,
+                Administrator = administrator,
 
                 PlanId = subscription?.SubscriptionPlanId,
 
@@ -760,6 +1079,229 @@ namespace ArthaNiti.Infrastructure.Services
 
                 IsActive = tenant.IsActive ?? false
             };
+        }
+
+        private async Task SaveSubscriptionAsync(
+    int tenantId,
+    int planId,
+    string currentUserId,
+    CancellationToken cancellationToken = default)
+        {
+            var now = DateTime.Now;
+
+            // GET CURRENT SUBSCRIPTION
+
+            var existingSubscription =
+                await _context.TenantSubscriptions
+                    .FirstOrDefaultAsync(
+                        x => x.TenantId == tenantId &&
+                             x.IsCurrent &&
+                             !x.IsDeleted,
+                        cancellationToken);
+
+            // SAME PLAN - NO CHANGES REQUIRED
+
+            if (existingSubscription != null &&
+                existingSubscription.SubscriptionPlanId == planId)
+            {
+                return;
+            }
+
+            // VALIDATE PLAN
+
+            var plan = await _context.SubscriptionPlans
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.SubscriptionPlanId == planId &&
+                         x.IsActive &&
+                         !x.IsDeleted,
+                    cancellationToken);
+
+            if (plan == null)
+            {
+                throw new ValidationException(
+                    "Please select an active subscription plan.");
+            }
+
+            // GET ACTIVE MONTHLY PRICE
+
+            var planPrice =
+                await _context.SubscriptionPlanPrices
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.SubscriptionPlanId == planId &&
+                        x.BillingCycle == BillingCycle.Monthly &&
+                        x.CurrencyCode == "INR" &&
+                        x.IsActive &&
+                        !x.IsDeleted &&
+                        x.EffectiveFrom <= now &&
+                        (x.EffectiveTo == null ||
+                         x.EffectiveTo > now))
+                    .OrderByDescending(x => x.EffectiveFrom)
+                    .ThenByDescending(
+                        x => x.SubscriptionPlanPriceId)
+                    .FirstOrDefaultAsync(cancellationToken);
+
+            if (planPrice == null)
+            {
+                throw new ValidationException(
+                    "No active monthly price is available.");
+            }
+
+            // ==========================================
+            // PROTECT EXISTING SUBSCRIPTION
+            // ==========================================
+
+            if (existingSubscription != null)
+            {
+                var isFreeTrial =
+                    existingSubscription.Status ==
+                        TenantSubscriptionStatus.Trial &&
+                    existingSubscription.SubscriptionAmount == 0 &&
+                    existingSubscription.SetupFee == 0;
+
+                var isPendingPayment =
+                    existingSubscription.Status ==
+                        TenantSubscriptionStatus.PendingPayment;
+
+                var hasExternalBilling =
+                    !string.IsNullOrWhiteSpace(
+                        existingSubscription.PaymentProvider) ||
+
+                    !string.IsNullOrWhiteSpace(
+                        existingSubscription.ExternalSubscriptionId) ||
+
+                    !string.IsNullOrWhiteSpace(
+                        existingSubscription.ExternalCustomerId) ||
+
+                    existingSubscription.LastRenewedAt != null;
+
+                if ((!isFreeTrial && !isPendingPayment) ||
+                    hasExternalBilling)
+                {
+                    throw new ValidationException(
+                        "Existing subscription requires a dedicated plan change workflow.");
+                }
+
+                // PRESERVE PREVIOUS SUBSCRIPTION HISTORY
+
+                existingSubscription.IsCurrent = false;
+                existingSubscription.IsActive = false;
+
+                existingSubscription.Status =
+                    TenantSubscriptionStatus.Cancelled;
+
+                existingSubscription.EndDate = now;
+                existingSubscription.CancelledAt = now;
+
+                existingSubscription.CancellationReason =
+                    "Plan changed during tenant onboarding.";
+
+                existingSubscription.UpdatedAt = now;
+                existingSubscription.UpdatedBy = currentUserId;
+
+                await _context.SaveChangesAsync(
+                    cancellationToken);
+            }
+
+            // SUBSCRIPTION STATUS
+
+            var isFreePlan =
+                plan.IsFree &&
+                planPrice.SellingPrice == 0 &&
+                planPrice.SetupFee == 0;
+
+            // Prevent repeated trial assignment
+
+            var previousTrialExists =
+                await _context.TenantSubscriptions
+                    .AnyAsync(
+                        x => x.TenantId == tenantId &&
+                             x.TrialStartDate != null,
+                        cancellationToken);
+
+            var hasTrial =
+                plan.TrialDays > 0 &&
+                !previousTrialExists;
+
+            if (plan.TrialDays > 0 && previousTrialExists)
+            {
+                throw new ValidationException(
+                    "Tenant has already used a trial subscription.");
+            }
+
+            var status = hasTrial
+                ? TenantSubscriptionStatus.Trial
+                : isFreePlan
+                    ? TenantSubscriptionStatus.Active
+                    : TenantSubscriptionStatus.PendingPayment;
+
+            DateTime? trialEndDate = hasTrial
+                ? now.AddDays(plan.TrialDays)
+                : null;
+
+            DateTime? periodEnd = hasTrial
+                ? trialEndDate
+                : isFreePlan
+                    ? now.AddMonths(1)
+                    : null;
+
+            // CREATE NEW SUBSCRIPTION
+
+            await _tenantSubscriptionService.CreateAsync(
+                new TenantSubscriptionCreateDto
+                {
+                    TenantId = tenantId,
+
+                    SubscriptionPlanId =
+                        plan.SubscriptionPlanId,
+
+                    SubscriptionPlanPriceId =
+                        planPrice.SubscriptionPlanPriceId,
+
+                    BillingCycle = planPrice.BillingCycle,
+
+                    CurrencyCode = planPrice.CurrencyCode,
+
+                    SubscriptionAmount =
+                        planPrice.SellingPrice,
+
+                    SetupFee = planPrice.SetupFee,
+
+                    TaxPercentage =
+                        planPrice.TaxPercentage,
+
+                    IsTaxInclusive =
+                        planPrice.IsTaxInclusive,
+
+                    StartDate = now,
+
+                    CurrentPeriodStart =
+                        isFreePlan || hasTrial ? now : null,
+
+                    CurrentPeriodEnd = periodEnd,
+
+                    TrialStartDate =
+                        hasTrial ? now : null,
+
+                    TrialEndDate = trialEndDate,
+
+                    NextBillingDate =
+                        !isFreePlan && hasTrial
+                            ? trialEndDate
+                            : null,
+
+                    AutoRenew = false,
+
+                    CancelAtPeriodEnd = false,
+
+                    IsCurrent = true,
+
+                    Status = status,
+
+                    IsActive = true
+                },
+                currentUserId);
         }
     }
 }
