@@ -22,31 +22,57 @@ public class TenantUserRoleService : ITenantUserRoleService
         string currentUserId,
         TenantUserRoleCreateDto dto)
     {
-        // Check TenantUser exists
-        bool tenantUserExists = await _context.Set<TenantUser>()
+        // Check TenantRole belongs to the same tenant
+        bool tenantRoleExists = await _context.Set<TenantRole>()
             .AnyAsync(x =>
-                x.TenantUserId == dto.TenantUserId &&
+                x.TenantRoleId == dto.TenantRoleId &&
                 x.TenantId == tenantId &&
-                !x.IsDeleted &&
-                x.IsActive);
+                x.IsActive == true &&
+                x.IsDeleted == false);
 
-        if (!tenantUserExists)
+        if (!tenantRoleExists)
         {
             throw new InvalidOperationException(
-                "Tenant user not found or inactive.");
+                "Tenant role not found or inactive.");
         }
 
-        // Check duplicate role assignment
-        bool alreadyAssigned = await _context.Set<TenantUserRole>()
-            .AnyAsync(x =>
+        //bool tenantRoleExists = await _context.Set<TenantRole>()
+        //    .AnyAsync(x =>
+        //        x.TenantRoleId == dto.TenantRoleId &&
+        //        x.TenantId == tenantId &&
+        //        x.IsActive == true &&
+        //        x.IsDeleted == false);
+
+        //if (!tenantRoleExists)
+        //{
+        //    throw new InvalidOperationException(
+        //        "Tenant role not found or inactive for this tenant.");
+        //}
+
+        var existingAssignment = await _context.Set<TenantUserRole>()
+            .Where(x =>
                 x.TenantId == tenantId &&
                 x.TenantUserId == dto.TenantUserId &&
-                x.TenantRoleId == dto.TenantRoleId);
+                x.TenantRoleId == dto.TenantRoleId)
+            .OrderByDescending(x => x.TenantUserRoleId)
+            .FirstOrDefaultAsync();
 
-        if (alreadyAssigned)
+        if (existingAssignment is { IsActive: true, IsDeleted: false })
         {
             throw new InvalidOperationException(
                 "This role is already assigned to the user.");
+        }
+
+        if (existingAssignment is not null)
+        {
+            existingAssignment.IsActive = true;
+            existingAssignment.IsDeleted = false;
+            existingAssignment.UpdatedAt = DateTime.Now;
+            existingAssignment.UpdatedBy = currentUserId;
+
+            await _context.SaveChangesAsync();
+
+            return MapToDto(existingAssignment);
         }
 
         var entity = new TenantUserRole

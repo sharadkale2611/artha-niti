@@ -4,7 +4,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { environment } from '../../../../../environments/environment';
-
+import { Router } from '@angular/router';
 import {
   TenantCardComponent,
   TenantCardData
@@ -31,6 +31,7 @@ export class TenantListComponent implements OnInit {
 
   private tenantService = inject(TenantManagementService);
   private cdr = inject(ChangeDetectorRef);
+  private readonly router = inject(Router);
 
   // Output Events
   @Output() tenantView = new EventEmitter<TenantCardData>();
@@ -211,7 +212,7 @@ export class TenantListComponent implements OnInit {
 
   // Create Tenant
   openCreateDialog(): void {
-    this.addTenant.emit();
+    void this.router.navigate(['/tenants/new']);
   }
 
   // View Tenant
@@ -221,6 +222,15 @@ export class TenantListComponent implements OnInit {
 
   // Edit Tenant
   editTenant(tenant: TenantCardData): void {
-    this.tenantEdit.emit(tenant);
+
+  console.log('Selected Tenant:', tenant);
+  console.log('Tenant ID:', tenant.tenantId);
+
+  void this.router.navigate([
+    '/tenants',
+    tenant.tenantId,
+    'edit'
+  ]);
+
   }
 }
