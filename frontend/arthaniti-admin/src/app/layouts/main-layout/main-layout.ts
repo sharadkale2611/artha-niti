@@ -65,6 +65,12 @@ export class MainLayout {
       text: 'Users & Roles',
       route: '/user-roles',
       icon: 'bi-people'
+    },
+    {
+      type: 'item',
+      text: 'Subscription Plans',
+      route: '/subscription-plans',
+      icon: 'bi-card-list'
     }
   ];
   readonly user: TopbarUser = {
