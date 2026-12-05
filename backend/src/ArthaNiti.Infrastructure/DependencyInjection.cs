@@ -145,8 +145,8 @@ public static class DependencyInjection
     ISubscriptionPlanFeatureService,
     SubscriptionPlanFeatureService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();
+        services.AddScoped<ITenantSubscriptionHistoryService, TenantSubscriptionHistoryService>();
 
-        
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================
