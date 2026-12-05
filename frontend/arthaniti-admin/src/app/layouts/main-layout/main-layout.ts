@@ -54,6 +54,8 @@ export class MainLayout {
   icon: 'bi-people',
 },
 
+
+
 {
       type: 'item',
       text: 'Module Permission Matrix',
@@ -65,6 +67,14 @@ export class MainLayout {
       text: 'Users & Roles',
       route: '/user-roles',
       icon: 'bi-people'
+    },
+    {
+  type: 'item',
+  text: 'Billing & Payments',
+  route: '/billing',
+  icon: 'wallet',
+}
+
     },
     {
       type: 'item',
