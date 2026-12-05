@@ -2,8 +2,12 @@
 using ArthaNiti.Application.Authentication.Interfaces;
 using ArthaNiti.Application.Branches.Interfaces;
 using ArthaNiti.Application.Interfaces;
+using ArthaNiti.Application.InvoiceItems.Interfaces;
 using ArthaNiti.Application.Menus.Interfaces;
+using ArthaNiti.Application.PaymentAttempts.Interfaces;
+using ArthaNiti.Application.Payments.Interfaces;
 using ArthaNiti.Application.TenantAuditLogs.Interfaces;
+using ArthaNiti.Application.TenantInvoices.Interfaces;
 using ArthaNiti.Application.TenantRolePermissions.Interfaces;
 using ArthaNiti.Application.TenantSettings.Interfaces;
 using ArthaNiti.Application.TenantUserRoles.Interfaces;
@@ -147,8 +151,16 @@ public static class DependencyInjection
     ISubscriptionPlanFeatureService,
     SubscriptionPlanFeatureService>();
         services.AddScoped<ITenantManagementService, TenantManagementService>();
+       services.AddScoped<
+    ITenantInvoiceService,
+    TenantInvoiceService>();
+        services.AddScoped<ITenantInvoiceItemService, TenantInvoiceItemService>();
+        services.AddScoped<ITenantPaymentService, TenantPaymentService>();
+        services.AddScoped<
+    ITenantPaymentAttemptsService,
+    TenantPaymentAttemptsService>();
 
-        
+
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

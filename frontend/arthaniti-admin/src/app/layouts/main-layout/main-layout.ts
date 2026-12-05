@@ -61,6 +61,8 @@ export class MainLayout {
     },
 
 
+
+
 {
       type: 'item',
       text: 'Module Permission Matrix',
@@ -72,7 +74,14 @@ export class MainLayout {
       text: 'Users & Roles',
       route: '/user-roles',
       icon: 'bi-people'
-    }
+    },
+    {
+  type: 'item',
+  text: 'Billing & Payments',
+  route: '/billing',
+  icon: 'wallet',
+}
+
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',
