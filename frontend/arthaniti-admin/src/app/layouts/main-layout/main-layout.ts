@@ -73,8 +73,15 @@ export class MainLayout {
   text: 'Billing & Payments',
   route: '/billing',
   icon: 'wallet',
-}
+},
 
+    
+    {
+      type: 'item',
+      text: 'Subscription Plans',
+      route: '/subscription-plans',
+      icon: 'bi-card-list'
+    }
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',

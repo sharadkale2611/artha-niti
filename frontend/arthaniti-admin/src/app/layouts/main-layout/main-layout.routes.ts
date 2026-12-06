@@ -51,6 +51,12 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/tenant-onboarding/tenant-onboarding.routes')
       .then(m => m.TENANT_ONBOARDING_ROUTES)
 },
+{
+  path: 'subscription-plans',
+  loadChildren: () =>
+    import('../../features/subscription-plan/subscription-plan.routes')
+      .then(m => m.SUBSCRIPTION_PLANS_ROUTES)
+},
      
 {
    path: 'admin/module-permission-matrix',
