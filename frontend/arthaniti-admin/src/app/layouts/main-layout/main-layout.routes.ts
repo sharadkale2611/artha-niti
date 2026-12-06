@@ -19,10 +19,13 @@ export const MAIN_ROUTES: Routes = [
           import('../../features/dashboard/dashboard')
             .then(m => m.Dashboard),
       },
+
+      // USERS & ROLES
       {
         path: 'user-roles',
         loadComponent: () =>
-          import('../../features/user-roles/pages/user-roles-list/user-roles-list').then((m) => m.UserRolesList),
+          import('../../features/user-roles/pages/user-roles-list/user-roles-list')
+            .then(m => m.UserRolesList),
       },
      {
   path: 'tenants',
@@ -67,40 +70,53 @@ export const MAIN_ROUTES: Routes = [
 
       
 
+
       // CREATE TENANT
       {
         path: 'tenants/new',
         loadChildren: () =>
-          import(
-            '../../features/tenant-onboarding/tenant-onboarding.routes'
-          ).then(m => m.TENANT_ONBOARDING_ROUTES),
+          import('../../features/tenant-onboarding/tenant-onboarding.routes')
+            .then(m => m.TENANT_ONBOARDING_ROUTES),
       },
 
       // EDIT TENANT
       {
         path: 'tenants/:tenantId/edit',
         loadComponent: () =>
-          import(
-            '../../features/tenant-onboarding/pages/tenant-onboarding'
-          ).then(m => m.TenantOnboarding),
+          import('../../features/tenant-onboarding/pages/tenant-onboarding')
+            .then(m => m.TenantOnboarding),
       },
 
       // TENANT MANAGEMENT
       {
         path: 'tenants',
         loadChildren: () =>
-          import(
-            '../../features/tenants/tenants.routes'
-          ).then(m => m.TENANTS_ROUTES),
+          import('../../features/tenants/tenants.routes')
+            .then(m => m.TENANTS_ROUTES),
       },
 
       // TENANT USERS
       {
         path: 'tenant-users',
         loadChildren: () =>
-          import(
-            '../../features/tenant-users/tenant-users.routes'
-          ).then(m => m.TENANT_USERS_ROUTES),
+          import('../../features/tenant-users/tenant-users.routes')
+            .then(m => m.TENANT_USERS_ROUTES),
+      },
+
+      // MODULE PERMISSION MATRIX
+      {
+        path: 'admin/module-permission-matrix',
+        loadChildren: () =>
+          import('../../features/module-permission-matrix/module-permission-matrix.routes')
+            .then(m => m.MODULEPERMISSIONMATRIX_ROUTES),
+      },
+
+      // MODULES & FEATURES
+      {
+        path: 'modules-features',
+        loadChildren: () =>
+          import('../../features/modules-features/modules-features.routes')
+            .then(m => m.MODULES_FEATURES_ROUTES),
       },
 
       // DEFAULT ROUTE

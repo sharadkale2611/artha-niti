@@ -53,6 +53,13 @@ export class MainLayout {
   route: '/tenants/new',
   icon: 'bi-people',
 },
+{
+      type: 'item',
+      text: 'Modules & Features',
+      route: '/modules-features',
+      icon: 'bi-grid',
+    },
+
 
 
 

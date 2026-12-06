@@ -1,5 +1,4 @@
-﻿
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
 using ArthaNiti.Application.DTOs;
@@ -18,10 +17,12 @@ namespace ArthaNiti.Application.Interfaces
         Task<TenantModuleResponseDto> CreateAsync(
             TenantModuleCreateDto dto,
             CancellationToken cancellationToken = default);
+
         Task<TenantModuleResponseDto> CreateForTenantAsync(
             int tenantId,
             TenantModuleCreateDto dto,
             CancellationToken cancellationToken = default);
+
         Task<bool> UpdateAsync(
             int id,
             TenantModuleUpdateDto dto,
@@ -34,6 +35,18 @@ namespace ArthaNiti.Application.Interfaces
 
         Task<bool> DeleteAsync(
             int id,
+            CancellationToken cancellationToken = default);
+
+        // GET MODULES BY TENANT - SUPER ADMIN
+        Task<List<TenantModuleResponseDto>> GetByTenantIdAsync(
+            int tenantId,
+            CancellationToken cancellationToken = default);
+
+        // UPDATE TENANT MODULE STATUS - SUPER ADMIN
+        Task<bool> UpdateTenantModuleStatusAsync(
+            int tenantId,
+            int moduleId,
+            bool isActive,
             CancellationToken cancellationToken = default);
     }
 }

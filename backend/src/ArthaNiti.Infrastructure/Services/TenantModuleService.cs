@@ -199,17 +199,36 @@ namespace ArthaNiti.Infrastructure.Services
         }
 
         // UPDATE STATUS
+        //public async Task<bool> UpdateStatusAsync(
+        //    int id,
+        //    bool isActive,
+        //    CancellationToken cancellationToken = default)
+        //{
+        //    // Modules table does not currently contain IsActive.
+        //    // Status update cannot be implemented until IsActive
+        //    // is added to both Entity and SQL table.
+
+        //    throw new NotSupportedException(
+        //        "IsActive column is not available in the Modules table.");
+        //}
+        // UPDATE CURRENT TENANT MODULE STATUS
         public async Task<bool> UpdateStatusAsync(
             int id,
             bool isActive,
             CancellationToken cancellationToken = default)
         {
-            // Modules table does not currently contain IsActive.
-            // Status update cannot be implemented until IsActive
-            // is added to both Entity and SQL table.
+            var userId = GetCurrentUserId();
+            var updatedAt = DateTime.UtcNow;
 
-            throw new NotSupportedException(
-                "IsActive column is not available in the Modules table.");
+            var affectedRows = await GetTenantModules()
+                .Where(x => x.ModuleId == id)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.IsActive, isActive)
+                    .SetProperty(x => x.UpdatedAt, updatedAt)
+                    .SetProperty(x => x.UpdatedBy, userId),
+                    cancellationToken);
+
+            return affectedRows > 0;
         }
 
         // SOFT DELETE
@@ -285,6 +304,75 @@ namespace ArthaNiti.Infrastructure.Services
             };
         }
 
-        
+        // GET MODULES BY TENANT ID - SUPER ADMIN
+        public async Task<List<TenantModuleResponseDto>> GetByTenantIdAsync(
+            int tenantId,
+            CancellationToken cancellationToken = default)
+        {
+            EnsureSuperAdmin();
+
+            if (tenantId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(tenantId));
+            }
+
+            var entities = await _context.TenantModules
+                .AsNoTracking()
+                .Where(x =>
+                    x.TenantId == tenantId &&
+                    !x.IsDeleted)
+                .OrderBy(x => x.ModuleId)
+                .ToListAsync(cancellationToken);
+
+            return entities.Select(MapToResponse).ToList();
+        }
+
+        // UPDATE TENANT MODULE STATUS - SUPER ADMIN
+        public async Task<bool> UpdateTenantModuleStatusAsync(
+            int tenantId,
+            int moduleId,
+            bool isActive,
+            CancellationToken cancellationToken = default)
+        {
+            EnsureSuperAdmin();
+
+            if (tenantId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(tenantId));
+            }
+
+            if (moduleId <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(moduleId));
+            }
+
+            var userId = GetCurrentUserId();
+            var updatedAt = DateTime.UtcNow;
+
+            var affectedRows = await _context.TenantModules
+                .Where(x =>
+                    x.TenantId == tenantId &&
+                    x.ModuleId == moduleId &&
+                    !x.IsDeleted)
+                .ExecuteUpdateAsync(setters => setters
+                    .SetProperty(x => x.IsActive, isActive)
+                    .SetProperty(x => x.UpdatedAt, updatedAt)
+                    .SetProperty(x => x.UpdatedBy, userId),
+                    cancellationToken);
+
+            return affectedRows > 0;
+        }
+        // VALIDATE SUPER ADMIN
+        private void EnsureSuperAdmin()
+        {
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            if (user?.Identity?.IsAuthenticated != true ||
+                !user.IsInRole("SuperAdmin"))
+            {
+                throw new UnauthorizedAccessException(
+                    "Only SuperAdmin can manage tenant module overrides.");
+            }
+        }
     }
 }
