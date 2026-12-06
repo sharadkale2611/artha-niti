@@ -5,4 +5,6 @@
 *.env
 
 /backend/src/ArthaNitiApi/Logs/
+
 /backend/src/ArthaNitiApi/.env
+/backend/ArthaNiti.slnx

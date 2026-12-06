@@ -1,0 +1,58 @@
+﻿
+using ArthaNiti.Domain.Entites;
+using ArthaNiti.Domain.Entities;
+using ArthaNiti.Infrastructure.Identity;
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore;
+
+namespace ArthaNiti.Infrastructure.Persistence;
+
+public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
+{
+    public ArthaNitiDbContext(
+        DbContextOptions<ArthaNitiDbContext> options)
+        : base(options)
+    {
+    }
+
+    public DbSet<Tenant> Tenants { get; set; }
+    public DbSet<TenantRole> TenantRoles { get; set; }
+    protected override void OnModelCreating(ModelBuilder builder)
+    {
+        base.OnModelCreating(builder);
+
+        builder.Entity<AppRole>().ToTable("AspNetRoles");
+
+        builder.Entity<Tenant>()
+            .HasQueryFilter(t => t.IsDeleted == false);
+    }
+
+    //public DbSet<Tenant> Tenants { get; set; } = null!;
+    public DbSet<TenantUserRole> TenantUserRoles { get; set; }
+    public DbSet<TenantUser> TenantUsers { get; set; }
+    public DbSet<TenantSetting> TenantSettings { get; set; }
+
+    public DbSet<TenantRolePermission> TenantRolePermissions { get; set; }
+    public DbSet<Menu> Menus { get; set; }
+    public DbSet<TenantAuditLog> TenantAuditLogs { get; set; }
+    public DbSet<TenantDomain> TenantDomains { get; set; }
+    public DbSet<Permission> Permissions { get; set; }
+    public DbSet<MenuPermission> MenuPermissions { get; set; }
+    public DbSet<Branch> Branches { get; set; }
+    public DbSet<SubscriptionPlan> SubscriptionPlans { get; set; }
+    public DbSet<TenantModule> TenantModules { get; set; }
+    public DbSet<SubscriptionFeature> SubscriptionFeatures { get; set; }
+    public DbSet<SubscriptionPlanPrice> SubscriptionPlanPrices { get; set; }
+
+    public DbSet<TenantContact> TenantContacts { get; set; }
+
+    public DbSet<TenantSubscription> TenantSubscriptions { get; set; }
+    public DbSet<SubscriptionPlanFeature> SubscriptionPlanFeatures { get; set; }
+    public DbSet<ModulePermissionMatrix> ModulePermissionMatrixs { get; set; }
+    public DbSet<TenantInvoice> TenantInvoices { get; set; }
+    public DbSet<TenantInvoiceItem> TenantInvoiceItems { get; set; }
+    public DbSet<TenantPayment> TenantPayments { get; set; }
+    public DbSet<TenantPaymentAttempt> TenantPaymentAttempts { get; set; }
+    // DbSet-End
+}
+

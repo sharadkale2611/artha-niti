@@ -34,6 +34,47 @@ export class MainLayout {
     //     },
     //   ],
     // },
+
+    {
+    type: 'item',
+    text: 'Tenants',
+    route: '/tenants',
+    icon: 'bi-building',
+  },
+  {
+  type: 'item',
+  text: 'Tenant Users',
+  route: '/tenant-users',
+  icon: 'bi-people',
+},
+{
+  type: 'item',
+  text: 'Tenant Onboarding',
+  route: '/tenants/new',
+  icon: 'bi-people',
+},
+
+
+
+{
+      type: 'item',
+      text: 'Module Permission Matrix',
+      route: '/admin/module-permission-matrix',
+      icon: 'bi-shield-lock',
+    },
+     {
+      type: 'item',
+      text: 'Users & Roles',
+      route: '/user-roles',
+      icon: 'bi-people'
+    },
+    {
+  type: 'item',
+  text: 'Billing & Payments',
+  route: '/billing',
+  icon: 'wallet',
+}
+
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',

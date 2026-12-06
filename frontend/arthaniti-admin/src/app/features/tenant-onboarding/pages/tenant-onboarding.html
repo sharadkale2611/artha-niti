@@ -1,0 +1,828 @@
+<header class="page-header">
+  <small>ARTHANITI PLATFORM</small>
+
+  <h1>
+    {{ editMode()
+        ? 'Edit tenant onboarding'
+        : 'New tenant onboarding' }}
+  </h1>
+
+  <p>
+    {{ editMode()
+        ? 'Update organization and workspace details.'
+        : 'Set up an organization and its initial workspace in six steps.' }}
+  </p>
+</header>
+
+<section class="panel">
+
+  @if (detailsLoading()) {
+
+    <p role="status">Loading tenant details...</p>
+
+  } @else if (detailsError()) {
+
+    <p role="alert">{{ detailsError() }}</p>
+
+    <button type="button" (click)="goBack()">
+      Back to tenants
+    </button>
+
+  } @else if (createdTenantId() !== null) {
+
+    <div class="success-panel">
+
+      <h2>
+        {{ editMode()
+            ? 'Tenant updated successfully'
+            : 'Tenant created successfully' }}
+      </h2>
+
+      <p role="status">
+        {{ form.organization.tenantName }}
+        · Tenant ID {{ createdTenantId() }}
+      </p>
+
+      <button
+        class="primary"
+        type="button"
+        (click)="goBack()">
+
+        Back to tenants
+
+      </button>
+
+    </div>
+
+  } @else {
+
+    <!-- ========================================== -->
+    <!-- ONBOARDING STEPS -->
+    <!-- ========================================== -->
+
+    <ol class="steps" aria-label="Onboarding progress">
+
+      @for (name of steps; track name; let i = $index) {
+
+        <li
+          [class.done]="i <= step"
+          [attr.aria-current]="i === step ? 'step' : null">
+
+          <b>{{ i < step ? '✓' : i + 1 }}</b>
+
+          <span>{{ name }}</span>
+
+        </li>
+
+      }
+
+    </ol>
+
+    <h2>{{ steps[step] }}</h2>
+
+    <p class="hint">{{ hints[step] }}</p>
+
+    <form
+      #page
+      ngNativeValidate
+      (ngSubmit)="advance(page)">
+
+      @switch (step) {
+
+        <!-- ====================================== -->
+        <!-- STEP 1 : ORGANIZATION -->
+        <!-- ====================================== -->
+
+        @case (0) {
+
+          <div class="grid">
+
+            <label>
+
+              Organization name *
+
+              <input
+                name="tenantName"
+                [(ngModel)]="form.organization.tenantName"
+                maxlength="200"
+                pattern=".*\S.*"
+                required>
+
+            </label>
+
+            <label>
+
+              Display name
+
+              <input
+                name="displayName"
+                [(ngModel)]="form.organization.displayName"
+                maxlength="200">
+
+            </label>
+
+            <label>
+
+              Business type
+
+              <select
+                name="businessType"
+                [(ngModel)]="form.organization.businessType">
+
+                @if (
+                  form.organization.businessType &&
+                  !businessTypes.includes(form.organization.businessType)
+                ) {
+                  <option [value]="form.organization.businessType">
+                    {{ form.organization.businessType }}
+                  </option>
+                }
+
+                @for (type of businessTypes; track type) {
+
+                  <option [value]="type">
+                    {{ type }}
+                  </option>
+
+                }
+
+              </select>
+
+            </label>
+
+            <label>
+
+              Tenant code *
+
+              <input
+                name="tenantCode"
+                [(ngModel)]="form.organization.tenantCode"
+                maxlength="50"
+                pattern=".*\S.*"
+                required>
+
+            </label>
+
+            <label>
+
+              Subdomain *
+
+              <span class="suffix">
+
+                <input
+                  name="subdomain"
+                  [(ngModel)]="form.organization.subdomain"
+                  maxlength="63"
+                  pattern="[a-z0-9]([a-z0-9\-]{0,61}[a-z0-9])?"
+                  title="Use lowercase letters, numbers, and internal hyphens."
+                  required>
+
+                <span>.arthaniti.in</span>
+
+              </span>
+
+            </label>
+
+          </div>
+
+        }
+
+        <!-- ====================================== -->
+        <!-- STEP 2 : CONTACT -->
+        <!-- ====================================== -->
+
+        @case (1) {
+
+          <div class="grid">
+
+            <label>
+
+              Contact person *
+
+              <input
+                name="contactPersonName"
+                [(ngModel)]="form.contact.contactPersonName"
+                maxlength="150"
+                pattern=".*\S.*"
+                required>
+
+            </label>
+
+            <label>
+
+              Email *
+
+              <input
+                type="email"
+                name="contactEmail"
+                [(ngModel)]="form.contact.email"
+                maxlength="256"
+                required>
+
+            </label>
+
+            <label>
+
+              Mobile number *
+
+              <input
+                type="tel"
+                name="phoneNumber"
+                [(ngModel)]="form.contact.phoneNumber"
+                maxlength="30"
+                required>
+
+            </label>
+
+            <label>
+
+              GSTIN
+
+              <input
+                name="gstin"
+                [(ngModel)]="form.contact.gstin"
+                maxlength="15">
+
+            </label>
+
+            <label>
+
+              PAN
+
+              <input
+                name="pan"
+                [(ngModel)]="form.contact.pan"
+                maxlength="10">
+
+            </label>
+
+            <label>
+
+              City *
+
+              <input
+                name="city"
+                [(ngModel)]="form.contact.city"
+                list="city-options"
+                maxlength="150"
+                pattern=".*\S.*"
+                required>
+
+              <datalist id="city-options">
+
+                <option value="Pune"></option>
+                <option value="Mumbai"></option>
+                <option value="Nagpur"></option>
+
+              </datalist>
+
+            </label>
+
+            <label>
+
+              State
+
+              <input
+                name="state"
+                [(ngModel)]="form.contact.state"
+                maxlength="100">
+
+            </label>
+
+            <label>
+
+              PIN code
+
+              <input
+                name="pinCode"
+                [(ngModel)]="form.contact.pinCode"
+                maxlength="6"
+                inputmode="numeric"
+                pattern="[0-9]{6}">
+
+            </label>
+
+            <label class="wide">
+
+              Address
+
+              <input
+                name="address"
+                [(ngModel)]="form.contact.address"
+                maxlength="500">
+
+            </label>
+
+          </div>
+
+        }
+
+        <!-- ====================================== -->
+        <!-- STEP 3 : ADMINISTRATOR -->
+        <!-- ====================================== -->
+
+        @case (2) {
+          @if (editMode() && hasAdministrator()) {
+            <div class="info-message">Administrator email changes require a separate verification workflow.</div>
+          }
+          <div class="grid two">
+            <label>Administrator name *
+              <input name="adminName" [(ngModel)]="form.administrator.fullName"
+                maxlength="150" pattern=".*\S.*" required>
+            </label>
+            <label>Administrator email *
+              <input type="email" name="adminEmail" [(ngModel)]="form.administrator.email"
+                maxlength="256" [readOnly]="editMode() && hasAdministrator()" required>
+            </label>
+            <label>Administrator role
+              <select name="roleCode" [(ngModel)]="form.administrator.roleCode" required>
+                <option value="TenantAdmin">Tenant Admin</option>
+              </select>
+            </label>
+          </div>
+        }
+
+        <!-- ====================================== -->
+        <!-- STEP 4 : SUBSCRIPTION PLAN -->
+        <!-- ====================================== -->
+
+        @case (3) {
+          @if (editMode()) {
+            <div class="info-message">
+              Existing plan changes are subject to backend billing rules.
+              Active or trial subscriptions require a separate plan change workflow.
+            </div>
+            @if (subscriptionPlanId() !== null) {
+              <div class="tile">
+                <small>Existing subscription</small>
+                <strong>Plan ID: {{ subscriptionPlanId() }}</strong>
+                <button type="button" (click)="keepExistingPlan()">Keep existing plan</button>
+              </div>
+            }
+          }
+            @if (plansLoading()) {
+
+              <p role="status">
+                Loading subscription plans...
+              </p>
+
+            } @else if (
+              plansError() ||
+              availablePlans().length === 0
+            ) {
+
+              <p role="alert">
+
+                {{ plansError() ||
+                    'No active subscription plans are available.' }}
+
+              </p>
+
+              <button
+                type="button"
+                (click)="loadPlans()">
+
+                Refresh plans
+
+              </button>
+
+            } @else {
+
+              <div class="grid two">
+
+                @for (
+                  plan of availablePlans();
+                  track plan.subscriptionPlanId
+                ) {
+
+                  <label class="tile plan-tile">
+
+                    <input
+                      type="radio"
+                      name="plan"
+                      [value]="plan.subscriptionPlanId"
+                      [checked]="form.planId === plan.subscriptionPlanId"
+                      (change)="selectPlan(plan.subscriptionPlanId)">
+
+                    <strong class="plan-title">
+
+                      {{ plan.name }} ·
+
+                      {{ plan.monthlyPrice
+                          | currency:plan.currencyCode:'symbol':'1.0-2' }}
+
+                      /mo
+
+                    </strong>
+
+                    @if (plan.description) {
+
+                      <small>
+                        {{ plan.description }}
+                      </small>
+
+                    }
+
+                    <small class="plan-features">
+
+                      {{ plan.isUsersUnlimited
+                          ? 'Unlimited'
+                          : (plan.maxUsers ?? 'Not specified') }}
+
+                      users ·
+
+                      {{ plan.isBranchesUnlimited
+                          ? 'Unlimited'
+                          : (plan.maxBranches ?? 'Not specified') }}
+
+                      branches ·
+
+                      {{ plan.isStorageUnlimited
+                          ? 'Unlimited storage'
+                          : plan.storageGb !== null
+                            ? plan.storageGb + ' GB'
+                            : 'Storage not specified' }}
+
+                      @if (plan.trialDays > 0) {
+
+                        · {{ plan.trialDays }} day trial
+
+                      }
+
+                    </small>
+
+                  </label>
+
+                }
+
+              </div>
+
+            }
+
+        }
+
+        <!-- ====================================== -->
+        <!-- STEP 5 : MODULES -->
+        <!-- ====================================== -->
+
+        @case (4) {
+
+          @if (editMode()) {
+
+            <div class="info-message">
+
+              Select the modules that should remain enabled
+              for this tenant. Unselected modules will be removed
+              from the tenant's active modules.
+
+            </div>
+
+          }
+
+          @if (modulesLoading()) {
+
+            <p role="status">
+              Loading tenant modules...
+            </p>
+
+          } @else if (modulesError()) {
+
+            <p role="alert">
+              {{ modulesError() }}
+            </p>
+
+            <button
+              type="button"
+              (click)="loadModules()">
+
+              Retry
+
+            </button>
+
+          } @else if (moduleOptions().length === 0) {
+
+            <p role="status">
+
+              No active modules are available for this tenant.
+
+            </p>
+
+          } @else {
+
+            <div class="module-summary">
+
+              {{ form.moduleNames.length }}
+              of {{ moduleOptions().length }}
+              modules selected
+
+            </div>
+
+            <div
+              class="grid four"
+              role="group"
+              aria-label="Tenant modules">
+
+              @for (name of moduleOptions(); track name) {
+
+                <label class="tile module-tile">
+
+                  <input
+                    #box
+                    type="checkbox"
+                    [checked]="form.moduleNames.includes(name)"
+                    (change)="toggleModule(name, box.checked)">
+
+                  <strong>{{ name }}</strong>
+
+                </label>
+
+              }
+
+            </div>
+
+          }
+
+        }
+
+        <!-- ====================================== -->
+        <!-- STEP 6 : REVIEW -->
+        <!-- ====================================== -->
+
+        @case (5) {
+
+          <div class="grid two">
+
+            <div class="tile">
+
+              <small>Organization</small>
+
+              <strong>
+                {{ form.organization.tenantName }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Display name</small>
+
+              <strong>
+                {{ form.organization.displayName || 'Not specified' }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Business type</small>
+
+              <strong>
+                {{ form.organization.businessType || 'Not specified' }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Tenant code</small>
+
+              <strong>
+                {{ form.organization.tenantCode }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Contact person</small>
+
+              <strong>
+                {{ form.contact.contactPersonName }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Email</small>
+
+              <strong>
+                {{ form.contact.email }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Phone number</small>
+
+              <strong>
+                {{ form.contact.phoneNumber }}
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Registered address</small>
+
+              <strong>
+                {{ form.contact.address || 'Not specified' }}
+              </strong>
+
+              <small>
+                {{ form.contact.city }}
+                {{ form.contact.state }}
+                {{ form.contact.pinCode }}
+              </small>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Administrator</small>
+
+              <strong>
+                {{ form.administrator.fullName || 'Not assigned' }}
+              </strong>
+
+              <small>
+                {{ form.administrator.email }}
+              </small>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Subscription Plan</small>
+
+              @if (selectedPlan; as plan) {
+
+                <strong>{{ plan.name }}</strong>
+
+                <small>
+
+                  {{ plan.monthlyPrice
+                      | currency:plan.currencyCode:'symbol':'1.0-2' }}
+
+                  / month
+
+                  {{ editMode() ? '(catalog price)' : '' }}
+
+                </small>
+
+                <small>
+
+                  {{ plan.isUsersUnlimited
+                      ? 'Unlimited'
+                      : (plan.maxUsers ?? 'Not specified') }}
+
+                  users ·
+
+                  {{ plan.isBranchesUnlimited
+                      ? 'Unlimited'
+                      : (plan.maxBranches ?? 'Not specified') }}
+
+                  branches ·
+
+                  {{ plan.isStorageUnlimited
+                      ? 'Unlimited storage'
+                      : plan.storageGb !== null
+                        ? plan.storageGb + ' GB'
+                        : 'Storage not specified' }}
+
+                </small>
+
+                @if (plan.trialDays > 0) {
+
+                  <small>
+                    {{ plan.trialDays }} day trial offered
+                  </small>
+
+                }
+
+              } @else {
+
+                <strong>
+
+                  {{ editMode()
+                      ? (subscriptionPlanId() === null
+                          ? 'No subscription assigned'
+                          : 'Plan ID: ' + subscriptionPlanId())
+                      : 'Select a plan' }}
+
+                </strong>
+
+              }
+
+            </div>
+
+            <div class="tile">
+
+              <small>Subdomain</small>
+
+              <strong>
+                {{ form.organization.subdomain }}.arthaniti.in
+              </strong>
+
+            </div>
+
+            <div class="tile">
+
+              <small>Selected modules</small>
+
+              <strong>
+                {{ form.moduleNames.length }} modules
+              </strong>
+
+              <small>
+                {{ form.moduleNames.join(', ') || 'No modules selected' }}
+              </small>
+
+            </div>
+
+          </div>
+
+        }
+
+      }
+
+      <!-- ====================================== -->
+      <!-- NOTICE MESSAGE -->
+      <!-- ====================================== -->
+
+      @if (notice()) {
+
+        <p class="notice" role="status">
+          {{ notice() }}
+        </p>
+
+      }
+
+      <!-- ====================================== -->
+      <!-- FOOTER ACTIONS -->
+      <!-- ====================================== -->
+
+      <footer>
+
+        <button
+          type="button"
+          (click)="previous()"
+          [disabled]="step === 0 || busy()">
+
+          ← Previous
+
+        </button>
+
+        @if (editMode()) {
+
+          <button
+            class="draft"
+            type="button"
+            (click)="goBack()"
+            [disabled]="busy()">
+
+            Cancel
+
+          </button>
+
+        } @else {
+
+          <button
+            class="draft"
+            type="button"
+            (click)="saveDraft()"
+            [disabled]="busy()">
+
+            Save draft
+
+          </button>
+
+        }
+
+        <button
+          class="primary"
+          type="submit"
+          [disabled]="continueDisabled">
+
+          {{
+            busy()
+              ? (editMode()
+                  ? 'Updating...'
+                  : 'Creating...')
+              : step === 5
+                ? (editMode()
+                    ? 'Update tenant →'
+                    : 'Create tenant →')
+                : 'Continue →'
+          }}
+
+        </button>
+
+      </footer>
+
+    </form>
+
+  }
+
+</section>
