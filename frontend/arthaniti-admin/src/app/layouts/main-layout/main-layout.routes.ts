@@ -89,6 +89,15 @@ export const MAIN_ROUTES: Routes = [
           ).then(m => m.TENANT_USERS_ROUTES),
       },
 
+      //plan-module-mapping
+       {
+        path: 'plan-module-mapping',
+        loadChildren: () =>
+          import(
+            '../../features/plan-module-mapping/plan-module-mapping.routes'
+          ).then(m => m.PLAN_MODULE_MAPPINGCOMPONENT_ROUTES),
+      },
+
       // DEFAULT ROUTE
       {
         path: '',

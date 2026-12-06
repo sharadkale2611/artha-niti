@@ -1,0 +1,266 @@
+
+:host {
+  display: contents;
+}
+
+/* BACKDROP */
+
+.custom-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+/* MODAL */
+
+.custom-modal {
+  width: 100%;
+  max-width: 620px;
+  max-height: 90vh;
+  background: #ffffff;
+  border-radius: 13px;
+  border: 1px solid #e5eaf2;
+  box-shadow: 0 15px 45px rgba(15, 23, 42, 0.22);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: modalOpen 0.2s ease;
+}
+
+@keyframes modalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* HEADER */
+
+.modal-header-custom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.modal-header-custom h5 {
+  margin: 0;
+  color: #172554;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.modal-header-custom h5 i {
+  color: #2563eb;
+}
+
+.modal-header-custom p {
+  margin-top: 6px;
+  color: #64748b;
+  font-size: 12px;
+}
+
+/* BODY */
+
+.modal-body-custom {
+  padding: 24px;
+  overflow-y: auto;
+}
+
+.module-info .form-label {
+  color: #475569;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.module-name-box {
+  display: flex;
+  align-items: center;
+  padding: 13px 15px;
+  background: #eff6ff;
+  border: 1px solid #dbeafe;
+  border-radius: 8px;
+  color: #1e40af;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.module-name-box i {
+  font-size: 17px;
+}
+
+.modal-body-custom h6 {
+  color: #172554;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+/* PLAN LIST */
+
+.plan-checkbox-list {
+  border: 1px solid #e5eaf2;
+  border-radius: 10px;
+  overflow: hidden;
+}
+
+.plan-checkbox-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 16px 18px;
+  background: #ffffff;
+  border-bottom: 1px solid #edf0f5;
+  transition: background 0.2s ease;
+}
+
+.plan-checkbox-row:last-child {
+  border-bottom: none;
+}
+
+.plan-checkbox-row:hover {
+  background: #f8fafc;
+}
+
+.plan-details {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.plan-icon {
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eff6ff;
+  color: #2563eb;
+  border-radius: 8px;
+  font-size: 17px;
+}
+
+.plan-details strong {
+  display: block;
+  color: #1e293b;
+  font-size: 13px;
+}
+
+.plan-details small {
+  display: block;
+  margin-top: 3px;
+  color: #94a3b8;
+  font-size: 11px;
+}
+
+/* CHECKBOX */
+
+.plan-checkbox-label {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  color: #64748b;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.dialog-checkbox {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  cursor: pointer;
+  accent-color: #2563eb;
+  pointer-events: auto;
+}
+
+.dialog-checkbox:checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+.dialog-checkbox:disabled {
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* FOOTER */
+
+.modal-footer-custom {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 17px 24px;
+  background: #ffffff;
+  border-top: 1px solid #e9edf3;
+}
+
+.modal-footer-custom .btn {
+  min-width: 105px;
+  padding: 9px 16px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.modal-footer-custom .btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  min-width: 140px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 576px) {
+
+  .custom-modal-backdrop {
+    padding: 10px;
+  }
+
+  .custom-modal {
+    max-height: 95vh;
+  }
+
+  .modal-header-custom,
+  .modal-body-custom,
+  .modal-footer-custom {
+    padding: 16px;
+  }
+
+  .plan-checkbox-row {
+    padding: 13px;
+  }
+
+  .plan-details {
+    gap: 8px;
+  }
+
+  .plan-checkbox-label {
+    gap: 6px;
+    font-size: 11px;
+  }
+
+  .modal-footer-custom {
+    flex-wrap: wrap;
+  }
+
+  .modal-footer-custom .btn {
+    flex: 1;
+  }
+}

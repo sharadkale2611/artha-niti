@@ -65,7 +65,13 @@ export class MainLayout {
       text: 'Users & Roles',
       route: '/user-roles',
       icon: 'bi-people'
-    }
+    },
+    {
+      type: 'item',
+      text: 'Plan ModuleMapping',
+      route: '/plan-module-mapping',
+      icon: 'bi bi-diagram-3',
+    },
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',

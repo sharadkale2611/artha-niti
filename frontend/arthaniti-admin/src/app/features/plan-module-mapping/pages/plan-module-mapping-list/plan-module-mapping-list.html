@@ -1,0 +1,356 @@
+
+<div class="plan-module-mapping container-fluid py-3">
+
+  <!-- PAGE HEADER -->
+  <div class="d-flex justify-content-between align-items-center mb-3">
+
+    <div>
+      <h4 class="mb-1">
+        <i class="bi bi-diagram-3 me-2"></i>
+        Plan-wise Module Mapping
+      </h4>
+
+      <p class="text-muted mb-0">
+        Manage module access for each subscription plan.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      (click)="refresh()"
+      [disabled]="isLoading || isSaving || showEditDialog">
+
+      <i class="bi bi-arrow-clockwise me-1"></i>
+      Refresh
+    </button>
+
+  </div>
+
+  <!-- SUCCESS MESSAGE -->
+  <div
+    *ngIf="successMessage"
+    class="alert alert-success alert-dismissible fade show">
+
+    <i class="bi bi-check-circle me-2"></i>
+    {{ successMessage }}
+
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="successMessage = ''">
+    </button>
+
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  <div
+    *ngIf="errorMessage"
+    class="alert alert-danger alert-dismissible fade show">
+
+    <i class="bi bi-exclamation-triangle me-2"></i>
+    {{ errorMessage }}
+
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="errorMessage = ''">
+    </button>
+
+  </div>
+
+  <!-- ACTION ERROR -->
+  <div
+    *ngIf="actionError"
+    class="alert alert-danger alert-dismissible fade show">
+
+    <i class="bi bi-exclamation-circle me-2"></i>
+    {{ actionError }}
+
+    <button
+      type="button"
+      class="btn-close"
+      aria-label="Close"
+      (click)="actionError = ''">
+    </button>
+
+  </div>
+
+  <!-- MAIN CARD -->
+  <div class="card border-0 shadow-sm">
+
+    <div class="card-header bg-white py-3">
+
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
+
+        <h5 class="mb-0">
+          Plan-wise Module Mapping
+        </h5>
+
+        <span class="badge bg-light text-dark border">
+          {{ filteredModules.length }} Modules
+        </span>
+
+      </div>
+
+    </div>
+
+    <div class="card-body p-0">
+
+      <!-- LOADING -->
+      <div
+        *ngIf="isLoading"
+        class="text-center py-5">
+
+        <div
+          class="spinner-border text-primary"
+          role="status">
+        </div>
+
+        <p class="text-muted mt-2 mb-0">
+          Loading module mappings...
+        </p>
+
+      </div>
+
+      <ng-container *ngIf="!isLoading">
+
+        <!-- SEARCH -->
+        <div class="p-3 border-bottom">
+
+          <div class="input-group search-box">
+
+            <span class="input-group-text bg-white">
+              <i class="bi bi-search"></i>
+            </span>
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Search module..."
+              [(ngModel)]="searchText"
+              (ngModelChange)="onFiltersChanged()"
+              [disabled]="showEditDialog || isSaving">
+
+          </div>
+
+        </div>
+
+        <!-- TABLE -->
+        <div class="table-responsive">
+
+          <table class="table table-hover align-middle mb-0">
+
+            <thead class="table-light">
+
+              <tr>
+
+                <th class="module-column">
+                  MODULE
+                </th>
+
+                <th class="text-center plan-column">
+                  FREE TRIAL
+                </th>
+
+                <th class="text-center plan-column">
+                  STARTER
+                </th>
+
+                <th class="text-center plan-column">
+                  PROFESSIONAL
+                </th>
+
+                <th class="text-center plan-column">
+                  ENTERPRISE
+                </th>
+
+                <th class="text-center action-column">
+                  ACTION
+                </th>
+
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              <tr
+                *ngFor="let row of pagedModules; trackBy: trackByModuleId">
+
+                <!-- MODULE -->
+                <td class="fw-medium">
+
+                  <div class="d-flex align-items-center gap-2">
+
+                    <i class="bi bi-grid text-secondary"></i>
+
+                    <span>
+                      {{ row.moduleName }}
+                    </span>
+
+                  </div>
+
+                </td>
+
+                <!-- FREE TRIAL -->
+                <td class="text-center">
+
+                  <input
+                    type="checkbox"
+                    class="form-check-input module-status-checkbox"
+                    [checked]="subscriptionPlans[0] && isIncluded(row, subscriptionPlans[0].subscriptionPlanId)"
+                    disabled
+                    [attr.aria-label]="row.moduleName + ' - Free Trial'">
+
+                </td>
+
+                <!-- STARTER -->
+                <td class="text-center">
+
+                  <input
+                    type="checkbox"
+                    class="form-check-input module-status-checkbox"
+                    [checked]="subscriptionPlans[1] && isIncluded(row, subscriptionPlans[1].subscriptionPlanId)"
+                    disabled
+                    [attr.aria-label]="row.moduleName + ' - Starter'">
+
+                </td>
+
+                <!-- PROFESSIONAL -->
+                <td class="text-center">
+
+                  <input
+                    type="checkbox"
+                    class="form-check-input module-status-checkbox"
+                    [checked]="subscriptionPlans[2] && isIncluded(row, subscriptionPlans[2].subscriptionPlanId)"
+                    disabled
+                    [attr.aria-label]="row.moduleName + ' - Professional'">
+
+                </td>
+
+                <!-- ENTERPRISE -->
+                <td class="text-center">
+
+                  <input
+                    type="checkbox"
+                    class="form-check-input module-status-checkbox"
+                    [checked]="subscriptionPlans[3] && isIncluded(row, subscriptionPlans[3].subscriptionPlanId)"
+                    disabled
+                    [attr.aria-label]="row.moduleName + ' - Enterprise'">
+
+                </td>
+
+                <!-- ACTION -->
+                <td class="text-center">
+
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary edit-btn"
+                    (click)="openEditDialog(row)"
+                    [disabled]="isSaving || isLoading"
+                    title="Edit plan module mapping">
+
+                    <i class="bi bi-pencil-square me-1"></i>
+                    Edit
+
+                  </button>
+
+                </td>
+
+              </tr>
+
+              <!-- EMPTY STATE -->
+              <tr *ngIf="pagedModules.length === 0">
+
+                <td
+                  colspan="6"
+                  class="text-center py-5 text-muted">
+
+                  <i class="bi bi-inbox fs-3 d-block mb-2"></i>
+
+                  No modules found.
+
+                </td>
+
+              </tr>
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <!-- PAGINATION -->
+        <div
+          *ngIf="filteredModules.length > 0"
+          class="d-flex justify-content-between align-items-center flex-wrap gap-2 p-3 border-top">
+
+          <small class="text-muted">
+
+            Showing
+            {{ (currentPage - 1) * pageSize + 1 }}
+
+            to
+
+            {{
+              currentPage * pageSize > filteredModules.length
+                ? filteredModules.length
+                : currentPage * pageSize
+            }}
+
+            of {{ filteredModules.length }} modules
+
+          </small>
+
+          <div class="d-flex align-items-center gap-2">
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              (click)="previousPage()"
+              [disabled]="currentPage === 1 || showEditDialog || isSaving">
+
+              <i class="bi bi-chevron-left"></i>
+              Previous
+
+            </button>
+
+            <span class="small text-muted">
+              Page {{ currentPage }} of {{ pageCount }}
+            </span>
+
+            <button
+              type="button"
+              class="btn btn-sm btn-outline-secondary"
+              (click)="nextPage()"
+              [disabled]="currentPage >= pageCount || showEditDialog || isSaving">
+
+              Next
+              <i class="bi bi-chevron-right"></i>
+
+            </button>
+
+          </div>
+
+        </div>
+
+      </ng-container>
+
+    </div>
+
+  </div>
+
+  <!-- EDIT DIALOG COMPONENT -->
+  <app-plan-module-mapping-dialog
+    [visible]="showEditDialog"
+    [moduleName]="selectedModule?.moduleName || ''"
+    [plans]="dialogPlans"
+    [isSaving]="isSaving"
+    (save)="saveDialogChanges($event)"
+    (cancel)="closeEditDialog()">
+  </app-plan-module-mapping-dialog>
+
+</div>
