@@ -160,6 +160,10 @@ public static class DependencyInjection
     ITenantPaymentAttemptsService,
     TenantPaymentAttemptsService>();
 
+        services.AddScoped<IStateService, StateService>();
+
+        services.AddScoped<ICityService, CityService>();
+
 
         // ==========================================
         // JWT AUTHENTICATION

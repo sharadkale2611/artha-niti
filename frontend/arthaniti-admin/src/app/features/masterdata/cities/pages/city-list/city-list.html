@@ -1,0 +1,326 @@
+<section class="city-page">
+
+  <!-- CITY MASTER CARD -->
+  <div class="master-card">
+
+    <div class="card-content">
+
+      <div class="card-icon">
+        <i class="bi bi-buildings-fill"></i>
+      </div>
+
+      <div class="card-details">
+
+        <h2>Cities</h2>
+
+        <p class="record-count">
+          <strong>{{ records().length }}</strong> records
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="card-divider"></div>
+
+    <!-- CARD ACTIONS -->
+    <div class="card-actions">
+
+      <button
+        type="button"
+        class="btn-add"
+        (click)="open('add')">
+
+        <i class="bi bi-plus-lg"></i>
+        Add
+
+      </button>
+
+      <button
+        type="button"
+        class="btn-edit"
+        [disabled]="loading() || records().length === 0"
+        (click)="open('select')">
+
+        Edit
+
+      </button>
+
+      <button
+        type="button"
+        class="btn-view"
+        (click)="showList.set(!showList())">
+
+        {{ showList() ? 'Hide list' : 'View list' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  @if (error()) {
+
+    <div class="error-alert" role="alert">
+
+      <i class="bi bi-exclamation-circle"></i>
+
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Close error"
+        (click)="error.set('')">
+
+        <i class="bi bi-x-lg"></i>
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- LOADING -->
+  @if (loading()) {
+
+    <div class="loading-container">
+
+      <div class="loading-spinner"></div>
+
+      <span>Loading cities...</span>
+
+    </div>
+
+  }
+
+  <!-- CITY LIST -->
+  @if (showList()) {
+
+    <div class="list-container">
+
+      <!-- LIST HEADER -->
+      <div class="list-header">
+
+        <div class="list-title">
+
+          <h3>Cities List</h3>
+
+          <p>View and manage city master records.</p>
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-add"
+          (click)="open('add')">
+
+          <i class="bi bi-plus-lg"></i>
+          Add City
+
+        </button>
+
+      </div>
+
+      <!-- SEARCH TOOLBAR -->
+      <div class="list-toolbar">
+
+        <div class="search-box">
+
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            placeholder="Search by city or state name..."
+            aria-label="Search cities"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)" />
+
+          @if (search()) {
+
+            <button
+              type="button"
+              class="clear-search"
+              aria-label="Clear search"
+              (click)="search.set('')">
+
+              <i class="bi bi-x-lg"></i>
+
+            </button>
+
+          }
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-refresh"
+          title="Refresh records"
+          aria-label="Refresh records"
+          [disabled]="loading()"
+          (click)="load()">
+
+          <i class="bi bi-arrow-clockwise"></i>
+
+        </button>
+
+      </div>
+
+      <!-- CITY TABLE -->
+      <div class="table-responsive">
+
+        <table class="city-table">
+
+          <thead>
+
+            <tr>
+              <th>Sr. No.</th>
+              <th>City Name</th>
+              <th>State Name</th>
+              <th>Status</th>
+              <th class="actions-column">Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              record of filtered();
+              track record.cityId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <span class="city-name">
+                    {{ record.cityName }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="state-name">
+                    {{ record.stateName }}
+                  </span>
+                </td>
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [class.active]="record.isActive"
+                    [class.inactive]="!record.isActive">
+
+                    <span class="status-dot"></span>
+
+                    {{ record.isActive ? 'Active' : 'Inactive' }}
+
+                  </span>
+
+                </td>
+
+                <!-- ROW ACTIONS -->
+                <td>
+
+                  <div class="table-actions">
+
+                    <button
+                      type="button"
+                      class="action-edit"
+                      title="Edit city"
+                      aria-label="Edit city"
+                      [disabled]="deleting()"
+                      (click)="open('edit', record)">
+
+                      <i class="bi bi-pencil-square"></i>
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-delete"
+                      title="Delete city"
+                      aria-label="Delete city"
+                      [disabled]="deleting()"
+                      (click)="remove(record)">
+
+                      <i class="bi bi-trash"></i>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="5">
+
+                  <div class="empty-state">
+
+                    <i class="bi bi-buildings"></i>
+
+                    <h4>
+                      {{ loading() ? 'Loading records...' : 'No cities found' }}
+                    </h4>
+
+                    @if (!loading()) {
+
+                      <p>
+                        {{ search()
+                          ? 'Try searching with another city or state.'
+                          : 'Add a new city to get started.'
+                        }}
+                      </p>
+
+                      @if (!search() && !error()) {
+
+                        <button
+                          type="button"
+                          class="btn-add"
+                          (click)="open('add')">
+
+                          <i class="bi bi-plus-lg"></i>
+                          Add City
+
+                        </button>
+
+                      }
+
+                    }
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- TABLE FOOTER -->
+      <div class="list-footer">
+
+        Showing {{ filtered().length }}
+        of {{ records().length }} records
+
+      </div>
+
+    </div>
+
+  }
+
+</section>

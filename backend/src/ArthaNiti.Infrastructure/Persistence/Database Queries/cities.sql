@@ -1,24 +1,27 @@
-IF OBJECT_ID('Cities', 'U') IS NULL
+IF OBJECT_ID('dbo.Cities', 'U') IS NULL
 BEGIN
-    CREATE TABLE Cities
-(
-     CityId INT IDENTITY(1,1) PRIMARY KEY,
 
-    TenantId INT  DEFAULT 1,
+    CREATE TABLE dbo.Cities
+    (
+        CityId INT IDENTITY(1,1) PRIMARY KEY,
 
-	 Code varchar(50) NOT NULL,
+        StateId INT NOT NULL,
 
-     Name VARCHAR(150) NOT NULL,
+        CityName VARCHAR(150) NOT NULL,
 
-     Logo VARCHAR(500) NULL,
+        IsActive BIT NOT NULL DEFAULT 1,
 
-     IsActive BIT NOT NULL DEFAULT 1,
-	 IsDeleted BIT NOT NULL  DEFAULT 0,
+        IsDeleted BIT NOT NULL DEFAULT 0,
 
-     CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
-	 CreatedBy VARCHAR(450) NULL,
+        CreatedAt DATETIME NOT NULL DEFAULT GETUTCDATE(),
 
-     UpdatedAt DATETIME NULL,
-	 UpdatedBy	VARCHAR(450) NULL,
-);
+        CreatedBy VARCHAR(450) NULL,
+
+        UpdatedAt DATETIME NULL,
+
+        UpdatedBy VARCHAR(450) NULL,
+
+        UNIQUE (StateId, CityName)
+    );
+
 END;

@@ -34,6 +34,21 @@ export class MainLayout {
     //     },
     //   ],
     // },
+    // MASTER DATA
+    {
+      type: 'group',
+      text: 'Master Data',
+      icon: 'bi-database',
+
+      children: [
+        {
+          type: 'item',
+          text: 'Locations',
+          route: '/masterdata/locations',
+          icon: 'bi-geo-alt',
+        },
+      ],
+    },
 
     {
     type: 'item',
