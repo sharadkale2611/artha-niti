@@ -256,36 +256,81 @@
 
             </label>
 
+            <!-- STATE DROPDOWN -->
+
             <label>
+              State *
 
-              City *
+              <select
+                name="state"
+                [ngModel]="selectedStateId()"
+                (ngModelChange)="onStateChange($event)"
+                [disabled]="statesLoading() || !!statesError()"
+                required
+              >
 
-              <input
-                name="city"
-                [(ngModel)]="form.contact.city"
-                list="city-options"
-                maxlength="150"
-                pattern=".*\S.*"
-                required>
+                <option [ngValue]="null">
+                  {{ statesLoading() ? 'Loading states...' : 'Select State' }}
+                </option>
 
-              <datalist id="city-options">
+                @for (state of states(); track state.stateId) {
 
-                <option value="Pune"></option>
-                <option value="Mumbai"></option>
-                <option value="Nagpur"></option>
+                  <option [ngValue]="state.stateId">
+                    {{ state.stateName }}
+                  </option>
 
-              </datalist>
+                }
+
+              </select>
+
+              @if (statesError()) {
+                <small class="text-danger">
+                  {{ statesError() }}
+                </small>
+
+                <button type="button" (click)="loadStates()">
+                  Retry
+                </button>
+              }
 
             </label>
 
+
+            <!-- CITY DROPDOWN -->
+
             <label>
+              City *
 
-              State
+              <select
+                name="city"
+                [(ngModel)]="form.contact.city"
+                [disabled]="
+                  selectedStateId() === null ||
+                  citiesLoading() ||
+                  !!citiesError()
+                "
+                required
+              >
 
-              <input
-                name="state"
-                [(ngModel)]="form.contact.state"
-                maxlength="100">
+                <option value="">
+                  {{ citiesLoading() ? 'Loading cities...' : 'Select City' }}
+                </option>
+
+                @for (city of cities(); track city.cityId) {
+
+                  <option [value]="city.cityName">
+                    {{ city.cityName }}
+                  </option>
+
+                }
+
+              </select>
+
+              @if (citiesError()) {
+                <small class="text-danger">
+                  {{ citiesError() }}
+                </small>
+              }
 
             </label>
 

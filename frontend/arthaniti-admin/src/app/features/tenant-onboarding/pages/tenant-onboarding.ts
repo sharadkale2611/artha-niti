@@ -13,6 +13,14 @@ import {
 
 import { TenantOnboardingService } from '../../../core/services/tenant-onboarding.service';
 
+import { StateService } from '../../../core/services/state.service';
+import { CityService } from '../../../core/services/city.service';
+
+import type { StateResponseDto } from '../../../core/models/state.model';
+import type { CityResponseDto } from '../../../core/models/city.model';
+
+import { Subscription } from 'rxjs';
+
 @Component({
   selector: 'app-tenant-onboarding',
   standalone: true,
@@ -67,7 +75,22 @@ export class TenantOnboarding {
   readonly busy = signal(false);
   readonly notice = signal('');
   readonly createdTenantId = signal<number | null>(null);
+  // Contact Dropdown
+  private readonly stateService = inject(StateService);
+  private readonly cityService = inject(CityService);
 
+  readonly states = signal<StateResponseDto[]>([]);
+  readonly cities = signal<CityResponseDto[]>([]);
+
+  readonly selectedStateId = signal<number | null>(null);
+
+  readonly statesLoading = signal(false);
+  readonly citiesLoading = signal(false);
+
+  readonly statesError = signal('');
+  readonly citiesError = signal('');
+
+  private cityRequest?: Subscription;
   // Edit mode
   readonly editMode = signal(false);
   readonly tenantId = signal<number | null>(null);
@@ -82,11 +105,9 @@ export class TenantOnboarding {
   step = 0;
 
   constructor() {
-
     const raw = this.route.snapshot.paramMap.get('tenantId');
 
     if (raw !== null) {
-
       this.editMode.set(true);
 
       const id = Number(raw);
@@ -100,14 +121,206 @@ export class TenantOnboarding {
       this.loadTenantDetails(id);
 
     } else {
-
       this.restoreDraft();
+      this.loadStates();
       this.loadPlans();
       this.loadModules();
-
     }
   }
+  // ==========================================
+  // STATE AND CITY DROPDOWN
+  // ==========================================
 
+  loadStates(): void {
+
+    if (this.statesLoading()) return;
+
+    this.statesLoading.set(true);
+    this.statesError.set('');
+
+    this.stateService.getActive()
+      .pipe(
+        finalize(() => this.statesLoading.set(false))
+      )
+      .subscribe({
+        next: response => {
+
+          const activeStates = response
+            .filter(x => x.isActive && !x.isDeleted)
+            .sort((a, b) =>
+              a.stateName.localeCompare(b.stateName)
+            );
+
+          this.states.set(activeStates);
+
+          if (activeStates.length === 0) {
+            this.statesError.set('No active states available.');
+            return;
+          }
+
+          this.bindContactLocation();
+        },
+
+        error: error => {
+          this.states.set([]);
+
+          this.statesError.set(
+            error.error?.message ||
+            'Could not load states.'
+          );
+        }
+      });
+  }
+
+
+  // ==========================================
+  // STATE CHANGE
+  // ==========================================
+
+  onStateChange(stateId: number | null): void {
+
+    this.cityRequest?.unsubscribe();
+
+    this.selectedStateId.set(null);
+
+    this.form.contact.state = '';
+    this.form.contact.city = '';
+
+    this.cities.set([]);
+    this.citiesError.set('');
+    this.citiesLoading.set(false);
+
+    const state = this.states().find(
+      x => x.stateId === stateId
+    );
+
+    if (!state) return;
+
+    this.selectedStateId.set(state.stateId);
+    this.form.contact.state = state.stateName;
+
+    this.loadCities(state.stateId);
+  }
+
+
+  // ==========================================
+  // LOAD CITIES BY STATE ID
+  // ==========================================
+
+  loadCities(
+    stateId: number,
+    existingCity: string = ''
+  ): void {
+
+    this.cityRequest?.unsubscribe();
+
+    this.citiesLoading.set(true);
+    this.citiesError.set('');
+    this.cities.set([]);
+
+    this.cityRequest = this.cityService
+      .getByStateId(stateId)
+      .pipe(
+        finalize(() => this.citiesLoading.set(false))
+      )
+      .subscribe({
+
+        next: response => {
+
+          const activeCities = response
+            .filter(x =>
+              x.isActive &&
+              !x.isDeleted &&
+              x.stateId === stateId
+            )
+            .sort((a, b) =>
+              a.cityName.localeCompare(b.cityName)
+            );
+
+          this.cities.set(activeCities);
+
+          const city = activeCities.find(x =>
+            x.cityName.trim().toLowerCase() ===
+            existingCity.trim().toLowerCase()
+          );
+
+          this.form.contact.city = city?.cityName ?? '';
+
+          if (activeCities.length === 0) {
+            this.citiesError.set(
+              'No active cities available for this state.'
+            );
+          }
+        },
+
+        error: error => {
+
+          this.cities.set([]);
+
+          this.citiesError.set(
+            error.error?.message ||
+            'Could not load cities.'
+          );
+        }
+      });
+  }
+
+
+  // ==========================================
+  // BIND EXISTING STATE AND CITY
+  // ==========================================
+
+  private bindContactLocation(): void {
+
+    const stateName = this.form.contact.state ?? '';
+    const cityName = this.form.contact.city ?? '';
+
+    const state = this.states().find(x =>
+      x.stateName.trim().toLowerCase() ===
+      stateName.trim().toLowerCase()
+    );
+
+    if (!state) {
+
+      this.cityRequest?.unsubscribe();
+
+      this.selectedStateId.set(null);
+      this.cities.set([]);
+      this.citiesError.set('');
+      this.citiesLoading.set(false);
+
+      this.form.contact.state = '';
+      this.form.contact.city = '';
+
+      return;
+    }
+
+    this.selectedStateId.set(state.stateId);
+
+    this.form.contact.state = state.stateName;
+
+    this.loadCities(
+      state.stateId,
+      cityName
+    );
+  }
+
+
+  // ==========================================
+  // RETRY CITIES API
+  // ==========================================
+
+  retryCities(): void {
+
+    const stateId = this.selectedStateId();
+
+    if (stateId === null) return;
+
+    this.loadCities(
+      stateId,
+      this.form.contact.city
+    );
+  }
   // ==========================================
   // SELECTED PLAN
   // ==========================================
@@ -140,13 +353,46 @@ export class TenantOnboarding {
       return true;
     }
 
+    // Contact State and City validation
+
+    if (
+      this.step >= 1 &&
+      (
+        this.statesLoading() ||
+        this.citiesLoading() ||
+        !!this.statesError() ||
+        !!this.citiesError() ||
+        this.selectedStateId() === null ||
+        !this.cities().some(
+          x => x.cityName === this.form.contact.city
+        )
+      )
+    ) {
+      return true;
+    }
+
+    // Subscription Plan validation
+
     if (this.step >= 3) {
-      const keepingExisting = this.editMode() &&
+
+      const keepingExisting =
+        this.editMode() &&
         this.subscriptionPlanId() !== null &&
         this.form.planId === this.subscriptionPlanId();
-      if (!keepingExisting && (this.plansLoading() ||
-          !!this.plansError() || !this.selectedPlan)) return true;
+
+      if (
+        !keepingExisting &&
+        (
+          this.plansLoading() ||
+          !!this.plansError() ||
+          !this.selectedPlan
+        )
+      ) {
+        return true;
+      }
     }
+
+    // Modules validation
 
     return this.step >= 4 &&
       (
@@ -154,7 +400,6 @@ export class TenantOnboarding {
         !!this.modulesError()
       );
   }
-
   // ==========================================
   // GET TENANT DETAILS
   // ==========================================
@@ -197,6 +442,7 @@ export class TenantOnboarding {
             return;
           }
 
+          this.loadStates();
           this.loadPlans();
           this.loadModules();
         },
@@ -207,7 +453,6 @@ export class TenantOnboarding {
             error.error?.message ||
             'Could not load tenant details.'
           );
-
         },
       });
   }
