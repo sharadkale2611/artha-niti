@@ -1,0 +1,323 @@
+
+/* =====================================
+   PLAN MODULE MAPPING
+===================================== */
+
+.plan-module-mapping {
+  width: 100%;
+  padding: 24px 24px 30px;
+  font-family: Arial, Helvetica, sans-serif;
+  color: #1e293b;
+  box-sizing: border-box;
+}
+
+.plan-module-mapping *,
+.plan-module-mapping *::before,
+.plan-module-mapping *::after {
+  box-sizing: border-box;
+}
+
+/* =====================================
+   PAGE HEADER
+===================================== */
+
+.plan-module-mapping > .d-flex:first-child {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 28px !important;
+}
+
+.plan-module-mapping > .d-flex:first-child h4 {
+  margin: 0 0 5px !important;
+  color: #172554;
+  font-size: 23px;
+  font-weight: 700;
+}
+
+.plan-module-mapping > .d-flex:first-child h4 i {
+  color: #2563eb;
+}
+
+.plan-module-mapping > .d-flex:first-child p {
+  margin: 3px 0 0 !important;
+  color: #64748b !important;
+  font-size: 13px;
+}
+
+.plan-module-mapping > .d-flex:first-child > .btn {
+  min-height: 42px;
+  padding: 10px 18px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* =====================================
+   CARD
+===================================== */
+
+.plan-module-mapping .card {
+  width: 100%;
+  background: #fff;
+  border: 1px solid #e5eaf2 !important;
+  border-radius: 13px;
+  overflow: hidden;
+  box-shadow: 0 3px 12px rgba(15, 23, 42, 0.04) !important;
+}
+
+.plan-module-mapping .card-header {
+  padding: 20px;
+  background: #fff !important;
+  border-bottom: 1px solid #e5eaf2;
+}
+
+.plan-module-mapping .card-header h5 {
+  margin: 0;
+  color: #1e293b;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.plan-module-mapping .card-body {
+  padding: 0;
+}
+
+/* =====================================
+   SEARCH
+===================================== */
+
+.plan-module-mapping .search-box {
+  max-width: 400px;
+}
+
+.plan-module-mapping .search-box .input-group-text {
+  color: #64748b;
+  border-color: #dbe2ea;
+}
+
+.plan-module-mapping .search-box .form-control {
+  min-height: 40px;
+  border-color: #dbe2ea;
+  font-size: 13px;
+  box-shadow: none;
+}
+
+.plan-module-mapping .search-box .form-control:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.10);
+}
+
+/* =====================================
+   TABLE
+===================================== */
+
+.plan-module-mapping .table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.plan-module-mapping .table {
+  width: 100%;
+  min-width: 850px;
+  margin-bottom: 0;
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+.plan-module-mapping .table thead th {
+  padding: 15px 16px;
+  background: #f8fafc !important;
+  color: #475569;
+  border-bottom: 1px solid #e5eaf2;
+  font-size: 12px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.plan-module-mapping .table tbody td {
+  padding: 14px 16px;
+  color: #334155;
+  font-size: 13px;
+  border-bottom: 1px solid #f1f5f9;
+  vertical-align: middle;
+}
+
+.plan-module-mapping .table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.plan-module-mapping .table tbody tr:hover {
+  background: #f8fafc;
+}
+
+.plan-module-mapping .table .fw-medium {
+  color: #172554;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/* =====================================
+   COLUMN WIDTH
+===================================== */
+
+.plan-module-mapping .module-column {
+  min-width: 230px;
+  width: 28%;
+}
+
+.plan-module-mapping .plan-column {
+  min-width: 155px;
+  width: 16%;
+  text-align: center;
+}
+
+.plan-module-mapping .action-column {
+  min-width: 120px;
+  width: 12%;
+  text-align: center;
+}
+
+/* =====================================
+   READ ONLY CHECKBOX
+===================================== */
+
+.plan-module-mapping .module-status-checkbox {
+  width: 19px;
+  height: 19px;
+  margin: 0;
+  vertical-align: middle;
+  accent-color: #2563eb;
+  cursor: default;
+  opacity: 1;
+}
+
+.plan-module-mapping .module-status-checkbox:checked {
+  background-color: #2563eb;
+  border-color: #2563eb;
+}
+
+/* =====================================
+   EDIT BUTTON
+===================================== */
+
+.plan-module-mapping .edit-btn {
+  min-width: 85px;
+  padding: 7px 14px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.plan-module-mapping .btn-primary {
+  background: #2563eb;
+  border-color: #2563eb;
+  border-radius: 8px;
+}
+
+.plan-module-mapping .btn-primary:hover {
+  background: #1d4ed8;
+  border-color: #1d4ed8;
+}
+
+/* =====================================
+   ALERTS
+===================================== */
+
+.plan-module-mapping .alert {
+  padding: 13px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+}
+
+.plan-module-mapping .alert-danger {
+  background: #fef2f2;
+  color: #b91c1c;
+  border-color: #fecaca;
+}
+
+.plan-module-mapping .alert-success {
+  background: #f0fdf4;
+  color: #15803d;
+  border-color: #bbf7d0;
+}
+
+/* =====================================
+   LOADING
+===================================== */
+
+.plan-module-mapping .spinner-border {
+  color: #2563eb;
+}
+
+/* =====================================
+   PAGINATION
+===================================== */
+
+.plan-module-mapping .text-muted {
+  color: #64748b !important;
+}
+
+.plan-module-mapping .btn-outline-secondary {
+  border-radius: 7px;
+  font-size: 12px;
+}
+
+/* =====================================
+   EMPTY STATE
+===================================== */
+
+.plan-module-mapping .bi-inbox {
+  color: #94a3b8;
+  opacity: 0.7;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 768px) {
+
+  .plan-module-mapping {
+    padding: 18px 14px 24px;
+  }
+
+  .plan-module-mapping > .d-flex:first-child h4 {
+    font-size: 19px;
+  }
+
+  .plan-module-mapping .table thead th,
+  .plan-module-mapping .table tbody td {
+    padding: 11px 12px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 576px) {
+
+  .plan-module-mapping {
+    padding: 16px 10px 20px;
+  }
+
+  .plan-module-mapping > .d-flex:first-child {
+    flex-direction: column;
+    align-items: flex-start !important;
+  }
+
+  .plan-module-mapping > .d-flex:first-child > .btn {
+    width: 100%;
+  }
+
+  .plan-module-mapping > .d-flex:first-child h4 {
+    font-size: 18px;
+  }
+
+  .plan-module-mapping .search-box {
+    max-width: 100%;
+  }
+}

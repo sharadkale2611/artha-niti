@@ -125,6 +125,23 @@ export const MAIN_ROUTES: Routes = [
             .then(m => m.MODULES_FEATURES_ROUTES),
       },
 
+      //plan-module-mapping
+       {
+        path: 'plan-module-mapping',
+        loadChildren: () =>
+          import(
+            '../../features/plan-module-mapping/plan-module-mapping.routes'
+          ).then(m => m.PLAN_MODULE_MAPPINGCOMPONENT_ROUTES),
+      },
+      // tenant-module
+{
+  path: 'tenant-module-list',
+  loadChildren: () =>
+    import(
+      '../../features/tenant-module/tenant-module.routes'
+    ).then(m => m.TENANTMODULE_LISTCOMPONENET_ROUTES),
+},
+
       // DEFAULT ROUTE
       {
         path: '',

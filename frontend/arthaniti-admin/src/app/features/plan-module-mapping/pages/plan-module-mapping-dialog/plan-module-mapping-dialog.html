@@ -1,0 +1,157 @@
+
+<div
+  *ngIf="visible"
+  class="custom-modal-backdrop"
+  >
+
+  <div
+    class="custom-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="mapping-dialog-title">
+
+    <!-- MODAL HEADER -->
+    <div class="modal-header-custom">
+
+      <div>
+        <h5 id="mapping-dialog-title">
+          <i class="bi bi-diagram-3 me-2"></i>
+          Edit Plan Module Mapping
+        </h5>
+
+        <p class="mb-0">
+          Manage subscription plan access for this module.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="cancelChanges()"
+        [disabled]="isSaving">
+      </button>
+
+    </div>
+
+    <!-- MODAL BODY -->
+    <div class="modal-body-custom">
+
+      <!-- MODULE NAME -->
+      <div class="module-info mb-4">
+
+        <label class="form-label">
+          Module Name
+        </label>
+
+        <div class="module-name-box">
+          <i class="bi bi-grid me-2"></i>
+          {{ moduleName }}
+        </div>
+
+      </div>
+
+      <h6 class="mb-2">
+        Select Subscription Plans
+      </h6>
+
+      <p class="text-muted small mb-3">
+        Select the plans that should have access to this module.
+      </p>
+
+      <!-- PLAN CHECKBOXES -->
+      <div class="plan-checkbox-list">
+
+        <div
+          class="plan-checkbox-row"
+          *ngFor="let plan of draftPlans">
+
+          <div class="plan-details">
+
+            <span class="plan-icon">
+              <i class="bi bi-box-seam"></i>
+            </span>
+
+            <div>
+              <strong>
+                {{ plan.planName }}
+              </strong>
+
+              <small>
+                Module access
+              </small>
+            </div>
+
+          </div>
+
+          <label class="plan-checkbox-label">
+
+            <input
+              type="checkbox"
+              class="form-check-input dialog-checkbox"
+              [checked]="plan.isIncluded"
+              (change)="onCheckboxChange(
+                plan.subscriptionPlanId,
+                $any($event.target).checked
+              )"
+              [disabled]="isSaving">
+
+            <span>
+              {{ plan.isIncluded ? 'Included' : 'Not Included' }}
+            </span>
+
+          </label>
+
+        </div>
+
+        <!-- EMPTY -->
+        <div
+          *ngIf="draftPlans.length === 0"
+          class="text-center py-4 text-muted">
+
+          No active subscription plans found.
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- MODAL FOOTER -->
+    <div class="modal-footer-custom">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="cancelChanges()"
+        [disabled]="isSaving">
+
+        Cancel
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="saveChanges()"
+        [disabled]="isSaving || draftPlans.length === 0">
+
+        <span
+          *ngIf="isSaving"
+          class="spinner-border spinner-border-sm me-2">
+        </span>
+
+        <i
+          *ngIf="!isSaving"
+          class="bi bi-check-circle me-1">
+        </i>
+
+        {{ isSaving ? 'Saving...' : 'Save Changes' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+</div>

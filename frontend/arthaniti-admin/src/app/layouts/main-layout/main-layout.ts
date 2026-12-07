@@ -103,7 +103,20 @@ export class MainLayout {
       text: 'Subscription Plans',
       route: '/subscription-plans',
       icon: 'bi-card-list'
-    }
+    },
+    
+    {
+      type: 'item',
+      text: 'Plan ModuleMapping',
+      route: '/plan-module-mapping',
+      icon: 'bi bi-diagram-3',
+    },
+    {
+  type: 'item',
+  text: 'Tenant Module',
+  route: '/tenant-module-list',
+  icon: 'bi bi-grid-3x3-gap',
+}
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',
