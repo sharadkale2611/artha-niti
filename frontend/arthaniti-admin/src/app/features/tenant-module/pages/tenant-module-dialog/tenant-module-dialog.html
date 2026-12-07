@@ -1,0 +1,129 @@
+
+<div class="module-modal-backdrop" >
+
+  <div
+    class="module-modal-dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="moduleDialogTitle"
+    (click)="$event.stopPropagation()">
+
+    <!-- MODAL HEADER -->
+    <div class="module-modal-header">
+      <div>
+        <h5 id="moduleDialogTitle" class="mb-1">
+          <i class="bi bi-grid me-2"></i>
+          {{ isEditMode ? 'Edit Tenant Module' : 'Add Tenant Module' }}
+        </h5>
+
+        <p class="text-muted mb-0">
+          {{ isEditMode ? 'Update module details.' : 'Create a new tenant module.' }}
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="closeDialog()"
+        [disabled]="isSaving">
+      </button>
+    </div>
+
+    <!-- MODAL BODY -->
+    <div class="module-modal-body">
+
+      <div *ngIf="isLoading" class="text-center py-4">
+        <div class="spinner-border text-primary"></div>
+        <p class="text-muted mt-2 mb-0">
+          Loading module details...
+        </p>
+      </div>
+
+      <div *ngIf="!isLoading">
+
+        <div *ngIf="errorMessage" class="alert alert-danger">
+          {{ errorMessage }}
+        </div>
+
+        <form (ngSubmit)="saveModule()" #moduleForm="ngForm">
+
+          <!-- MODULE NAME -->
+          <div class="mb-4">
+            <label for="moduleName" class="form-label fw-semibold">
+              Module Name <span class="text-danger">*</span>
+            </label>
+
+            <input
+              id="moduleName"
+              type="text"
+              class="form-control"
+              name="moduleName"
+              [(ngModel)]="moduleName"
+              placeholder="Enter module name"
+              maxlength="100"
+              required
+              [disabled]="isSaving">
+
+            <small class="text-muted">
+              Enter the name of the module.
+            </small>
+          </div>
+
+          <!-- MODULE STATUS -->
+          <div class="mb-3">
+            <label class="form-label fw-semibold d-block">
+              Module Status
+            </label>
+
+            <div class="form-check form-switch">
+              <input
+                id="isActive"
+                class="form-check-input"
+                type="checkbox"
+                name="isActive"
+                [(ngModel)]="isActive"
+                [disabled]="isSaving">
+
+              <label class="form-check-label" for="isActive">
+                {{ isActive ? 'Active' : 'Inactive' }}
+              </label>
+            </div>
+          </div>
+
+          <!-- FOOTER BUTTONS -->
+          <div class="module-modal-footer">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="closeDialog()"
+              [disabled]="isSaving">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="isSaving || !moduleForm.valid">
+
+              <span
+                *ngIf="isSaving"
+                class="spinner-border spinner-border-sm me-2">
+              </span>
+
+              <i
+                *ngIf="!isSaving"
+                class="bi bi-check-circle me-1">
+              </i>
+
+              {{ isSaving
+                ? 'Saving...'
+                : (isEditMode ? 'Update Module' : 'Save Module') }}
+            </button>
+          </div>
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>

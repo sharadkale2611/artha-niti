@@ -13,6 +13,18 @@ public class SubscriptionPlanResponseDto
     public int GracePeriodDays { get; set; }
     public int DisplayOrder { get; set; }
 
+    public decimal MonthlyPrice { get; set; }
+    public decimal AnnualPrice { get; set; }
+    public string CurrencyCode { get; set; } = "INR";
+
+    public long? MaxUsers { get; set; }
+    public bool IsUsersUnlimited { get; set; }
+    public long? MaxBranches { get; set; }
+    public bool IsBranchesUnlimited { get; set; }
+    public decimal? StorageGb { get; set; }
+    public bool IsStorageUnlimited { get; set; }
+    public int ModulesIncluded { get; set; }
+
     public bool IsFree { get; set; }
     public bool IsPopular { get; set; }
     public bool IsPublic { get; set; }

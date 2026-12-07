@@ -53,6 +53,15 @@ export class MainLayout {
   route: '/tenants/new',
   icon: 'bi-people',
 },
+{
+      type: 'item',
+      text: 'Modules & Features',
+      route: '/modules-features',
+      icon: 'bi-grid',
+    },
+
+
+
 
 {
       type: 'item',
@@ -67,11 +76,32 @@ export class MainLayout {
       icon: 'bi-people'
     },
     {
+  type: 'item',
+  text: 'Billing & Payments',
+  route: '/billing',
+  icon: 'wallet',
+},
+
+    
+    {
+      type: 'item',
+      text: 'Subscription Plans',
+      route: '/subscription-plans',
+      icon: 'bi-card-list'
+    },
+    
+    {
       type: 'item',
       text: 'Plan ModuleMapping',
       route: '/plan-module-mapping',
       icon: 'bi bi-diagram-3',
     },
+    {
+  type: 'item',
+  text: 'Tenant Module',
+  route: '/tenant-module-list',
+  icon: 'bi bi-grid-3x3-gap',
+}
   ];
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',

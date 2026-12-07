@@ -452,5 +452,134 @@ namespace ArthaNiti.Api.Controllers
                 });
             }
         }
+        // GET MODULES BY TENANT ID - SUPER ADMIN
+        [HttpGet("tenant/{tenantId:int}")]
+        [Authorize(Roles = "SuperAdmin")]
+        public async Task<IActionResult> GetByTenantId(
+            int tenantId,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (tenantId <= 0)
+                {
+                    return BadRequest(
+                        new ApiResponse<IEnumerable<TenantModuleResponseDto>>
+                        {
+                            Success = false,
+                            Message = "Invalid tenant ID.",
+                            Data = null,
+                            Errors = new List<string>
+                            {
+                        "Tenant ID must be greater than zero."
+                            }
+                        });
+                }
+
+                var result = await _service.GetByTenantIdAsync(
+                    tenantId,
+                    cancellationToken);
+
+                return Ok(
+                    new ApiResponse<IEnumerable<TenantModuleResponseDto>>
+                    {
+                        Success = true,
+                        Message = "Tenant modules retrieved successfully.",
+                        Data = result,
+                        Errors = new List<string>()
+                    });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error retrieving modules for TenantId {TenantId}.",
+                    tenantId);
+
+                return StatusCode(500,
+                    new ApiResponse<IEnumerable<TenantModuleResponseDto>>
+                    {
+                        Success = false,
+                        Message = "Unable to retrieve tenant modules.",
+                        Data = null,
+                        Errors = new List<string>()
+                    });
+            }
+        }
+        // UPDATE TENANT MODULE STATUS - SUPER ADMIN
+        [HttpPatch("tenant/{tenantId:int}/{moduleId:int}/status")]
+        [Authorize(Roles = "SuperAdmin")]
+        public async Task<IActionResult> UpdateTenantModuleStatus(
+            int tenantId,
+            int moduleId,
+            [FromQuery] bool? isActive,
+            CancellationToken cancellationToken)
+        {
+            try
+            {
+                if (tenantId <= 0 || moduleId <= 0 || !isActive.HasValue)
+                {
+                    return BadRequest(new ApiResponse<bool>
+                    {
+                        Success = false,
+                        Message = "Invalid request.",
+                        Data = false,
+                        Errors = new List<string>
+                {
+                    "Valid tenant ID, module ID and isActive are required."
+                }
+                    });
+                }
+
+                var updated = await _service.UpdateTenantModuleStatusAsync(
+                    tenantId,
+                    moduleId,
+                    isActive.Value,
+                    cancellationToken);
+
+                if (!updated)
+                {
+                    return NotFound(new ApiResponse<bool>
+                    {
+                        Success = false,
+                        Message = "Module not found for the selected tenant.",
+                        Data = false,
+                        Errors = new List<string>()
+                    });
+                }
+
+                return Ok(new ApiResponse<bool>
+                {
+                    Success = true,
+                    Message = "Tenant module status updated successfully.",
+                    Data = true,
+                    Errors = new List<string>()
+                });
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Forbid();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error updating module {ModuleId} for tenant {TenantId}.",
+                    moduleId,
+                    tenantId);
+
+                return StatusCode(500, new ApiResponse<bool>
+                {
+                    Success = false,
+                    Message = "Unable to update tenant module status.",
+                    Data = false,
+                    Errors = new List<string>()
+                });
+            }
+        }
     }
 }

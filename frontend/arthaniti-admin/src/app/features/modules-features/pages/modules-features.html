@@ -1,0 +1,1239 @@
+<section class="modules-page">
+
+  <!-- PAGE HEADER -->
+
+  <header class="page-header">
+
+    <span class="eyebrow">
+      ARTHANITI PLATFORM
+    </span>
+
+    <h1>Modules &amp; features</h1>
+
+    <p>
+      Manage application modules, tenant overrides,
+      and feature availability.
+    </p>
+
+  </header>
+
+  <!-- SUMMARY CARDS -->
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+
+      <div class="summary-content">
+        <span>Total Modules</span>
+        <h2>{{ modules().length }}</h2>
+      </div>
+
+      <div class="summary-icon blue">
+        <i class="bi bi-grid"></i>
+      </div>
+
+    </div>
+
+    <div class="summary-card">
+
+      <div class="summary-content">
+        <span>Active Modules</span>
+        <h2>{{ activeModules() }}</h2>
+      </div>
+
+      <div class="summary-icon green">
+        <i class="bi bi-check-circle"></i>
+      </div>
+
+    </div>
+
+    <div class="summary-card">
+
+      <div class="summary-content">
+        <span>Total Features</span>
+        <h2>{{ features().length }}</h2>
+      </div>
+
+      <div class="summary-icon purple">
+        <i class="bi bi-boxes"></i>
+      </div>
+
+    </div>
+
+    <div class="summary-card">
+
+      <div class="summary-content">
+        <span>Active Features</span>
+        <h2>{{ activeFeatures() }}</h2>
+      </div>
+
+      <div class="summary-icon orange">
+        <i class="bi bi-lightning-charge"></i>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- TABS -->
+
+  <div class="page-tabs">
+
+    <button
+      type="button"
+      [class.active]="activeTab() === 'overview'"
+      (click)="setTab('overview')">
+
+      <i class="bi bi-grid"></i>
+      Overview
+
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab() === 'modules'"
+      (click)="setTab('modules')">
+
+      <i class="bi bi-box"></i>
+      Modules
+
+    </button>
+
+    <button
+      type="button"
+      [class.active]="activeTab() === 'features'"
+      (click)="setTab('features')">
+
+      <i class="bi bi-sliders"></i>
+      Features
+
+    </button>
+
+  </div>
+
+  <!-- MESSAGES -->
+
+  @if (error() && !moduleDialog() && !featureDialog()) {
+
+    <div class="alert alert-error">
+      <i class="bi bi-exclamation-circle"></i>
+      {{ error() }}
+    </div>
+
+  }
+
+  @if (success()) {
+
+    <div class="alert alert-success">
+      <i class="bi bi-check-circle"></i>
+      {{ success() }}
+    </div>
+
+  }
+
+  <!-- ======================================
+       OVERVIEW TAB
+  ======================================= -->
+
+  @if (activeTab() === 'overview') {
+
+    <div class="overview-grid">
+
+      <!-- APPLICATION MODULES -->
+
+      <article class="panel">
+
+        <div class="panel-header">
+
+          <h3>Application modules</h3>
+
+          <span class="count-label">
+            {{ modules().length }} Modules
+          </span>
+
+        </div>
+
+        <div class="panel-body">
+
+          <p class="scope-note">
+            Showing modules for the authenticated tenant.
+          </p>
+
+          @if (loading()) {
+
+            <div class="empty-state">
+              Loading application modules...
+            </div>
+
+          } @else {
+
+            @for (module of modules(); track module.moduleId) {
+
+              <div class="module-row">
+
+                <div class="module-info">
+
+                  <strong>
+                    {{ module.moduleName }}
+                  </strong>
+
+                  <small>
+                    {{ getModuleMetadata(module.moduleName).category }}
+                    ·
+                    {{ getModuleMetadata(module.moduleName).description }}
+                  </small>
+
+                </div>
+
+                <button
+                  type="button"
+                  class="toggle-switch"
+                  role="switch"
+                  [class.is-on]="module.isActive"
+                  [attr.aria-checked]="module.isActive"
+                  [attr.aria-label]="module.moduleName"
+                  [disabled]="busy() || tenantModulesLoading()"
+                  (click)="toggleModule(module)">
+
+                  <span class="toggle-thumb"></span>
+
+                </button>
+
+              </div>
+
+            } @empty {
+
+              <div class="empty-state">
+
+                <i class="bi bi-grid"></i>
+
+                <p>No application modules found.</p>
+
+              </div>
+
+            }
+
+          }
+
+        </div>
+
+      </article>
+
+      <!-- TENANT FEATURE OVERRIDES -->
+
+      <article class="panel tenant-override-panel">
+
+        <div class="panel-header">
+
+          <h3>Tenant feature overrides</h3>
+
+        </div>
+
+        <div class="panel-body">
+
+          <!-- TENANT DROPDOWN -->
+
+          <div class="form-field tenant-select">
+
+            <label for="selectedTenant">
+              Select tenant
+            </label>
+
+            <select
+              id="selectedTenant"
+              [ngModel]="selectedTenantId()"
+              (ngModelChange)="onTenantChange($event)"
+              [disabled]="
+                tenantsLoading() ||
+                tenantModulesLoading() ||
+                busy()
+              ">
+
+              <option [ngValue]="null">
+                Select tenant
+              </option>
+
+              @for (tenant of tenants(); track tenant.tenantId) {
+
+                <option [ngValue]="tenant.tenantId">
+
+                  {{ tenant.tenantName }}
+
+                  {{ !tenant.isActive ? ' (Inactive)' : '' }}
+
+                </option>
+
+              }
+
+            </select>
+
+          </div>
+
+          <!-- TENANT MESSAGES -->
+
+          @if (tenantError()) {
+
+            <div class="alert alert-error">
+
+              <i class="bi bi-exclamation-circle"></i>
+
+              {{ tenantError() }}
+
+            </div>
+
+          }
+
+          @if (tenantSuccess()) {
+
+            <div class="alert alert-success">
+
+              <i class="bi bi-check-circle"></i>
+
+              {{ tenantSuccess() }}
+
+            </div>
+
+          }
+
+          <!-- TENANT LOADING -->
+
+          @if (tenantsLoading()) {
+
+            <div class="empty-state">
+              Loading tenants...
+            </div>
+
+          } @else if (tenantModulesLoading()) {
+
+            <div class="empty-state">
+              Loading tenant modules...
+            </div>
+
+          } @else if (selectedTenantId() !== null) {
+
+            <!-- TENANT SUMMARY -->
+
+            <div class="tenant-module-summary">
+
+              <div>
+
+                <strong>
+                  {{ selectedTenant()?.tenantName }}
+                </strong>
+
+                <small>
+                  {{ activeTenantModules() }} of
+                  {{ tenantModules().length }} modules enabled
+                </small>
+
+              </div>
+
+              <span class="status enabled">
+                {{ activeTenantModules() }} Active
+              </span>
+
+            </div>
+
+            <!-- TENANT MODULES -->
+
+            @for (
+              module of tenantModules();
+              track module.moduleId
+            ) {
+
+              <div class="module-row tenant-module-row">
+
+                <div class="module-info">
+
+                  <strong>
+                    {{ module.moduleName }}
+                  </strong>
+
+                </div>
+
+                <button
+                  type="button"
+                  class="toggle-switch"
+                  role="switch"
+                  [class.is-on]="module.isActive"
+                  [attr.aria-checked]="module.isActive"
+                  [attr.aria-label]="module.moduleName"
+                  [disabled]="busy() || loading()"
+                  (click)="toggleTenantModule(module)">
+
+                  <span class="toggle-thumb"></span>
+
+                </button>
+
+              </div>
+
+            } @empty {
+
+              @if (!tenantError()) {
+
+                <div class="empty-state">
+
+                  <i class="bi bi-box-seam"></i>
+
+                  <p>
+                    No modules assigned to this tenant.
+                  </p>
+
+                  <small>
+                    Assign modules through Tenant Onboarding.
+                  </small>
+
+                </div>
+
+              }
+
+            }
+
+          } @else {
+
+            <div class="empty-state">
+
+              <i class="bi bi-building"></i>
+
+              <p>Select a tenant</p>
+
+              <small>
+                Choose a tenant to manage its module availability.
+              </small>
+
+            </div>
+
+          }
+
+        </div>
+
+      </article>
+
+    </div>
+
+  }
+
+  <!-- ======================================
+       MODULES CRUD TAB
+  ======================================= -->
+
+  @if (activeTab() === 'modules') {
+
+    <article class="panel">
+
+      <div class="table-toolbar">
+
+        <div class="search-box">
+
+          <i class="bi bi-search"></i>
+
+          <input
+            type="search"
+            class="search-input"
+            placeholder="Search modules..."
+            aria-label="Search modules"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)">
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="busy()"
+          (click)="openModuleDialog()">
+
+          <i class="bi bi-plus-lg"></i>
+          Add Module
+
+        </button>
+
+      </div>
+
+      @if (loading()) {
+
+        <div class="empty-state">
+          Loading modules...
+        </div>
+
+      } @else {
+
+        <div class="table-responsive">
+
+          <table>
+
+            <thead>
+
+              <tr>
+                <th>ID</th>
+                <th>Module Name</th>
+                <th>Category</th>
+                <th>Tenant ID</th>
+                <th>Status</th>
+                <th>Enable/Disable</th>
+                <th>Actions</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                module of filteredModules();
+                track module.moduleId
+              ) {
+
+                <tr>
+
+                  <td>
+                    {{ module.moduleId }}
+                  </td>
+
+                  <td>
+
+                    <strong class="table-name">
+                      {{ module.moduleName }}
+                    </strong>
+
+                  </td>
+
+                  <td>
+                    {{ getModuleMetadata(module.moduleName).category }}
+                  </td>
+
+                  <td>
+                    {{ module.tenantId }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="status"
+                      [class.enabled]="module.isActive">
+
+                      {{ module.isActive ? 'Active' : 'Inactive' }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <button
+                      type="button"
+                      class="toggle-switch"
+                      role="switch"
+                      [class.is-on]="module.isActive"
+                      [attr.aria-checked]="module.isActive"
+                      [attr.aria-label]="module.moduleName"
+                      [disabled]="busy() || tenantModulesLoading()"
+                      (click)="toggleModule(module)">
+
+                      <span class="toggle-thumb"></span>
+
+                    </button>
+
+                  </td>
+
+                  <td>
+
+                    <div class="actions">
+
+                      <button
+                        type="button"
+                        class="btn-secondary"
+                        [disabled]="busy()"
+                        (click)="openModuleDialog(module)">
+
+                        <i class="bi bi-pencil-square"></i>
+                        Edit
+
+                      </button>
+
+                      <button
+                        type="button"
+                        class="btn-danger"
+                        [disabled]="busy()"
+                        (click)="deleteModule(module)">
+
+                        <i class="bi bi-trash"></i>
+                        Delete
+
+                      </button>
+
+                    </div>
+
+                  </td>
+
+                </tr>
+
+              } @empty {
+
+                <tr>
+
+                  <td colspan="7" class="empty-state">
+                    No modules found.
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="table-footer">
+
+          Showing {{ filteredModules().length }}
+          of {{ modules().length }} modules
+
+        </div>
+
+      }
+
+    </article>
+
+  }
+
+  <!-- ======================================
+       FEATURES CRUD TAB
+  ======================================= -->
+
+  @if (activeTab() === 'features') {
+
+    <article class="panel">
+
+      <div class="table-toolbar">
+
+        <div class="search-box">
+
+          <i class="bi bi-search"></i>
+
+          <input
+            type="search"
+            class="search-input"
+            placeholder="Search features..."
+            aria-label="Search features"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)">
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-primary"
+          [disabled]="busy()"
+          (click)="openFeatureDialog()">
+
+          <i class="bi bi-plus-lg"></i>
+          Add Feature
+
+        </button>
+
+      </div>
+
+      @if (featuresLoading()) {
+
+        <div class="empty-state">
+          Loading features...
+        </div>
+
+      } @else {
+
+        <div class="table-responsive">
+
+          <table>
+
+            <thead>
+
+              <tr>
+                <th>Code</th>
+                <th>Feature Name</th>
+                <th>Module</th>
+                <th>Type</th>
+                <th>Default Value</th>
+                <th>Status</th>
+                <th>Enable/Disable</th>
+                <th>Actions</th>
+              </tr>
+
+            </thead>
+
+            <tbody>
+
+              @for (
+                feature of filteredFeatures();
+                track feature.subscriptionFeatureId
+              ) {
+
+                <tr>
+
+                  <td>
+
+                    <span class="feature-code">
+                      {{ feature.code }}
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <strong class="table-name">
+                      {{ feature.name }}
+                    </strong>
+
+                  </td>
+
+                  <td>{{ feature.moduleCode }}</td>
+
+                  <td>
+
+                    <span class="type-label">
+
+                      {{ getFeatureType(feature.featureType) }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+                    {{ feature.defaultValue ?? '-' }}
+                  </td>
+
+                  <td>
+
+                    <span
+                      class="status"
+                      [class.enabled]="feature.isActive">
+
+                      {{ feature.isActive ? 'Active' : 'Inactive' }}
+
+                    </span>
+
+                  </td>
+
+                  <td>
+
+                    <button
+                      type="button"
+                      class="toggle-switch"
+                      role="switch"
+                      [class.is-on]="feature.isActive"
+                      [attr.aria-checked]="feature.isActive"
+                      [attr.aria-label]="feature.name"
+                      [disabled]="feature.isSystemFeature || busy()"
+                      (click)="toggleFeature(feature)">
+
+                      <span class="toggle-thumb"></span>
+
+                    </button>
+
+                  </td>
+
+                  <td>
+
+                    @if (feature.isSystemFeature) {
+
+                      <span class="system-label">
+
+                        <i class="bi bi-lock"></i>
+                        System Feature
+
+                      </span>
+
+                    } @else {
+
+                      <div class="actions">
+
+                        <button
+                          type="button"
+                          class="btn-secondary"
+                          [disabled]="busy()"
+                          (click)="openFeatureDialog(feature)">
+
+                          <i class="bi bi-pencil-square"></i>
+                          Edit
+
+                        </button>
+
+                        <button
+                          type="button"
+                          class="btn-danger"
+                          [disabled]="busy()"
+                          (click)="deleteFeature(feature)">
+
+                          <i class="bi bi-trash"></i>
+                          Delete
+
+                        </button>
+
+                      </div>
+
+                    }
+
+                  </td>
+
+                </tr>
+
+              } @empty {
+
+                <tr>
+
+                  <td colspan="8" class="empty-state">
+                    No features found.
+                  </td>
+
+                </tr>
+
+              }
+
+            </tbody>
+
+          </table>
+
+        </div>
+
+        <div class="table-footer">
+
+          Showing {{ filteredFeatures().length }}
+          of {{ features().length }} features
+
+        </div>
+
+      }
+
+    </article>
+
+  }
+
+  <!-- ======================================
+       MODULE CREATE / EDIT DIALOG
+  ======================================= -->
+
+  @if (moduleDialog()) {
+
+    <div class="dialog-backdrop">
+
+      <div
+        class="dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="moduleDialogTitle">
+
+        <div class="dialog-header">
+
+          <div>
+
+            <h3 id="moduleDialogTitle">
+
+              {{ editingModuleId() !== null
+                ? 'Edit Module'
+                : 'Add Module' }}
+
+            </h3>
+
+            <p>Configure application module details.</p>
+
+          </div>
+
+          <button
+            type="button"
+            class="close-btn"
+            aria-label="Close dialog"
+            [disabled]="saving()"
+            (click)="closeModuleDialog()">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+        <form
+          #moduleNgForm="ngForm"
+          (ngSubmit)="saveModule()">
+
+          <div class="dialog-body">
+
+            @if (error()) {
+
+              <div class="alert alert-error">
+                {{ error() }}
+              </div>
+
+            }
+
+            <div class="form-field">
+
+              <label for="moduleName">
+                Module Name *
+              </label>
+
+              <input
+                id="moduleName"
+                name="moduleName"
+                placeholder="Enter module name"
+                [(ngModel)]="moduleForm.moduleName"
+                maxlength="100"
+                required>
+
+            </div>
+
+            <label class="checkbox-field">
+
+              <input
+                type="checkbox"
+                name="moduleActive"
+                [(ngModel)]="moduleForm.isActive">
+
+              Active Module
+
+            </label>
+
+          </div>
+
+          <div class="dialog-footer">
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="saving()"
+              (click)="closeModuleDialog()">
+
+              Cancel
+
+            </button>
+
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="saving() || moduleNgForm.invalid">
+
+              {{ saving() ? 'Saving...' : 'Save Module' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+  <!-- ======================================
+       FEATURE CREATE / EDIT DIALOG
+  ======================================= -->
+
+  @if (featureDialog()) {
+
+    <div class="dialog-backdrop">
+
+      <div
+        class="dialog dialog-lg"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="featureDialogTitle">
+
+        <div class="dialog-header">
+
+          <div>
+
+            <h3 id="featureDialogTitle">
+
+              {{ editingFeatureId() !== null
+                ? 'Edit Feature'
+                : 'Add Feature' }}
+
+            </h3>
+
+            <p>Configure subscription feature details.</p>
+
+          </div>
+
+          <button
+            type="button"
+            class="close-btn"
+            aria-label="Close dialog"
+            [disabled]="saving()"
+            (click)="closeFeatureDialog()">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+        <form
+          #featureNgForm="ngForm"
+          (ngSubmit)="saveFeature()">
+
+          <div class="dialog-body form-grid">
+
+            @if (error()) {
+
+              <div class="alert alert-error full-width">
+                {{ error() }}
+              </div>
+
+            }
+
+            <!-- FEATURE CODE -->
+
+            <div class="form-field">
+
+              <label for="featureCode">
+                Feature Code *
+              </label>
+
+              <input
+                id="featureCode"
+                name="code"
+                placeholder="e.g. MAX_USERS"
+                [(ngModel)]="featureForm.code"
+                maxlength="100"
+                required>
+
+            </div>
+
+            <!-- FEATURE NAME -->
+
+            <div class="form-field">
+
+              <label for="featureName">
+                Feature Name *
+              </label>
+
+              <input
+                id="featureName"
+                name="name"
+                placeholder="e.g. Maximum Users"
+                [(ngModel)]="featureForm.name"
+                maxlength="150"
+                required>
+
+            </div>
+
+            <!-- MODULE CODE -->
+
+            <div class="form-field">
+
+              <label for="moduleCode">
+                Module Code *
+              </label>
+
+              <input
+                id="moduleCode"
+                name="moduleCode"
+                placeholder="e.g. CORE"
+                [(ngModel)]="featureForm.moduleCode"
+                maxlength="100"
+                required>
+
+            </div>
+
+            <!-- PLUGIN CODE -->
+
+            <div class="form-field">
+
+              <label for="pluginCode">
+                Plugin Code
+              </label>
+
+              <input
+                id="pluginCode"
+                name="pluginCode"
+                placeholder="Optional plugin code"
+                [(ngModel)]="featureForm.pluginCode">
+
+            </div>
+
+            <!-- FEATURE TYPE -->
+
+            <div class="form-field">
+
+              <label for="featureType">
+                Feature Type
+              </label>
+
+              <select
+                id="featureType"
+                name="featureType"
+                [(ngModel)]="featureForm.featureType"
+                (ngModelChange)="featureForm.defaultValue = ''">
+
+                @for (type of featureTypes; track type.value) {
+
+                  <option [ngValue]="type.value">
+                    {{ type.label }}
+                  </option>
+
+                }
+
+              </select>
+
+            </div>
+
+            <!-- DEFAULT VALUE -->
+
+            <div class="form-field">
+
+              <label for="defaultValue">
+                Default Value
+              </label>
+
+              @if (featureForm.featureType === 1) {
+
+                <select
+                  id="defaultValue"
+                  name="defaultValue"
+                  [(ngModel)]="featureForm.defaultValue">
+
+                  <option [ngValue]="null">
+                    Not specified
+                  </option>
+
+                  <option value="true">
+                    True
+                  </option>
+
+                  <option value="false">
+                    False
+                  </option>
+
+                </select>
+
+              } @else {
+
+                <input
+                  id="defaultValue"
+                  name="defaultValue"
+                  placeholder="Enter default value"
+                  [(ngModel)]="featureForm.defaultValue">
+
+              }
+
+            </div>
+
+            <!-- UNIT -->
+
+            <div class="form-field">
+
+              <label for="featureUnit">
+                Unit
+              </label>
+
+              <input
+                id="featureUnit"
+                name="unit"
+                placeholder="e.g. Users, MB"
+                [(ngModel)]="featureForm.unit">
+
+            </div>
+
+            <!-- DISPLAY ORDER -->
+
+            <div class="form-field">
+
+              <label for="displayOrder">
+                Display Order
+              </label>
+
+              <input
+                id="displayOrder"
+                type="number"
+                name="displayOrder"
+                [(ngModel)]="featureForm.displayOrder"
+                min="0"
+                step="1"
+                required>
+
+            </div>
+
+            <!-- DESCRIPTION -->
+
+            <div class="form-field full-width">
+
+              <label for="featureDescription">
+                Description
+              </label>
+
+              <textarea
+                id="featureDescription"
+                name="description"
+                placeholder="Enter feature description"
+                [(ngModel)]="featureForm.description"
+                rows="3">
+              </textarea>
+
+            </div>
+
+            <!-- VISIBILITY -->
+
+            <label class="checkbox-field">
+
+              <input
+                type="checkbox"
+                name="isVisible"
+                [(ngModel)]="featureForm.isVisible">
+
+              Visible
+
+            </label>
+
+            <!-- ACTIVE STATUS -->
+
+            @if (editingFeatureId() !== null) {
+
+              <label class="checkbox-field">
+
+                <input
+                  type="checkbox"
+                  name="isActive"
+                  [(ngModel)]="featureForm.isActive">
+
+                Active Feature
+
+              </label>
+
+            }
+
+          </div>
+
+          <div class="dialog-footer">
+
+            <button
+              type="button"
+              class="btn-secondary"
+              [disabled]="saving()"
+              (click)="closeFeatureDialog()">
+
+              Cancel
+
+            </button>
+
+            <button
+              type="submit"
+              class="btn-primary"
+              [disabled]="saving() || featureNgForm.invalid">
+
+              {{ saving() ? 'Saving...' : 'Save Feature' }}
+
+            </button>
+
+          </div>
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+</section>

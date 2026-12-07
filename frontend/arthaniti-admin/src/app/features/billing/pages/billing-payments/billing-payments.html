@@ -1,0 +1,343 @@
+
+<div class="billing-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <div class="platform-label">ARTHANITI PLATFORM</div>
+      <h1>Billing &amp; payments</h1>
+      <p class="page-description">
+        Illustrative invoices, payment history, and outstanding balances.
+      </p>
+    </div>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-content">
+        <span class="summary-label">Invoice volume</span>
+        <h2>{{ summary.invoiceVolume }}</h2>
+        <span class="summary-description">Demo records</span>
+      </div>
+
+      <div class="summary-icon invoice-icon">
+        <svg viewBox="0 0 24 24">
+          <rect x="4" y="3" width="16" height="18" rx="2"></rect>
+          <path d="M8 7h8M8 11h8M8 15h5"></path>
+        </svg>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-content">
+        <span class="summary-label">Paid invoices</span>
+        <h2>{{ summary.paidInvoices }}</h2>
+        <span class="summary-description">This period</span>
+      </div>
+
+      <div class="summary-icon paid-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="m8 12 3 3 5-6"></path>
+        </svg>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-content">
+        <span class="summary-label">Outstanding</span>
+        <h2>{{ summary.outstandingAmount | currency:'INR':'symbol':'1.0-0' }}</h2>
+        <span class="summary-description">Pending payment</span>
+      </div>
+
+      <div class="summary-icon outstanding-icon">
+        <svg viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9"></circle>
+          <path d="M12 7v5l3 2"></path>
+        </svg>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-content">
+        <span class="summary-label">Failed payments</span>
+        <h2>{{ summary.failedPayments }}</h2>
+        <span class="summary-description">Action required</span>
+      </div>
+
+      <div class="summary-icon failed-icon">
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3 22 20H2L12 3Z"></path>
+          <path d="M12 9v5M12 17h.01"></path>
+        </svg>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs-container">
+
+    <button
+      type="button"
+      class="tab-button"
+      [class.active]="activeTab === 'invoices'"
+      (click)="setTab('invoices')">
+      Invoices
+    </button>
+
+    <button
+      type="button"
+      class="tab-button"
+      [class.active]="activeTab === 'payments'"
+      (click)="setTab('payments')">
+      Payments ({{ payments.length }})
+    </button>
+
+  </div>
+
+  <!-- TABLE CARD -->
+  <div class="table-card">
+
+    <!-- FILTERS -->
+    <div class="table-toolbar">
+
+      <div class="search-box">
+        <svg viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7"></circle>
+          <path d="m16 16 5 5"></path>
+        </svg>
+
+        <input
+          type="text"
+          [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()"
+          [placeholder]="activeTab === 'invoices'
+            ? 'Search invoice or tenant'
+            : 'Search payment or tenant'">
+      </div>
+
+      <select
+        *ngIf="activeTab === 'invoices'"
+        class="status-filter"
+        [(ngModel)]="invoiceStatus"
+        (ngModelChange)="onStatusChange()">
+
+        <option value="All">All invoice statuses</option>
+        <option value="Paid">Paid</option>
+        <option value="Pending">Pending</option>
+        <option value="Failed">Failed</option>
+        <option value="Overdue">Overdue</option>
+      </select>
+
+      <select
+        *ngIf="activeTab === 'payments'"
+        class="status-filter"
+        [(ngModel)]="paymentStatus"
+        (ngModelChange)="onStatusChange()">
+
+        <option value="All">All payment statuses</option>
+        <option value="Success">Success</option>
+        <option value="Pending">Pending</option>
+        <option value="Failed">Failed</option>
+        <option value="Refunded">Refunded</option>
+      </select>
+
+    </div>
+
+    <!-- INVOICES TABLE -->
+    <div class="table-responsive" *ngIf="activeTab === 'invoices'">
+
+      <table class="billing-table">
+
+        <thead>
+          <tr>
+            <th>INVOICE</th>
+            <th>TENANT</th>
+            <th>PERIOD</th>
+            <th>DATE</th>
+            <th>AMOUNT (INCL. GST)</th>
+            <th>STATUS</th>
+            <th class="action-column"></th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="let invoice of paginatedInvoices; trackBy: trackInvoice">
+
+            <td>
+              <span class="invoice-number">
+                {{ invoice.invoiceNumber }}
+              </span>
+            </td>
+
+            <td>{{ invoice.tenantName }}</td>
+
+            <td>{{ invoice.billingPeriod }}</td>
+
+            <td>{{ invoice.invoiceDate | date:'yyyy-MM-dd' }}</td>
+
+            <td>
+              {{ invoice.totalAmount | currency:'INR':'symbol':'1.0-0' }}
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="getInvoiceStatusClass(invoice.status)">
+                {{ invoice.status }}
+              </span>
+            </td>
+
+            <td class="action-column">
+              <button
+                type="button"
+                class="print-button"
+                title="Print invoice"
+                (click)="printInvoice(invoice)">
+
+                <svg viewBox="0 0 24 24">
+                  <path d="M6 9V3h12v6"></path>
+                  <rect x="4" y="9" width="16" height="9" rx="2"></rect>
+                  <path d="M7 15h10v6H7z"></path>
+                  <path d="M17 12h1"></path>
+                </svg>
+
+              </button>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredInvoices.length === 0">
+            <td colspan="7" class="empty-state">
+              No invoices found.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- PAYMENTS TABLE -->
+    <div class="table-responsive" *ngIf="activeTab === 'payments'">
+
+      <table class="billing-table">
+
+        <thead>
+          <tr>
+            <th>PAYMENT REFERENCE</th>
+            <th>TENANT</th>
+            <th>INVOICE</th>
+            <th>PAYMENT DATE</th>
+            <th>METHOD</th>
+            <th>AMOUNT</th>
+            <th>STATUS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="let payment of paginatedPayments; trackBy: trackPayment">
+
+            <td>
+              <span class="invoice-number">
+                {{ payment.paymentReference }}
+              </span>
+            </td>
+
+            <td>{{ payment.tenantName }}</td>
+
+            <td>{{ payment.invoiceNumber }}</td>
+
+            <td>{{ payment.paymentDate | date:'yyyy-MM-dd' }}</td>
+
+            <td>{{ payment.paymentMethod }}</td>
+
+            <td>
+              {{ payment.amount | currency:'INR':'symbol':'1.0-0' }}
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [ngClass]="getPaymentStatusClass(payment.status)">
+                {{ payment.status }}
+              </span>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredPayments.length === 0">
+            <td colspan="7" class="empty-state">
+              No payments found.
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- PAGINATION -->
+    <div class="pagination-container">
+
+      <div class="pagination-info">
+        Showing {{ startRecord }}–{{ endRecord }} of {{ totalRecords }}
+      </div>
+
+      <div class="pagination-controls">
+
+        <span class="rows-label">Rows</span>
+
+        <select
+          class="rows-select"
+          [(ngModel)]="pageSize"
+          (ngModelChange)="onPageSizeChange()">
+
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+
+        </select>
+
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="currentPage <= 1"
+          (click)="previousPage()"
+          title="Previous page">
+
+          ‹
+
+        </button>
+
+        <span class="page-number">
+          Page {{ currentPage }} of {{ totalPages }}
+        </span>
+
+        <button
+          type="button"
+          class="page-button"
+          [disabled]="currentPage >= totalPages"
+          (click)="nextPage()"
+          title="Next page">
+
+          ›
+
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
