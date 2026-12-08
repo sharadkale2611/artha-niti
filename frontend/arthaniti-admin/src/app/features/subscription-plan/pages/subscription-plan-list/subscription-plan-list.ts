@@ -40,26 +40,54 @@ export class SubscriptionPlanListComponent implements OnInit {
     this.loadPlans();
   }
 
-  loadPlans(): void {
-    this.loading = true;
-    this.errorMessage = '';
+  // loadPlans(): void {
+  //   this.loading = true;
+  //   this.errorMessage = '';
 
-    this.planService.getAll().subscribe({
-      next: plans => {
-        this.plans = plans;
-        this.loading = false;
-        this.cdr.detectChanges();
-      },
-      error: error => {
-        this.errorMessage =
-          error.error?.message ||
-          'Unable to load subscription plans. Please check your API connection.';
-        this.loading = false;
-        this.cdr.detectChanges();
-      }
-    });
-  }
+  //   this.planService.getAll().subscribe({
+  //     next: plans => {
+  //       this.plans = plans;
+  //       this.loading = false;
+  //       this.cdr.detectChanges();
+  //     },
+  //     error: error => {
+  //       this.errorMessage =
+  //         error.error?.message ||
+  //         'Unable to load subscription plans. Please check your API connection.';
+  //       this.loading = false;
+  //       this.cdr.detectChanges();
+  //     }
+  //   });
+  // }
+ loadPlans(): void {
+  this.loading = true;
+  this.errorMessage = '';
 
+  this.planService.getAll().subscribe({
+    next: plans => {
+
+      // Get temporary duplicate plans from localStorage
+      const savedDuplicates = JSON.parse(
+        localStorage.getItem('subscriptionPlanDuplicates') || '[]'
+      ) as SubscriptionPlan[];
+
+      // Combine database plans and temporary duplicate plans
+      this.plans = [...plans, ...savedDuplicates];
+
+      this.loading = false;
+      this.cdr.detectChanges();
+    },
+
+    error: error => {
+      this.errorMessage =
+        error.error?.message ||
+        'Unable to load subscription plans. Please check your API connection.';
+
+      this.loading = false;
+      this.cdr.detectChanges();
+    }
+  });
+}
   openCreate(): void {
     this.selectedPlan = null;
     this.dialogOpen = true;
@@ -130,16 +158,40 @@ export class SubscriptionPlanListComponent implements OnInit {
     });
   }
 
+  // duplicatePlan(plan: SubscriptionPlan): void {
+  //   this.planService.duplicate(plan).subscribe({
+  //     next: () => this.loadPlans(),
+  //     error: error => {
+  //       this.errorMessage =
+  //         error.error?.message || 'Unable to duplicate the subscription plan.';
+  //       this.cdr.detectChanges();
+  //     }
+  //   });
+  // }
   duplicatePlan(plan: SubscriptionPlan): void {
-    this.planService.duplicate(plan).subscribe({
-      next: () => this.loadPlans(),
-      error: error => {
-        this.errorMessage =
-          error.error?.message || 'Unable to duplicate the subscription plan.';
-        this.cdr.detectChanges();
-      }
-    });
-  }
+
+  const duplicate: SubscriptionPlan = {
+    ...plan,
+    subscriptionPlanId: -Date.now(),
+    code: `${plan.code}-COPY-${Date.now()}`,
+    name: `${plan.name} (Copy)`,
+    isDefault: false,
+    isSystemPlan: false
+  };
+  const savedDuplicates = JSON.parse(
+    localStorage.getItem('subscriptionPlanDuplicates') || '[]'
+  ) as SubscriptionPlan[];
+
+  savedDuplicates.push(duplicate);
+
+  localStorage.setItem(
+    'subscriptionPlanDuplicates',
+    JSON.stringify(savedDuplicates)
+  );
+  this.plans = [...this.plans, duplicate];
+
+  this.cdr.detectChanges();
+}
 
   trackById(index: number, plan: SubscriptionPlan): number {
     return plan.subscriptionPlanId;

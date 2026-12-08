@@ -1,4 +1,4 @@
-<div class="dialog-backdrop" (click)="close.emit()">
+<div class="dialog-backdrop" >
   <section class="dialog" (click)="$event.stopPropagation()">
     <div class="dialog-header">
       <div>
@@ -72,10 +72,19 @@
 
           <label class="field">
             <span>Monthly Price *</span>
-            <input
+            <!-- <input
               type="number"
               name="monthlyPrice"
               [(ngModel)]="form.monthlyPrice"
+              min="0"
+              step="0.01"
+              [disabled]="form.isFree"
+              required /> -->
+              <input
+              type="number"
+              name="monthlyPrice"
+              [(ngModel)]="form.monthlyPrice"
+              (ngModelChange)="onMonthlyPriceChange()"
               min="0"
               step="0.01"
               [disabled]="form.isFree"
@@ -84,10 +93,19 @@
 
           <label class="field">
             <span>Annual Price *</span>
-            <input
+            <!-- <input
               type="number"
               name="annualPrice"
               [(ngModel)]="form.annualPrice"
+              min="0"
+              step="0.01"
+              [disabled]="form.isFree"
+              required /> -->
+              <input
+              type="number"
+              name="annualPrice"
+              [(ngModel)]="form.annualPrice"
+              readonly
               min="0"
               step="0.01"
               [disabled]="form.isFree"
