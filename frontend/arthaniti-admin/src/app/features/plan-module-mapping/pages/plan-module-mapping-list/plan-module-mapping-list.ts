@@ -1,4 +1,3 @@
-
 import { CommonModule } from '@angular/common';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 
@@ -28,11 +27,9 @@ import {
   PlanModuleMappingService
 } from '../../../../core/services/plan-module-mapping.service';
 
-// CORRECT DIALOG IMPORT
 import {
   PlanModuleMappingDialogComponent,
   DialogPlan
-  
 } from '../plan-module-mapping-dialog/plan-module-mapping-dialog';
 
 interface TenantModule {
@@ -61,13 +58,11 @@ interface ModulePlanRow extends TenantModule {
 @Component({
   selector: 'app-plan-module-mapping',
   standalone: true,
-
   imports: [
     CommonModule,
     FormsModule,
     PlanModuleMappingDialogComponent
   ],
-
   templateUrl: './plan-module-mapping-list.html',
   styleUrls: ['./plan-module-mapping-list.css']
 })
@@ -386,6 +381,191 @@ export class PlanModuleMappingComponent implements OnInit {
   }
 
   // =====================================
+  // SAVE CHECKBOX CHANGE DIRECTLY
+  // =====================================
+
+  onPlanAccessChange(
+    row: ModulePlanRow,
+    planId: number,
+    event: Event
+  ): void {
+
+    const checkbox = event.target as HTMLInputElement | null;
+
+    if (!checkbox || this.isLoading || this.isSaving || this.showEditDialog) {
+      if (checkbox) {
+        checkbox.checked = this.isIncluded(row, planId);
+      }
+      return;
+    }
+
+    const checked = checkbox.checked;
+
+    const access = row.planAccess.find(
+      item => item.subscriptionPlanId === planId
+    );
+
+    const previousValue = access?.isIncluded ?? false;
+
+    if (previousValue === checked) {
+      return;
+    }
+
+    const existing = this.mappingRecords.find(record =>
+      Number(record.moduleId) === row.moduleId &&
+      Number(record.subscriptionPlanId) === planId &&
+      !this.toBoolean(record.isDeleted, false)
+    );
+
+    // No database record exists and the user unchecked the box.
+    if (!existing && !checked) {
+      checkbox.checked = false;
+      return;
+    }
+
+    // Update UI immediately. Roll back if API fails.
+    if (access) {
+      access.isIncluded = checked;
+    } else {
+      row.planAccess.push({
+        subscriptionPlanId: planId,
+        isIncluded: checked
+      });
+    }
+
+    this.isSaving = true;
+    this.actionError = '';
+    this.successMessage = '';
+
+    const rollback = (): void => {
+
+      const currentAccess = row.planAccess.find(
+        item => item.subscriptionPlanId === planId
+      );
+
+      if (currentAccess) {
+        currentAccess.isIncluded = previousValue;
+      } else {
+        row.planAccess.push({
+          subscriptionPlanId: planId,
+          isIncluded: previousValue
+        });
+      }
+
+      checkbox.checked = previousValue;
+      this.cdr.detectChanges();
+    };
+
+    // CREATE NEW MAPPING
+    if (!existing) {
+
+      const payload: PlanModuleMappingCreate = {
+        moduleId: row.moduleId,
+        subscriptionPlanId: planId,
+        isIncluded: checked
+      };
+
+      this.mappingService.create(payload).pipe(
+        timeout(15000),
+        finalize(() => {
+          this.isSaving = false;
+          this.cdr.detectChanges();
+        })
+      ).subscribe({
+
+        next: response => {
+
+          if (response?.success === false) {
+            rollback();
+
+            this.actionError =
+              response.message || 'Unable to save module access.';
+
+            return;
+          }
+
+          this.successMessage = 'Module access saved successfully.';
+          this.loadInitialData(true);
+        },
+
+        error: error => {
+
+          console.error('CREATE MAPPING ERROR:', error);
+
+          rollback();
+
+          this.actionError = this.getErrorMessage(
+            error,
+            'Unable to save module access.'
+          );
+        }
+      });
+
+      return;
+    }
+
+    // UPDATE EXISTING MAPPING
+    const mappingId = Number(existing.planModuleMappingId);
+
+    if (!mappingId || mappingId <= 0) {
+
+      rollback();
+
+      this.isSaving = false;
+
+      this.actionError =
+        'Invalid mapping ID. Please check the Mapping API response.';
+
+      this.cdr.detectChanges();
+      return;
+    }
+
+    const payload: PlanModuleMappingUpdate = {
+      moduleId: row.moduleId,
+      subscriptionPlanId: planId,
+      isIncluded: checked,
+      isActive: true
+    };
+
+    this.mappingService.update(mappingId, payload).pipe(
+      timeout(15000),
+      finalize(() => {
+        this.isSaving = false;
+        this.cdr.detectChanges();
+      })
+    ).subscribe({
+
+      next: response => {
+
+        if (response?.success === false) {
+
+          rollback();
+
+          this.actionError =
+            response.message || 'Unable to update module access.';
+
+          return;
+        }
+
+        this.successMessage = 'Module access updated successfully.';
+        this.loadInitialData(true);
+      },
+
+      error: error => {
+
+        console.error('UPDATE MAPPING ERROR:', error);
+
+        rollback();
+
+        this.actionError = this.getErrorMessage(
+          error,
+          'Unable to update module access.'
+        );
+      }
+    });
+  }
+
+  // =====================================
   // OPEN EDIT DIALOG
   // =====================================
 
@@ -457,8 +637,7 @@ export class PlanModuleMappingComponent implements OnInit {
 
       const existing = this.mappingRecords.find(record =>
         Number(record.moduleId) === moduleId &&
-        Number(record.subscriptionPlanId) ===
-          draft.subscriptionPlanId &&
+        Number(record.subscriptionPlanId) === draft.subscriptionPlanId &&
         !record.isDeleted
       );
 
@@ -471,9 +650,7 @@ export class PlanModuleMappingComponent implements OnInit {
 
         if (oldValue !== draft.isIncluded) {
 
-          const id = Number(
-            existing.planModuleMappingId
-          );
+          const id = Number(existing.planModuleMappingId);
 
           if (!id || id <= 0) {
 
@@ -647,6 +824,13 @@ export class PlanModuleMappingComponent implements OnInit {
     row: TenantModule
   ): number {
     return row.moduleId;
+  }
+
+  trackByPlanId(
+    _index: number,
+    plan: SubscriptionPlan
+  ): number {
+    return plan.subscriptionPlanId;
   }
 
   // =====================================
