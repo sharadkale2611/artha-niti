@@ -855,8 +855,10 @@ namespace ArthaNiti.Infrastructure.Services
                 EmailConfirmed = false
             };
 
+            const string defaultPassword = "Admin@123" +
+                "";
             var createResult =
-                await _userManager.CreateAsync(adminUser);
+                await _userManager.CreateAsync(adminUser, defaultPassword);
 
             EnsureIdentitySuccess(createResult);
 

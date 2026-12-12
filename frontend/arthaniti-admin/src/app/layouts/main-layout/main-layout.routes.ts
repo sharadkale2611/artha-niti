@@ -8,7 +8,8 @@ export const MAIN_ROUTES: Routes = [
   {
     path: '',
     component: MainLayout,
-    canActivate: [authGuard, adminGuard],
+    //canActivate: [authGuard, adminGuard],
+    canActivate: [authGuard],
 
     children: [
 
