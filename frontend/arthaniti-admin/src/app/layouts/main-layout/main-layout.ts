@@ -145,11 +145,11 @@ export class MainLayout {
     icon: 'bi-diagram-3',
   },
 
-  // Users
+  // Staff
   {
     type: 'item',
-    text: 'Users',
-    route: '/tenant-users',
+    text: 'Staff',
+    route: '/tenant-staff',
     icon: 'bi-people',
   },
 

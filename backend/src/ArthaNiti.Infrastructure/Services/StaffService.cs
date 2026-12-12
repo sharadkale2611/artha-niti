@@ -26,11 +26,11 @@ namespace ArthaNiti.Infrastructure.Services
         // =========================================================
         // GET ALL
         // =========================================================
-        public async Task<IEnumerable<StaffResponseDto>> GetAllAsync()
+        public async Task<IEnumerable<StaffResponseDto>> GetAllAsync(int tenantId)
         {
             var staffList = await _context.Staff
                 .AsNoTracking()
-                .Where(x => !x.IsDeleted)
+                .Where(x => x.TenantId == tenantId && !x.IsDeleted)
                 .OrderBy(x => x.StaffId)
                 .ToListAsync();
 
@@ -57,12 +57,12 @@ namespace ArthaNiti.Infrastructure.Services
         // =========================================================
         // GET BY ID
         // =========================================================
-        public async Task<StaffResponseDto?> GetByIdAsync(int id)
+        public async Task<StaffResponseDto?> GetByIdAsync(int id, int tenantId)
         {
             var staff = await _context.Staff
                 .AsNoTracking()
                 .FirstOrDefaultAsync(x =>
-                    x.StaffId == id &&
+                    x.StaffId == id && x.TenantId == tenantId &&
                     !x.IsDeleted);
 
             return staff == null ? null : MapToResponse(staff);
@@ -73,9 +73,12 @@ namespace ArthaNiti.Infrastructure.Services
         // =========================================================
         public async Task<StaffResponseDto> CreateAsync(
             StaffCreateDto dto,
+            int tenantId,
             string? createdBy)
         {
-            var employeeCode = dto.EmployeeCode.Trim().ToUpperInvariant();
+            var employeeCode = string.IsNullOrWhiteSpace(dto.EmployeeCode)
+                ? await GenerateEmployeeCodeAsync(tenantId)
+                : dto.EmployeeCode.Trim().ToUpperInvariant();
             var firstName = dto.FirstName.Trim();
             var lastName = dto.LastName.Trim();
             var email = dto.Email.Trim().ToLowerInvariant();
@@ -93,7 +96,7 @@ namespace ArthaNiti.Infrastructure.Services
 
             var employeeCodeExists = await _context.Staff
                 .AnyAsync(x =>
-                    x.TenantId == dto.TenantId &&
+                    x.TenantId == tenantId &&
                     x.EmployeeCode == employeeCode &&
                     !x.IsDeleted);
 
@@ -105,7 +108,7 @@ namespace ArthaNiti.Infrastructure.Services
 
             var emailExists = await _context.Staff
                 .AnyAsync(x =>
-                    x.TenantId == dto.TenantId &&
+                    x.TenantId == tenantId &&
                     x.Email == email &&
                     !x.IsDeleted);
 
@@ -117,7 +120,7 @@ namespace ArthaNiti.Infrastructure.Services
 
             var staff = new Staff
             {
-                TenantId = dto.TenantId,
+                TenantId = tenantId,
 
                 EmployeeCode = employeeCode,
 
@@ -132,8 +135,6 @@ namespace ArthaNiti.Infrastructure.Services
                 DateOfBirth = dto.DateOfBirth,
                 DateOfJoining = dto.DateOfJoining,
 
-                ReportingTo = dto.ReportingTo,
-
                 EmploymentType = dto.EmploymentType?.Trim(),
 
                 Address = dto.Address?.Trim(),
@@ -142,7 +143,7 @@ namespace ArthaNiti.Infrastructure.Services
                 IsActive = true,
                 IsDeleted = false,
 
-                CreatedAt = DateTime.UtcNow,
+                CreatedAt = DateTime.Now,
                 CreatedBy = createdBy
             };
 
@@ -162,11 +163,12 @@ namespace ArthaNiti.Infrastructure.Services
         public async Task<StaffResponseDto?> UpdateAsync(
             int id,
             StaffUpdateDto dto,
+            int tenantId,
             string? updatedBy)
         {
             var staff = await _context.Staff
                 .FirstOrDefaultAsync(x =>
-                    x.StaffId == id &&
+                    x.StaffId == id && x.TenantId == tenantId &&
                     !x.IsDeleted);
 
             if (staff == null)
@@ -227,8 +229,6 @@ namespace ArthaNiti.Infrastructure.Services
             staff.DateOfBirth = dto.DateOfBirth;
             staff.DateOfJoining = dto.DateOfJoining;
 
-            staff.ReportingTo = dto.ReportingTo;
-
             staff.EmploymentType = dto.EmploymentType?.Trim();
 
             staff.Address = dto.Address?.Trim();
@@ -236,7 +236,7 @@ namespace ArthaNiti.Infrastructure.Services
 
             staff.IsActive = dto.IsActive;
 
-            staff.UpdatedAt = DateTime.UtcNow;
+            staff.UpdatedAt = DateTime.Now;
             staff.UpdatedBy = updatedBy;
 
             await _context.SaveChangesAsync();
@@ -253,11 +253,12 @@ namespace ArthaNiti.Infrastructure.Services
         // =========================================================
         public async Task<bool> DeleteAsync(
             int id,
+            int tenantId,
             string? deletedBy)
         {
             var staff = await _context.Staff
                 .FirstOrDefaultAsync(x =>
-                    x.StaffId == id &&
+                    x.StaffId == id && x.TenantId == tenantId &&
                     !x.IsDeleted);
 
             if (staff == null)
@@ -266,7 +267,7 @@ namespace ArthaNiti.Infrastructure.Services
             staff.IsDeleted = true;
             staff.IsActive = false;
 
-            staff.UpdatedAt = DateTime.UtcNow;
+            staff.UpdatedAt = DateTime.Now;
             staff.UpdatedBy = deletedBy;
 
             await _context.SaveChangesAsync();
@@ -281,6 +282,34 @@ namespace ArthaNiti.Infrastructure.Services
         // =========================================================
         // VALIDATION
         // =========================================================
+        private async Task<string> GenerateEmployeeCodeAsync(int tenantId)
+        {
+            var existingCodes = await _context.Staff
+                .Where(x => x.TenantId == tenantId && !x.IsDeleted)
+                .Select(x => x.EmployeeCode)
+                .ToListAsync();
+
+            var nextNumber = existingCodes
+                .Select(code => code.StartsWith("EMP-", StringComparison.OrdinalIgnoreCase)
+                    && int.TryParse(code[4..], out var number)
+                        ? number
+                        : 0)
+                .DefaultIfEmpty(0)
+                .Max() + 1;
+
+            var employeeCode = $"EMP-{nextNumber:0000}";
+            while (await _context.Staff.AnyAsync(x =>
+                x.TenantId == tenantId &&
+                x.EmployeeCode == employeeCode &&
+                !x.IsDeleted))
+            {
+                nextNumber++;
+                employeeCode = $"EMP-{nextNumber:0000}";
+            }
+
+            return employeeCode;
+        }
+
         private static void ValidateStaff(
             string employeeCode,
             string firstName,
@@ -338,11 +367,11 @@ namespace ArthaNiti.Infrastructure.Services
                     "Date of joining is required.");
 
             if (dateOfBirth.HasValue &&
-                dateOfBirth.Value.Date > DateTime.UtcNow.Date)
+                dateOfBirth.Value.Date > DateTime.Now.Date)
                 throw new InvalidOperationException(
                     "Date of birth cannot be in the future.");
 
-            if (dateOfJoining.Date > DateTime.UtcNow.Date)
+            if (dateOfJoining.Date > DateTime.Now.Date)
                 throw new InvalidOperationException(
                     "Date of joining cannot be in the future.");
 
@@ -361,8 +390,6 @@ namespace ArthaNiti.Infrastructure.Services
             {
                 StaffId = staff.StaffId,
 
-                TenantId = staff.TenantId,
-
                 EmployeeCode = staff.EmployeeCode,
 
                 FirstName = staff.FirstName,
@@ -375,8 +402,6 @@ namespace ArthaNiti.Infrastructure.Services
 
                 DateOfBirth = staff.DateOfBirth,
                 DateOfJoining = staff.DateOfJoining,
-
-                ReportingTo = staff.ReportingTo,
 
                 EmploymentType = staff.EmploymentType,
 

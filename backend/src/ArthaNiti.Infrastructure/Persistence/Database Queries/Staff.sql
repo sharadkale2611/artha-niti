@@ -23,13 +23,11 @@ BEGIN
 
         DateOfJoining DATE NOT NULL,
 
-        ReportingTo INT NULL,
-
         EmploymentType VARCHAR(50) NULL,
 
         Address VARCHAR(500) NULL,
 
-        ProfilePhoto VARCHAR(500) NULL,
+        ProfilePhoto NVARCHAR(max) NULL,
 
         IsActive BIT NOT NULL DEFAULT 1,
 

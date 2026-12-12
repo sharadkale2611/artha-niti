@@ -22,8 +22,6 @@ namespace ArthaNiti.Application.DTOs
 
         public DateTime DateOfJoining { get; set; }
 
-        public int? ReportingTo { get; set; }
-
         public string? EmploymentType { get; set; }
 
         public string? Address { get; set; }

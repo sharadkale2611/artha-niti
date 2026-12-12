@@ -148,7 +148,13 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/Organization-Profile/organization-profile-route')
       .then(m => m.ORGANIZATION_PROFILE_ROUTES)
 },
-
+{
+  path: 'tenant-staff',
+        title: 'Staff Management',
+  loadChildren: () =>
+    import('../../features/staff/staff.routes')
+      .then(m => m.STAFF_ROUTES)
+},
       // DEFAULT ROUTE
       {
         path: '',

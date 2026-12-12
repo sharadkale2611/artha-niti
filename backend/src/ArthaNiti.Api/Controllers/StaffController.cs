@@ -1,5 +1,6 @@
 ﻿using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
@@ -20,13 +21,27 @@ namespace ArthaNiti.Api.Controllers
         private string? CurrentUserId =>
             User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
+        private int CurrentTenantId
+        {
+            get
+            {
+                var tenantClaim = User.FindFirst("TenantId")?.Value
+                    ?? User.FindFirst("tenantId")?.Value;
+
+                if (!int.TryParse(tenantClaim, out var tenantId) || tenantId <= 0)
+                    throw new UnauthorizedAccessException("A valid tenant context is required.");
+
+                return tenantId;
+            }
+        }
+
         // GET ALL
         // GET: api/Staff
         [HttpGet]
         public async Task<IActionResult> GetAll()
         {
-            var result = await _service.GetAllAsync();
-            return Ok(result);
+            var result = await _service.GetAllAsync(CurrentTenantId);
+            return Ok(Success(result));
         }
 
         // GET BY TENANT
@@ -34,8 +49,11 @@ namespace ArthaNiti.Api.Controllers
         [HttpGet("tenant/{tenantId:int}")]
         public async Task<IActionResult> GetByTenantId(int tenantId)
         {
+            if (tenantId != CurrentTenantId)
+                return Forbid();
+
             var result = await _service.GetByTenantIdAsync(tenantId);
-            return Ok(result);
+            return Ok(Success(result));
         }
 
         // GET BY ID
@@ -43,12 +61,12 @@ namespace ArthaNiti.Api.Controllers
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(int id)
         {
-            var result = await _service.GetByIdAsync(id);
+            var result = await _service.GetByIdAsync(id, CurrentTenantId);
 
             if (result == null)
-                return NotFound(new { message = "Staff not found." });
+                return NotFound(Failure("Staff not found."));
 
-            return Ok(result);
+            return Ok(Success(result));
         }
 
         // CREATE
@@ -59,16 +77,16 @@ namespace ArthaNiti.Api.Controllers
         {
             try
             {
-                var result = await _service.CreateAsync(dto, CurrentUserId);
+                var result = await _service.CreateAsync(dto, CurrentTenantId, CurrentUserId);
 
                 return CreatedAtAction(
                     nameof(GetById),
                     new { id = result.StaffId },
-                    result);
+                    Success(result, "Staff created successfully."));
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(Failure(ex.Message));
             }
         }
 
@@ -81,16 +99,16 @@ namespace ArthaNiti.Api.Controllers
         {
             try
             {
-                var result = await _service.UpdateAsync(id, dto, CurrentUserId);
+                var result = await _service.UpdateAsync(id, dto, CurrentTenantId, CurrentUserId);
 
                 if (result == null)
-                    return NotFound(new { message = "Staff not found." });
+                    return NotFound(Failure("Staff not found."));
 
-                return Ok(result);
+                return Ok(Success(result, "Staff updated successfully."));
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new { message = ex.Message });
+                return BadRequest(Failure(ex.Message));
             }
         }
 
@@ -99,15 +117,25 @@ namespace ArthaNiti.Api.Controllers
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(int id)
         {
-            var result = await _service.DeleteAsync(id, CurrentUserId);
+            var result = await _service.DeleteAsync(id, CurrentTenantId, CurrentUserId);
 
             if (!result)
-                return NotFound(new { message = "Staff not found." });
+                return NotFound(Failure("Staff not found."));
 
-            return Ok(new
-            {
-                message = "Staff deleted successfully."
-            });
+            return Ok(Success(result, "Staff deleted successfully."));
         }
+
+        private static ApiResponse<T> Success<T>(T data, string message = "") => new()
+        {
+            Success = true,
+            Message = message,
+            Data = data
+        };
+
+        private static ApiResponse<object> Failure(string message) => new()
+        {
+            Success = false,
+            Message = message
+        };
     }
 }

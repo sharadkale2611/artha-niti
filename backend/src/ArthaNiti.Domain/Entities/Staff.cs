@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations.Schema;
 using System.Text;
 
 namespace ArthaNiti.Domain.Entities
@@ -41,15 +42,13 @@ namespace ArthaNiti.Domain.Entities
         [Required]
         public DateTime DateOfJoining { get; set; }
 
-        public int? ReportingTo { get; set; }
-
         [MaxLength(50)]
         public string? EmploymentType { get; set; }
 
         [MaxLength(500)]
         public string? Address { get; set; }
 
-        [MaxLength(500)]
+        [Column(TypeName = "nvarchar(max)")]
         public string? ProfilePhoto { get; set; }
 
         [Required]

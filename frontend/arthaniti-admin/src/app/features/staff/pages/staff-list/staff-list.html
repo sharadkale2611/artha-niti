@@ -1,0 +1,33 @@
+<div class="staff-page">
+  <div class="page-header">
+    <div><p class="page-eyebrow">ARTHANITI PLATFORM</p><h2>Staff Management</h2><p>Manage staff records.</p></div>
+    <button class="primary-btn" type="button" (click)="openCreateDialog()"><span aria-hidden="true">+</span> Add Staff</button>
+  </div>
+
+  <div *ngIf="loading" class="message">Loading staff...</div>
+  <div *ngIf="errorMessage && !loading" class="error-message">{{ errorMessage }} <button type="button" (click)="loadStaff()">Retry</button></div>
+  <div *ngIf="successMessage && !loading" class="success-message" role="status">{{ successMessage }}</div>
+
+  <section class="table-container" *ngIf="!loading && !errorMessage">
+    <div class="toolbar">
+      <label class="search-box"><span class="search-icon" aria-hidden="true">⌕</span><input type="search" placeholder="Search employee code, name, email, mobile..." [(ngModel)]="searchText" (ngModelChange)="onSearchChange()" aria-label="Search staff" /></label>
+      <span class="result-count">{{ filteredStaff.length }} staff members</span>
+    </div>
+    <div class="table-scroll">
+      <table>
+        <thead><tr><th>EMPLOYEE CODE</th><th>EMPLOYEE NAME</th><th>EMAIL</th><th>MOBILE</th><th>GENDER</th><th>DATE OF JOINING</th><th>EMPLOYMENT TYPE</th><th>STATUS</th><th>ACTIONS</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let item of paginatedStaff; trackBy: trackByStaffId">
+            <td>{{ item.employeeCode }}</td><td><div class="staff-info"><span class="avatar">{{ item.firstName?.charAt(0) }}{{ item.lastName?.charAt(0) }}</span><strong>{{ staffName(item) }}</strong></div></td><td>{{ item.email }}</td><td>{{ item.mobile }}</td><td>{{ item.gender || '—' }}</td><td>{{ item.dateOfJoining | date:'dd MMM yyyy' }}</td><td>{{ item.employmentType || '—' }}</td>
+            <td><span class="status-badge" [class.active]="item.isActive" [class.inactive]="!item.isActive"><span class="status-dot"></span>{{ item.isActive ? 'Active' : 'Inactive' }}</span></td>
+            <td class="actions-cell"><button type="button" class="icon-button" title="View staff" [attr.aria-label]="'View ' + staffName(item)" (click)="openStaffDialog(item, 'view')"><i class="bi bi-eye" aria-hidden="true"></i></button><button type="button" class="icon-button" title="Edit staff" [attr.aria-label]="'Edit ' + staffName(item)" (click)="openStaffDialog(item, 'edit')"><i class="bi bi-pencil" aria-hidden="true"></i></button><button type="button" class="icon-button delete-action" title="Delete staff" [disabled]="pendingActions.has(item.staffId)" [attr.aria-label]="'Delete ' + staffName(item)" (click)="deleteStaff(item)"><i class="bi bi-trash3" aria-hidden="true"></i></button></td>
+          </tr>
+          <tr *ngIf="filteredStaff.length === 0"><td colspan="9" class="empty-state">No staff found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination"><div class="pagination-summary"><span>Showing {{ filteredStaff.length === 0 ? 0 : (currentPage - 1) * pageSize + 1 }} - {{ (currentPage - 1) * pageSize + paginatedStaff.length }} of {{ filteredStaff.length }}</span><label>Rows <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="10">10</option><option [ngValue]="25">25</option><option [ngValue]="50">50</option></select></label></div><div class="pagination-controls"><span>Page {{ currentPage }} of {{ totalPages }}</span><button type="button" aria-label="Previous page" [disabled]="currentPage === 1" (click)="previousPage()">‹</button><button type="button" aria-label="Next page" [disabled]="currentPage >= totalPages" (click)="nextPage()">›</button></div></div>
+  </section>
+</div>
+
+<app-staff-dialog *ngIf="showDialog" [mode]="dialogMode" [staff]="selectedStaff" [employeeCodePreview]="nextEmployeeCode" [isSaving]="saving" [saveErrorMessage]="dialogErrorMessage" (save)="saveStaff($event)" (close)="closeDialog()"></app-staff-dialog>

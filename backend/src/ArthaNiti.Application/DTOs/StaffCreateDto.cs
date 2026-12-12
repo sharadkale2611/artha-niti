@@ -6,9 +6,7 @@ namespace ArthaNiti.Application.DTOs
 {
     public class StaffCreateDto
     {
-        public int TenantId { get; set; }
-
-        public string EmployeeCode { get; set; } = string.Empty;
+        public string? EmployeeCode { get; set; }
 
         public string FirstName { get; set; } = string.Empty;
 
@@ -23,8 +21,6 @@ namespace ArthaNiti.Application.DTOs
         public DateTime? DateOfBirth { get; set; }
 
         public DateTime DateOfJoining { get; set; }
-
-        public int? ReportingTo { get; set; }
 
         public string? EmploymentType { get; set; }
 
