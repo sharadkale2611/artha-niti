@@ -19,7 +19,8 @@ export class MainLayout {
   private readonly authService = inject(AuthService);
   private readonly storedUser = this.authService.getStoredUser();
 
-  readonly menu: MenuNode[] = [
+ // readonly menu: MenuNode[] = [
+ private readonly superAdminMenu: MenuNode[] = [
     { type: 'item', text: 'Dashboard', route: '/dashboard', icon: 'bi-speedometer' },
     // {
     //   type: 'group',
@@ -118,6 +119,100 @@ export class MainLayout {
   icon: 'bi bi-grid-3x3-gap',
 }
   ];
+
+  private readonly userMenu: MenuNode[] = [
+  // Dashboard
+  {
+    type: 'item',
+    text: 'Dashboard',
+    route: '/dashboard',
+    icon: 'bi-speedometer',
+  },
+
+  // Organization Profile
+  {
+    type: 'item',
+    text: 'Organization Profile',
+    route: '/organization-profile',
+    icon: 'bi-building',
+  },
+
+  // Branches
+  {
+    type: 'item',
+    text: 'Branches',
+    route: '/branches',
+    icon: 'bi-diagram-3',
+  },
+
+  // Users
+  {
+    type: 'item',
+    text: 'Users',
+    route: '/tenant-users',
+    icon: 'bi-people',
+  },
+
+  // Roles & Permissions
+  {
+    type: 'item',
+    text: 'Roles & Permissions',
+    route: '/user-roles',
+    icon: 'bi-shield-lock',
+  },
+
+  // Subscription
+  {
+    type: 'item',
+    text: 'Subscription',
+    route: '/subscription',
+    icon: 'bi-arrow-repeat',
+  },
+
+  // Modules & Features
+  {
+    type: 'item',
+    text: 'Modules & Features',
+    route: '/modules-features',
+    icon: 'bi-puzzle',
+  },
+
+  // Usage & Limits
+  {
+    type: 'item',
+    text: 'Usage & Limits',
+    route: '/usage-limits',
+    icon: 'bi-speedometer2',
+  },
+
+  // Billing & Payments
+  {
+    type: 'item',
+    text: 'Billing & Payments',
+    route: '/billing',
+    icon: 'bi-receipt',
+  },
+
+  // Activity Log
+  {
+    type: 'item',
+    text: 'Activity Log',
+    route: '/activity-log',
+    icon: 'bi-clock-history',
+  },
+
+  // Settings
+  {
+    type: 'item',
+    text: 'Settings',
+    route: '/settings',
+    icon: 'bi-gear',
+  },
+];
+readonly menu: MenuNode[] =
+  this.storedUser?.roles?.includes('SuperAdmin')
+    ? this.superAdminMenu
+    : this.userMenu;
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',
     image: 'assets/images/admin-avatar.png',
