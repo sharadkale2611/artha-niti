@@ -142,6 +142,12 @@ export const MAIN_ROUTES: Routes = [
       '../../features/tenant-module/tenant-module.routes'
     ).then(m => m.TENANTMODULE_LISTCOMPONENET_ROUTES),
 },
+{
+  path: 'organization-profile',
+  loadChildren: () =>
+    import('../../features/Organization-Profile/organization-profile-route')
+      .then(m => m.ORGANIZATION_PROFILE_ROUTES)
+},
 
       // DEFAULT ROUTE
       {
