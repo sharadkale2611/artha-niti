@@ -174,7 +174,9 @@ namespace ArthaNiti.Infrastructure.Services
                     BusinessType = organization.BusinessType?.Trim(),
 
                     Slug = subdomain,
-
+                    // Contact Email and PhoneNumber
+                    Email = dto.Contact.Email?.Trim().ToLowerInvariant(),
+                    PhoneNumber = dto.Contact.PhoneNumber?.Trim(),
                     Status = 1,
                     IsActive = true
                 },
@@ -534,6 +536,9 @@ namespace ArthaNiti.Infrastructure.Services
                 organization.BusinessType?.Trim();
 
             tenant.Slug = subdomain;
+            // Update Email and PhoneNumber
+            tenant.Email = dto.Contact.Email?.Trim().ToLowerInvariant();
+            tenant.PhoneNumber = dto.Contact.PhoneNumber?.Trim();
 
             tenant.UpdatedAt = now;
             tenant.UpdatedBy = updatedBy;
