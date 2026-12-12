@@ -1,0 +1,353 @@
+
+<div class="tenant-role-container">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div class="header-title">
+      <div class="header-icon">
+        <i class="bi bi-person-lock"></i>
+      </div>
+
+      <div>
+        <h2>Tenant User Role Assignment</h2>
+        <p>Manage tenant users and assign roles</p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="refresh()"
+        [disabled]="isLoading">
+        <i class="bi bi-arrow-clockwise"></i>
+        Refresh
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="openRoleModal()">
+        <i class="bi bi-plus-lg"></i>
+        Add Role
+      </button>
+    </div>
+  </div>
+
+  <!-- Alerts -->
+  <div class="alert alert-success" *ngIf="successMessage">
+    <i class="bi bi-check-circle"></i>
+    {{ successMessage }}
+
+    <button
+      type="button"
+      class="alert-close"
+      (click)="successMessage = ''">
+      ×
+    </button>
+  </div>
+
+  <div class="alert alert-danger" *ngIf="errorMessage">
+    <i class="bi bi-exclamation-circle"></i>
+    {{ errorMessage }}
+
+    <button
+      type="button"
+      class="alert-close"
+      (click)="errorMessage = ''">
+      ×
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-cards">
+
+    <div class="summary-card">
+      <div class="summary-icon users-icon">
+        <i class="bi bi-people"></i>
+      </div>
+      <div>
+        <span>Total Users</span>
+        <h3>{{ tenantUsers.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon roles-icon">
+        <i class="bi bi-shield-check"></i>
+      </div>
+      <div>
+        <span>Total Roles</span>
+        <h3>{{ tenantRoles.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon assigned-icon">
+        <i class="bi bi-person-check"></i>
+      </div>
+      <div>
+        <span>Active Assignments</span>
+        <h3>{{ activeAssignmentCount }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Table Card -->
+  <div class="content-card">
+
+    <div class="table-toolbar">
+
+      <div>
+        <h3>Tenant Users</h3>
+        <p>Click the checkbox to assign or remove a role.</p>
+      </div>
+
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+
+        <input
+          type="text"
+          placeholder="Search User ID, Tenant ID or Tenant Name..."
+          [(ngModel)]="searchText"
+          (ngModelChange)="onSearch()">
+      </div>
+
+    </div>
+
+    <!-- Table -->
+    <div class="table-responsive">
+
+      <table class="table role-table">
+
+        <thead>
+          <tr>
+            <th>User ID</th>
+            <!-- <th>Tenant ID</th>
+            <th>Tenant Name</th> -->
+
+            <th
+              *ngFor="let role of tenantRoles"
+              class="role-column">
+              {{ role.name }}
+            </th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <!-- Loading -->
+          <tr *ngIf="isLoading">
+            <td
+              [attr.colspan]="tenantRoles.length + 3"
+              class="empty-state">
+
+              <div class="spinner-border spinner-border-sm"></div>
+              <span class="ms-2">Loading data...</span>
+            </td>
+          </tr>
+
+          <!-- No Users -->
+          <tr *ngIf="!isLoading && paginatedUsers.length === 0">
+            <td
+              [attr.colspan]="tenantRoles.length + 3"
+              class="empty-state">
+
+              <i class="bi bi-inbox"></i>
+              <p>No tenant users found.</p>
+            </td>
+          </tr>
+
+          <!-- User Rows -->
+          <tr *ngFor="let user of paginatedUsers">
+
+            <td>
+              <strong>{{ user.userId || '-' }}</strong>
+            </td>
+<!-- 
+            <td>
+              {{ user.tenantId }}
+            </td>
+
+            <td>
+              {{ getTenantName(user.tenantId) }}
+            </td> -->
+
+            <!-- Dynamic Role Checkboxes -->
+            <td
+              *ngFor="let role of tenantRoles"
+              class="checkbox-cell">
+
+              <input
+                type="checkbox"
+                class="form-check-input role-checkbox"
+                [checked]="isRoleAssigned(user.tenantUserId, role.tenantRoleId)"
+                (change)="toggleRole(user, role, $event)"
+                [title]="'Assign ' + role.name + ' to ' + user.userId">
+            </td>
+
+          </tr>
+
+          <!-- No Roles -->
+          <tr *ngIf="
+            !isLoading &&
+            tenantUsers.length > 0 &&
+            tenantRoles.length === 0
+          ">
+            <td colspan="3" class="empty-state">
+              <i class="bi bi-shield-exclamation"></i>
+              <p>No active tenant roles found. Click Add Role to create one.</p>
+            </td>
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- Pagination -->
+    <div
+      class="pagination-container"
+      *ngIf="!isLoading && filteredUsers.length > 0">
+
+      <span>
+        Showing {{ paginatedUsers.length }} of
+        {{ filteredUsers.length }} users
+      </span>
+
+      <div class="pagination-actions">
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          (click)="previousPage()"
+          [disabled]="currentPage === 1">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <span>Page {{ currentPage }} of {{ totalPages }}</span>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-secondary"
+          (click)="nextPage()"
+          [disabled]="currentPage >= totalPages">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Add Role Modal -->
+<div
+  class="modal-backdrop-custom"
+  *ngIf="showRoleModal">
+
+  <div class="role-modal">
+
+    <div class="modal-header-custom">
+
+      <div>
+        <h3>
+          <i class="bi bi-shield-plus"></i>
+          Add New Role
+        </h3>
+        <p>Create a new tenant role</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        (click)="closeRoleModal()">
+        ×
+      </button>
+
+    </div>
+
+    <form (ngSubmit)="addRole()">
+
+      <div class="modal-body-custom">
+
+        <div class="form-group">
+          <label>
+            Role Name <span>*</span>
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Enter role name"
+            name="roleName"
+            [(ngModel)]="newRole.name"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>
+            Role Code <span>*</span>
+          </label>
+
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Enter role code"
+            name="roleCode"
+            [(ngModel)]="newRole.code"
+            required>
+        </div>
+
+        <div class="form-group">
+          <label>Description</label>
+
+          <textarea
+            class="form-control"
+            rows="3"
+            placeholder="Enter role description"
+            name="roleDescription"
+            [(ngModel)]="newRole.description">
+          </textarea>
+        </div>
+
+      </div>
+
+      <div class="modal-footer-custom">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="closeRoleModal()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="isSaving">
+
+          <span
+            *ngIf="isSaving"
+            class="spinner-border spinner-border-sm">
+          </span>
+
+          <i
+            *ngIf="!isSaving"
+            class="bi bi-check-lg">
+          </i>
+
+          Save Role
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

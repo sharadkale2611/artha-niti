@@ -59,6 +59,8 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<State> States { get; set; }
 
     public DbSet<City> Cities { get; set; }
+
+    public DbSet<TenantUser_Roles> TenantUser_Roles { get; set; }
     // DbSet-End
 }
 

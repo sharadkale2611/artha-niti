@@ -116,6 +116,12 @@ export class MainLayout {
   text: 'Tenant Module',
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
+},
+ {
+  type: 'item',
+  text: 'TenantUser-Role',
+  route: '/tenantuser-role-list',
+  icon: 'bi bi-person-lock',
 }
   ];
   readonly user: TopbarUser = {

@@ -141,6 +141,13 @@ export const MAIN_ROUTES: Routes = [
       '../../features/tenant-module/tenant-module.routes'
     ).then(m => m.TENANTMODULE_LISTCOMPONENET_ROUTES),
 },
+{
+  path: 'tenantuser-role-list',
+  loadChildren: () =>
+    import(
+      '../../features/tenantuser-role/tenantuser-role.routes'
+    ).then(m => m.TENANTUSER_ROLESCOMPONENET_ROUTES),
+},
 
       // DEFAULT ROUTE
       {
