@@ -151,21 +151,14 @@
                   MODULE
                 </th>
 
-                <th class="text-center plan-column">
-                  FREE TRIAL
-                </th>
+                 <!-- DYNAMIC SUBSCRIPTION PLAN COLUMNS -->
+                <th
+                  *ngFor="let plan of subscriptionPlans; trackBy: trackByPlanId"
+                   class="text-center plan-column">
 
-                <th class="text-center plan-column">
-                  STARTER
-                </th>
+                  {{ plan.planName | uppercase }}
 
-                <th class="text-center plan-column">
-                  PROFESSIONAL
-                </th>
-
-                <th class="text-center plan-column">
-                  ENTERPRISE
-                </th>
+               </th>
 
                 <th class="text-center action-column">
                   ACTION
@@ -194,9 +187,21 @@
                   </div>
 
                 </td>
+                <td
+              *ngFor="let plan of subscriptionPlans; trackBy: trackByPlanId"
+              class="text-center">
 
+               <input
+                 type="checkbox"
+                 class="form-check-input module-status-checkbox"
+                [checked]="isIncluded(row, plan.subscriptionPlanId)"
+                (change)="onPlanAccessChange(row, plan.subscriptionPlanId, $event)"
+                [disabled]="isSaving"
+                [attr.aria-label]="row.moduleName + ' - ' + plan.planName">
+
+              </td>
                 <!-- FREE TRIAL -->
-                <td class="text-center">
+                <!-- <td class="text-center">
 
                   <input
                     type="checkbox"
@@ -205,10 +210,10 @@
                     disabled
                     [attr.aria-label]="row.moduleName + ' - Free Trial'">
 
-                </td>
+                </td> -->
 
                 <!-- STARTER -->
-                <td class="text-center">
+                <!-- <td class="text-center">
 
                   <input
                     type="checkbox"
@@ -217,10 +222,10 @@
                     disabled
                     [attr.aria-label]="row.moduleName + ' - Starter'">
 
-                </td>
+                </td> -->
 
                 <!-- PROFESSIONAL -->
-                <td class="text-center">
+                <!-- <td class="text-center">
 
                   <input
                     type="checkbox"
@@ -229,10 +234,10 @@
                     disabled
                     [attr.aria-label]="row.moduleName + ' - Professional'">
 
-                </td>
+                </td> -->
 
                 <!-- ENTERPRISE -->
-                <td class="text-center">
+                <!-- <td class="text-center">
 
                   <input
                     type="checkbox"
@@ -241,7 +246,7 @@
                     disabled
                     [attr.aria-label]="row.moduleName + ' - Enterprise'">
 
-                </td>
+                </td> -->
 
                 <!-- ACTION -->
                 <td class="text-center">

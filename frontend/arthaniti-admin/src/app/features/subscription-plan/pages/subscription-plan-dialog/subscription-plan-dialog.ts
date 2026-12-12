@@ -41,6 +41,17 @@ export class SubscriptionPlanDialogComponent implements OnChanges {
     }
   }
 
+onMonthlyPriceChange(): void {
+  const monthly = Number(this.form.monthlyPrice) || 0;
+
+  this.form.annualPrice = this.form.isFree
+    ? 0
+    : monthly * 12;
+
+  console.log('Monthly:', this.form.monthlyPrice);
+  console.log('Annual:', this.form.annualPrice);
+}
+
   private generatePlanCode(name: string): string {
     return name
       .normalize('NFD')
@@ -107,12 +118,22 @@ export class SubscriptionPlanDialogComponent implements OnChanges {
     };
   }
 
+  // onFreeChange(isFree: boolean): void {
+  //   if (isFree) {
+  //     this.form.monthlyPrice = 0;
+  //     this.form.annualPrice = 0;
+  //   }
+  // }
   onFreeChange(isFree: boolean): void {
-    if (isFree) {
-      this.form.monthlyPrice = 0;
-      this.form.annualPrice = 0;
-    }
+  if (isFree) {
+    this.form.monthlyPrice = 0;
+    this.form.annualPrice = 0;
+  } else {
+    this.form.annualPrice = Number(
+      (this.form.monthlyPrice * 12).toFixed(2)
+    );
   }
+}
 
   onUsersUnlimitedChange(isUnlimited: boolean): void {
     this.form.maxUsers = isUnlimited ? null : 1;
