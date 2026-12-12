@@ -225,4 +225,67 @@ public class TenantController : ControllerBase
             Errors = new List<string> { message }
         };
     }
+
+    // GET: api/Tenant/my-organization
+    [Authorize]
+    [HttpGet("my-organization")]
+    public async Task<IActionResult> GetMyOrganization(
+        CancellationToken cancellationToken)
+    {
+        try
+        {
+            var result = await _service.GetMyOrganizationAsync(
+                cancellationToken);
+
+            if (result == null)
+                return NotFound(Failure("Organization profile not found."));
+
+            return Ok(Success(
+                "Organization profile retrieved successfully.", result));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(Failure(ex.Message));
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            return ServerError(ex);
+        }
+    }
+
+    
+    // PUT: api/Tenant/my-organization
+    [Authorize]
+    [HttpPut("my-organization")]
+    public async Task<IActionResult> UpdateMyOrganization(
+        [FromBody] OrganizationProfileUpdateDto dto,
+        CancellationToken cancellationToken)
+    {
+        if (!ModelState.IsValid)
+            return ValidationProblem(ModelState);
+
+        try
+        {
+            var result = await _service.UpdateMyOrganizationAsync(
+                dto, cancellationToken);
+
+            if (result == null)
+                return NotFound(Failure("Organization profile not found."));
+
+            return Ok(Success(
+                "Organization profile updated successfully.", result));
+        }
+        catch (UnauthorizedAccessException ex)
+        {
+            return Unauthorized(Failure(ex.Message));
+        }
+        catch (InvalidOperationException ex)
+        {
+            return Conflict(Failure(ex.Message));
+        }
+        catch (Exception ex) when (!cancellationToken.IsCancellationRequested)
+        {
+            return ServerError(ex);
+        }
+    }
 }

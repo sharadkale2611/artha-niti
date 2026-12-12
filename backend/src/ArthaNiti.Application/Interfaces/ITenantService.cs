@@ -31,5 +31,16 @@ public interface ITenantService
     int id,
     IFormFile logo,
     CancellationToken cancellationToken = default);
+
+    Task<OrganizationProfileResponseDto?> GetMyOrganizationAsync(
+    CancellationToken cancellationToken = default);
+
+    Task<OrganizationProfileResponseDto> CreateMyOrganizationAsync(
+        OrganizationProfileCreateDto dto,
+        CancellationToken cancellationToken = default);
+
+    Task<OrganizationProfileResponseDto?> UpdateMyOrganizationAsync(
+        OrganizationProfileUpdateDto dto,
+        CancellationToken cancellationToken = default);
 }
 
