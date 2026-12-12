@@ -56,9 +56,7 @@
 
   } @else {
 
-    <!-- ========================================== -->
     <!-- ONBOARDING STEPS -->
-    <!-- ========================================== -->
 
     <ol class="steps" aria-label="Onboarding progress">
 
@@ -89,16 +87,13 @@
 
       @switch (step) {
 
-        <!-- ====================================== -->
         <!-- STEP 1 : ORGANIZATION -->
-        <!-- ====================================== -->
 
         @case (0) {
 
           <div class="grid">
 
             <label>
-
               Organization name *
 
               <input
@@ -107,22 +102,18 @@
                 maxlength="200"
                 pattern=".*\S.*"
                 required>
-
             </label>
 
             <label>
-
               Display name
 
               <input
                 name="displayName"
                 [(ngModel)]="form.organization.displayName"
                 maxlength="200">
-
             </label>
 
             <label>
-
               Business type
 
               <select
@@ -139,19 +130,15 @@
                 }
 
                 @for (type of businessTypes; track type) {
-
                   <option [value]="type">
                     {{ type }}
                   </option>
-
                 }
 
               </select>
-
             </label>
 
             <label>
-
               Tenant code *
 
               <input
@@ -160,11 +147,9 @@
                 maxlength="50"
                 pattern=".*\S.*"
                 required>
-
             </label>
 
             <label>
-
               Subdomain *
 
               <span class="suffix">
@@ -180,23 +165,19 @@
                 <span>.arthaniti.in</span>
 
               </span>
-
             </label>
 
           </div>
 
         }
 
-        <!-- ====================================== -->
         <!-- STEP 2 : CONTACT -->
-        <!-- ====================================== -->
 
         @case (1) {
 
           <div class="grid">
 
             <label>
-
               Contact person *
 
               <input
@@ -205,57 +186,127 @@
                 maxlength="150"
                 pattern=".*\S.*"
                 required>
-
             </label>
 
-            <label>
+            <!-- EMAIL VALIDATION -->
 
+            <label>
               Email *
 
               <input
                 type="email"
                 name="contactEmail"
                 [(ngModel)]="form.contact.email"
+                #contactEmail="ngModel"
                 maxlength="256"
-                required>
+                required
+                email
+                pattern="[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,}"
+                oninput="this.value = this.value.toLowerCase().replace(/[^a-z0-9@.]/g, '')"
+                placeholder="Enter email address">
 
-            </label>
+              <small
+                class="text-danger"
+                *ngIf="contactEmail.touched && contactEmail.errors?.['required']">
+
+                Email is required.
+
+              </small>
+
+              <small
+                class="text-danger"
+                *ngIf="contactEmail.touched && contactEmail.errors?.['email']">
+
+                Please enter a valid email address.
+
+              </small>
+
+              <small
+                class="text-danger"
+                *ngIf="contactEmail.touched && contactEmail.errors?.['maxlength']">
+
+                Email cannot exceed 256 characters.
+
+              </small>
+
+            </label>  
+
+            <!-- MOBILE NUMBER VALIDATION -->
 
             <label>
-
               Mobile number *
 
               <input
                 type="tel"
                 name="phoneNumber"
                 [(ngModel)]="form.contact.phoneNumber"
-                maxlength="30"
-                required>
+                #phoneNumber="ngModel"
+                maxlength="10"
+                minlength="10"
+                pattern="[6-9][0-9]{9}"
+                inputmode="numeric"
+                required
+                oninput="this.value = this.value.replace(/[^0-9]/g, '').slice(0, 10)"
+                placeholder="Enter 10 digit mobile number">
+
+              <small
+                class="text-danger"
+                *ngIf="phoneNumber.touched && phoneNumber.errors?.['required']">
+
+                Mobile number is required.
+
+              </small>
+
+              <small
+                class="text-danger"
+                *ngIf="phoneNumber.touched && phoneNumber.invalid && !phoneNumber.errors?.['required']">
+
+                Enter a valid 10-digit Indian mobile number.
+
+              </small>
 
             </label>
 
             <label>
-
               GSTIN
 
               <input
                 name="gstin"
                 [(ngModel)]="form.contact.gstin"
                 maxlength="15">
-
             </label>
 
-            <label>
+            <!-- PAN VALIDATION -->
 
-              PAN
+             <label>
+              Pan
+ 
+            <input
+  type="text"
+  name="pan"
+  [(ngModel)]="form.contact.pan"
+  #pan="ngModel"
+  maxlength="10"
+  minlength="10"
+  pattern="[A-Z]{5}[0-9]{4}[A-Z]"
+  oninput="
+    let value = this.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
+    let letters = value.replace(/[^A-Z]/g, '').slice(0, 5);
+    let numbers = value.replace(/[^0-9]/g, '').slice(0, 4);
+    let lastLetter = value.length > 9 ? value.slice(-1).replace(/[^A-Z]/g, '') : '';
+    this.value = (letters + numbers + lastLetter).slice(0, 10);
+  "
+  placeholder="ABCDE1234F">
 
-              <input
-                name="pan"
-                [(ngModel)]="form.contact.pan"
-                maxlength="10">
-
-            </label>
-
+<div *ngIf="pan.invalid && (pan.dirty || pan.touched)" class="text-danger">
+  <small *ngIf="pan.errors?.['pattern']">
+    PAN must be in format ABCDE1234F (5 letters, 4 numbers, 1 letter).
+  </small>
+  <small *ngIf="pan.errors?.['minlength']">
+    PAN must contain exactly 10 characters.
+  </small>
+</div>
+</label>
             <!-- STATE DROPDOWN -->
 
             <label>
@@ -266,24 +317,22 @@
                 [ngModel]="selectedStateId()"
                 (ngModelChange)="onStateChange($event)"
                 [disabled]="statesLoading() || !!statesError()"
-                required
-              >
+                required>
 
                 <option [ngValue]="null">
                   {{ statesLoading() ? 'Loading states...' : 'Select State' }}
                 </option>
 
                 @for (state of states(); track state.stateId) {
-
                   <option [ngValue]="state.stateId">
                     {{ state.stateName }}
                   </option>
-
                 }
 
               </select>
 
               @if (statesError()) {
+
                 <small class="text-danger">
                   {{ statesError() }}
                 </small>
@@ -291,10 +340,10 @@
                 <button type="button" (click)="loadStates()">
                   Retry
                 </button>
+
               }
 
             </label>
-
 
             <!-- CITY DROPDOWN -->
 
@@ -309,33 +358,31 @@
                   citiesLoading() ||
                   !!citiesError()
                 "
-                required
-              >
+                required>
 
                 <option value="">
                   {{ citiesLoading() ? 'Loading cities...' : 'Select City' }}
                 </option>
 
                 @for (city of cities(); track city.cityId) {
-
                   <option [value]="city.cityName">
                     {{ city.cityName }}
                   </option>
-
                 }
 
               </select>
 
               @if (citiesError()) {
+
                 <small class="text-danger">
                   {{ citiesError() }}
                 </small>
+
               }
 
             </label>
 
             <label>
-
               PIN code
 
               <input
@@ -344,171 +391,210 @@
                 maxlength="6"
                 inputmode="numeric"
                 pattern="[0-9]{6}">
-
             </label>
 
             <label class="wide">
-
               Address
 
               <input
                 name="address"
                 [(ngModel)]="form.contact.address"
                 maxlength="500">
-
             </label>
 
           </div>
 
         }
 
-        <!-- ====================================== -->
         <!-- STEP 3 : ADMINISTRATOR -->
-        <!-- ====================================== -->
 
         @case (2) {
+
           @if (editMode() && hasAdministrator()) {
-            <div class="info-message">Administrator email changes require a separate verification workflow.</div>
+
+            <div class="info-message">
+              Administrator email changes require a separate verification workflow.
+            </div>
+
           }
+
           <div class="grid two">
-            <label>Administrator name *
-              <input name="adminName" [(ngModel)]="form.administrator.fullName"
-                maxlength="150" pattern=".*\S.*" required>
+
+            <label>
+              Administrator name *
+
+              <input
+                name="adminName"
+                [(ngModel)]="form.administrator.fullName"
+                maxlength="150"
+                pattern=".*\S.*"
+                required>
             </label>
-            <label>Administrator email *
-              <input type="email" name="adminEmail" [(ngModel)]="form.administrator.email"
-                maxlength="256" [readOnly]="editMode() && hasAdministrator()" required>
+
+            <label>
+              Administrator email *
+
+              <input
+                type="email"
+                name="adminEmail"
+                [(ngModel)]="form.administrator.email"
+                maxlength="256"
+                [readOnly]="editMode() && hasAdministrator()"
+                required>
             </label>
-            <label>Administrator role
-              <select name="roleCode" [(ngModel)]="form.administrator.roleCode" required>
-                <option value="TenantAdmin">Tenant Admin</option>
+
+            <label>
+              Administrator role
+
+              <select
+                name="roleCode"
+                [(ngModel)]="form.administrator.roleCode"
+                required>
+
+                <option value="TenantAdmin">
+                  Tenant Admin
+                </option>
+
               </select>
             </label>
+
           </div>
+
         }
 
-        <!-- ====================================== -->
         <!-- STEP 4 : SUBSCRIPTION PLAN -->
-        <!-- ====================================== -->
 
         @case (3) {
+
           @if (editMode()) {
+
             <div class="info-message">
+
               Existing plan changes are subject to backend billing rules.
               Active or trial subscriptions require a separate plan change workflow.
+
             </div>
+
             @if (subscriptionPlanId() !== null) {
+
               <div class="tile">
+
                 <small>Existing subscription</small>
+
                 <strong>Plan ID: {{ subscriptionPlanId() }}</strong>
-                <button type="button" (click)="keepExistingPlan()">Keep existing plan</button>
+
+                <button
+                  type="button"
+                  (click)="keepExistingPlan()">
+
+                  Keep existing plan
+
+                </button>
+
               </div>
+
             }
+
           }
-            @if (plansLoading()) {
 
-              <p role="status">
-                Loading subscription plans...
-              </p>
+          @if (plansLoading()) {
 
-            } @else if (
-              plansError() ||
-              availablePlans().length === 0
-            ) {
+            <p role="status">
+              Loading subscription plans...
+            </p>
 
-              <p role="alert">
+          } @else if (
+            plansError() ||
+            availablePlans().length === 0
+          ) {
 
-                {{ plansError() ||
-                    'No active subscription plans are available.' }}
+            <p role="alert">
+              {{ plansError() ||
+                  'No active subscription plans are available.' }}
+            </p>
 
-              </p>
+            <button
+              type="button"
+              (click)="loadPlans()">
 
-              <button
-                type="button"
-                (click)="loadPlans()">
+              Refresh plans
 
-                Refresh plans
+            </button>
 
-              </button>
+          } @else {
 
-            } @else {
+            <div class="grid two">
 
-              <div class="grid two">
+              @for (
+                plan of availablePlans();
+                track plan.subscriptionPlanId
+              ) {
 
-                @for (
-                  plan of availablePlans();
-                  track plan.subscriptionPlanId
-                ) {
+                <label class="tile plan-tile">
 
-                  <label class="tile plan-tile">
+                  <input
+                    type="radio"
+                    name="plan"
+                    [value]="plan.subscriptionPlanId"
+                    [checked]="form.planId === plan.subscriptionPlanId"
+                    (change)="selectPlan(plan.subscriptionPlanId)">
 
-                    <input
-                      type="radio"
-                      name="plan"
-                      [value]="plan.subscriptionPlanId"
-                      [checked]="form.planId === plan.subscriptionPlanId"
-                      (change)="selectPlan(plan.subscriptionPlanId)">
+                  <strong class="plan-title">
 
-                    <strong class="plan-title">
+                    {{ plan.name }} ·
 
-                      {{ plan.name }} ·
+                    {{ plan.monthlyPrice
+                        | currency:plan.currencyCode:'symbol':'1.0-2' }}
 
-                      {{ plan.monthlyPrice
-                          | currency:plan.currencyCode:'symbol':'1.0-2' }}
+                    /mo
 
-                      /mo
+                  </strong>
 
-                    </strong>
+                  @if (plan.description) {
 
-                    @if (plan.description) {
-
-                      <small>
-                        {{ plan.description }}
-                      </small>
-
-                    }
-
-                    <small class="plan-features">
-
-                      {{ plan.isUsersUnlimited
-                          ? 'Unlimited'
-                          : (plan.maxUsers ?? 'Not specified') }}
-
-                      users ·
-
-                      {{ plan.isBranchesUnlimited
-                          ? 'Unlimited'
-                          : (plan.maxBranches ?? 'Not specified') }}
-
-                      branches ·
-
-                      {{ plan.isStorageUnlimited
-                          ? 'Unlimited storage'
-                          : plan.storageGb !== null
-                            ? plan.storageGb + ' GB'
-                            : 'Storage not specified' }}
-
-                      @if (plan.trialDays > 0) {
-
-                        · {{ plan.trialDays }} day trial
-
-                      }
-
+                    <small>
+                      {{ plan.description }}
                     </small>
 
-                  </label>
+                  }
 
-                }
+                  <small class="plan-features">
 
-              </div>
+                    {{ plan.isUsersUnlimited
+                        ? 'Unlimited'
+                        : (plan.maxUsers ?? 'Not specified') }}
 
-            }
+                    users ·
+
+                    {{ plan.isBranchesUnlimited
+                        ? 'Unlimited'
+                        : (plan.maxBranches ?? 'Not specified') }}
+
+                    branches ·
+
+                    {{ plan.isStorageUnlimited
+                        ? 'Unlimited storage'
+                        : plan.storageGb !== null
+                          ? plan.storageGb + ' GB'
+                          : 'Storage not specified' }}
+
+                    @if (plan.trialDays > 0) {
+                      · {{ plan.trialDays }} day trial
+                    }
+
+                  </small>
+
+                </label>
+
+              }
+
+            </div>
+
+          }
 
         }
 
-        <!-- ====================================== -->
         <!-- STEP 5 : MODULES -->
-        <!-- ====================================== -->
 
         @case (4) {
 
@@ -547,9 +633,7 @@
           } @else if (moduleOptions().length === 0) {
 
             <p role="status">
-
               No active modules are available for this tenant.
-
             </p>
 
           } @else {
@@ -589,86 +673,62 @@
 
         }
 
-        <!-- ====================================== -->
         <!-- STEP 6 : REVIEW -->
-        <!-- ====================================== -->
 
         @case (5) {
 
           <div class="grid two">
 
             <div class="tile">
-
               <small>Organization</small>
-
               <strong>
                 {{ form.organization.tenantName }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Display name</small>
-
               <strong>
                 {{ form.organization.displayName || 'Not specified' }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Business type</small>
-
               <strong>
                 {{ form.organization.businessType || 'Not specified' }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Tenant code</small>
-
               <strong>
                 {{ form.organization.tenantCode }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Contact person</small>
-
               <strong>
                 {{ form.contact.contactPersonName }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Email</small>
-
               <strong>
                 {{ form.contact.email }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Phone number</small>
-
               <strong>
                 {{ form.contact.phoneNumber }}
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Registered address</small>
 
               <strong>
@@ -680,11 +740,9 @@
                 {{ form.contact.state }}
                 {{ form.contact.pinCode }}
               </small>
-
             </div>
 
             <div class="tile">
-
               <small>Administrator</small>
 
               <strong>
@@ -694,11 +752,9 @@
               <small>
                 {{ form.administrator.email }}
               </small>
-
             </div>
 
             <div class="tile">
-
               <small>Subscription Plan</small>
 
               @if (selectedPlan; as plan) {
@@ -763,17 +819,14 @@
             </div>
 
             <div class="tile">
-
               <small>Subdomain</small>
 
               <strong>
                 {{ form.organization.subdomain }}.arthaniti.in
               </strong>
-
             </div>
 
             <div class="tile">
-
               <small>Selected modules</small>
 
               <strong>
@@ -783,7 +836,6 @@
               <small>
                 {{ form.moduleNames.join(', ') || 'No modules selected' }}
               </small>
-
             </div>
 
           </div>
@@ -792,9 +844,7 @@
 
       }
 
-      <!-- ====================================== -->
       <!-- NOTICE MESSAGE -->
-      <!-- ====================================== -->
 
       @if (notice()) {
 
@@ -804,9 +854,7 @@
 
       }
 
-      <!-- ====================================== -->
       <!-- FOOTER ACTIONS -->
-      <!-- ====================================== -->
 
       <footer>
 
