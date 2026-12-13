@@ -1,0 +1,216 @@
+
+<div class="organization-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h2>Organization Profile</h2>
+      <p>Manage your organization details and information</p>
+    </div>
+
+    <div class="breadcrumb">
+      <span>⌂</span> / Organization Profile
+    </div>
+  </div>
+
+  <!-- Organization Summary -->
+  <div class="organization-summary">
+
+    <div class="organization-info">
+
+      <div class="building-icon">▦</div>
+
+      <div>
+        <div class="org-title">
+          <h3>{{ organization.organizationName }}</h3>
+
+          <span class="status-badge"
+            [class.inactive]="!organization.status">
+            {{ organization.status ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+
+        <p>
+          Tenant Code: {{ organization.tenantCode }}
+          <span class="separator">|</span>
+          Subscription: {{ organization.subscriptionPlan }}
+        </p>
+      </div>
+
+    </div>
+
+    <div class="summary-right">
+
+      <div class="summary-item">
+        <span class="summary-icon">▦</span>
+        <div>
+          <small>Created On</small>
+          <strong>{{ organization.createdOn }}</strong>
+        </div>
+      </div>
+
+      <div class="summary-item">
+        <span class="summary-icon crown">♛</span>
+        <div>
+          <small>Plan Valid Till</small>
+          <strong>{{ organization.planValidTill }}</strong>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- Organization Details -->
+  <div class="content-card">
+
+    <div class="section-heading">
+      <span></span>
+      <h3>Organization Details</h3>
+    </div>
+
+    <div class="details-layout">
+
+      <div class="details-grid">
+
+        <div class="detail-item">
+          <label>Organization Name</label>
+          <div>{{ organization.organizationName }}</div>
+        </div>
+
+        <div class="detail-item">
+          <label>Tenant Code</label>
+          <div>{{ organization.tenantCode }}</div>
+        </div>
+
+        <div class="detail-item">
+          <label>Email Address</label>
+          <div>{{ organization.email }}</div>
+        </div>
+
+        <div class="detail-item">
+          <label>Phone Number</label>
+          <div>{{ organization.phone }}</div>
+        </div>
+
+        <div class="detail-item">
+          <label>Address</label>
+          <div>{{ organization.address }}</div>
+        </div>
+
+        <div class="detail-item">
+          <label>Website</label>
+          <div>
+            <a *ngIf="organization.website"
+               [href]="organization.website"
+               target="_blank"
+               rel="noopener noreferrer">
+              {{ organization.website }}
+            </a>
+            <span *ngIf="!organization.website">-</span>
+          </div>
+        </div>
+
+        <div class="detail-item">
+          <label>Status</label>
+          <div>
+            <span class="status-badge"
+              [class.inactive]="!organization.status">
+              {{ organization.status ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Organization Logo -->
+      <div class="logo-card">
+
+        <div class="logo-heading">
+          <span>▣</span>
+          <h3>Organization Logo</h3>
+        </div>
+
+        <div class="logo-preview">
+
+          <img
+            *ngIf="organization.logo"
+            [src]="organization.logo"
+            alt="Organization Logo">
+
+          <div class="default-logo"
+            *ngIf="!organization.logo">
+
+            <div class="logo-symbol">A</div>
+            <h3>{{ organization.organizationName }}</h3>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <div class="edit-action">
+      <button type="button" (click)="openDialog()">
+        ✎ Edit Profile
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Additional Information -->
+  <div class="content-card additional-card">
+
+    <div class="section-heading">
+      <span></span>
+      <h3>Additional Information</h3>
+    </div>
+
+    <div class="statistics-grid">
+
+      <div class="stat-item">
+        <div class="stat-icon">▦</div>
+        <div>
+          <small>Total Branches</small>
+          <strong>{{ organization.totalBranches }}</strong>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-icon">♟</div>
+        <div>
+          <small>Total Users</small>
+          <strong>{{ organization.totalUsers }}</strong>
+        </div>
+      </div>
+
+      <div class="stat-item">
+        <div class="stat-icon">▦</div>
+        <div>
+          <small>Active Modules</small>
+          <strong>{{ organization.activeModules }}</strong>
+        </div>
+      </div>
+
+      <div class="stat-item last-stat">
+        <div class="stat-icon">◷</div>
+        <div>
+          <small>Last Updated</small>
+          <strong>{{ organization.lastUpdated }}</strong>
+        </div>
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- Dialog Component -->
+  <app-organization-profile-dialog
+    *ngIf="showDialog"
+    [organization]="organization"
+    (closed)="closeDialog()"
+    (saved)="updateOrganization($event)">
+  </app-organization-profile-dialog>
+
+</div>

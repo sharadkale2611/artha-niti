@@ -4,6 +4,11 @@ using ArthaNiti.Domain.Entities;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using System.Security.Claims;
+using System.Text.RegularExpressions;
+using ArthaNiti.Domain.Enums;
+
+
 using Microsoft.EntityFrameworkCore;
 
 namespace ArthaNiti.Infrastructure.Services;
@@ -12,10 +17,12 @@ public class TenantService : ITenantService
 {
     private readonly ArthaNitiDbContext _context;
     private readonly IWebHostEnvironment _environment;
-    public TenantService(ArthaNitiDbContext context, IWebHostEnvironment environment)
+    private readonly IHttpContextAccessor _httpContextAccessor;
+    public TenantService(ArthaNitiDbContext context, IWebHostEnvironment environment, IHttpContextAccessor httpContextAccessor)
     {
         _context = context;
         _environment = environment;
+        _httpContextAccessor = httpContextAccessor;
     }
 
     public async Task<List<TenantResponseDto>> GetAllAsync(
@@ -258,5 +265,378 @@ public class TenantService : ITenantService
     {
         return value ?? throw new InvalidOperationException(
             $"TenantId {tenantId} has NULL in required field {field}.");
+    }
+
+    // ================= ORGANIZATION PROFILE =================
+
+    private string GetCurrentUserId()
+    {
+        var user = _httpContextAccessor.HttpContext?.User;
+
+        if (user?.Identity?.IsAuthenticated != true)
+            throw new UnauthorizedAccessException("User is not authenticated.");
+
+        var userId = user.FindFirstValue(ClaimTypes.NameIdentifier)
+                     ?? user.FindFirstValue("sub");
+
+        if (string.IsNullOrWhiteSpace(userId))
+            throw new UnauthorizedAccessException("User ID not found.");
+
+        return userId;
+    }
+
+    private async Task<int> GetCurrentTenantIdAsync(
+        string userId,
+        CancellationToken cancellationToken)
+    {
+        var tenantUser = await _context.TenantUsers
+            .AsNoTracking()
+            .Where(x =>
+                x.UserId == userId &&
+                x.IsActive &&
+                !x.IsDeleted)
+            .OrderByDescending(x => x.IsPrimary)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        if (tenantUser == null)
+            throw new InvalidOperationException(
+                "No active organization is linked with this user.");
+
+        return tenantUser.TenantId;
+    }
+
+    private static string GenerateSlug(string tenantName)
+    {
+        var slug = tenantName.Trim().ToLowerInvariant();
+
+        slug = Regex.Replace(slug, @"[^a-z0-9]+", "-");
+        slug = slug.Trim('-');
+
+        return slug;
+    }
+
+    private async Task<OrganizationProfileResponseDto?> MapOrganizationProfileAsync(
+        int tenantId,
+        CancellationToken cancellationToken)
+    {
+        var tenant = await _context.Tenants
+            .AsNoTracking()
+            .FirstOrDefaultAsync(
+                x => x.TenantId == tenantId && x.IsDeleted == false,
+                cancellationToken);
+
+        if (tenant == null)
+            return null;
+
+        var contact = await _context.TenantContacts
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.IsActive &&
+                !x.IsDeleted)
+            .OrderByDescending(x => x.TenantContactId)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var domain = await _context.TenantDomains
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.IsActive &&
+                !x.IsDeleted)
+            .OrderByDescending(x => x.IsPrimary)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        var subscription = await (
+            from s in _context.TenantSubscriptions.AsNoTracking()
+            join p in _context.SubscriptionPlans.AsNoTracking()
+                on s.SubscriptionPlanId equals p.SubscriptionPlanId
+            where s.TenantId == tenantId
+                  && s.IsActive
+                  && !s.IsDeleted
+                  && s.IsCurrent
+            orderby s.TenantSubscriptionId descending
+            select new
+            {
+                PlanName = p.Name,
+                s.BillingCycle,
+                s.SubscriptionAmount,
+                s.CurrencyCode,
+                s.StartDate,
+                s.EndDate,
+                s.NextBillingDate,
+                s.Status
+            })
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return new OrganizationProfileResponseDto
+        {
+            // Organization
+            TenantId = tenant.TenantId,
+            TenantCode = tenant.TenantCode,
+            TenantName = tenant.TenantName,
+            DisplayName = tenant.DisplayName,
+            BusinessType = tenant.BusinessType,
+            Slug = tenant.Slug,
+            Email = tenant.Email,
+            PhoneNumber = tenant.PhoneNumber,
+            Logo = tenant.Logo,
+
+            // Contact
+            ContactPersonName = contact?.ContactPersonName,
+            ContactEmail = contact?.Email,
+            ContactPhoneNumber = contact?.PhoneNumber,
+            Address = contact?.Address,
+            City = contact?.City,
+            State = contact?.State,
+            PinCode = contact?.PinCode,
+            GSTIN = contact?.GSTIN,
+            PAN = contact?.PAN,
+
+            // Domain
+            DomainName = domain?.DomainName,
+            DomainType = domain?.DomainType.ToString(),
+            IsDomainVerified = domain?.IsVerified ?? false,
+            IsPrimaryDomain = domain?.IsPrimary ?? false,
+
+            // Subscription
+            SubscriptionPlanName = subscription?.PlanName,
+            BillingCycle = subscription?.BillingCycle.ToString(),
+            SubscriptionAmount = subscription?.SubscriptionAmount,
+            CurrencyCode = subscription?.CurrencyCode,
+            SubscriptionStartDate = subscription?.StartDate,
+            SubscriptionEndDate = subscription?.EndDate,
+            NextBillingDate = subscription?.NextBillingDate,
+            SubscriptionStatus = subscription?.Status.ToString(),
+
+            // Status
+            IsActive = tenant.IsActive ?? false,
+            CreatedAt = tenant.CreatedAt
+        };
+    }
+
+    // GET MY ORGANIZATION
+    public async Task<OrganizationProfileResponseDto?> GetMyOrganizationAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetCurrentUserId();
+
+        var tenantId = await GetCurrentTenantIdAsync(
+            userId, cancellationToken);
+
+        return await MapOrganizationProfileAsync(
+            tenantId, cancellationToken);
+    }
+
+    // CREATE MY ORGANIZATION
+    public async Task<OrganizationProfileResponseDto> CreateMyOrganizationAsync(
+        OrganizationProfileCreateDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetCurrentUserId();
+
+        // User should not already have an active organization.
+        var existingTenant = await _context.TenantUsers
+            .AnyAsync(x =>
+                x.UserId == userId &&
+                x.IsActive &&
+                !x.IsDeleted,
+                cancellationToken);
+
+        if (existingTenant)
+            throw new InvalidOperationException(
+                "This user is already linked with an active organization.");
+
+        if (string.IsNullOrWhiteSpace(dto.TenantName))
+            throw new ArgumentException("Organization name is required.");
+
+        var slug = GenerateSlug(dto.TenantName);
+
+        if (string.IsNullOrWhiteSpace(slug))
+            throw new ArgumentException("Invalid organization name.");
+
+        var duplicateSlug = await _context.Tenants
+            .AnyAsync(x =>
+                x.Slug == slug &&
+                x.IsDeleted == false,
+                cancellationToken);
+
+        if (duplicateSlug)
+            slug = $"{slug}-{Guid.NewGuid().ToString("N")[..6]}";
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            var tenant = new Tenant
+            {
+                TenantCode = $"TEN-{Guid.NewGuid():N}"[..12].ToUpperInvariant(),
+                TenantName = dto.TenantName.Trim(),
+                DisplayName = dto.DisplayName?.Trim(),
+                BusinessType = dto.BusinessType?.Trim(),
+                Slug = slug,
+                Email = dto.Email?.Trim(),
+                PhoneNumber = dto.PhoneNumber?.Trim(),
+                Status = 1,
+                IsActive = true,
+                IsDeleted = false,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = userId
+            };
+
+            _context.Tenants.Add(tenant);
+            await _context.SaveChangesAsync(cancellationToken);
+
+            // Link current user with the newly created organization.
+            var tenantUser = new TenantUser
+            {
+                TenantId = tenant.TenantId,
+                UserId = userId,
+                IsPrimary = true,
+                Status = 1,
+                JoinedAt = DateTime.UtcNow,
+                IsActive = true,
+                IsDeleted = false,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = userId
+            };
+
+            _context.TenantUsers.Add(tenantUser);
+
+            // Create contact only when contact details are supplied.
+            if (!string.IsNullOrWhiteSpace(dto.ContactPersonName) ||
+                !string.IsNullOrWhiteSpace(dto.ContactEmail) ||
+                !string.IsNullOrWhiteSpace(dto.ContactPhoneNumber) ||
+                !string.IsNullOrWhiteSpace(dto.City))
+            {
+                var contact = new TenantContact
+                {
+                    TenantId = tenant.TenantId,
+                    ContactPersonName = dto.ContactPersonName?.Trim() ?? string.Empty,
+                    Email = dto.ContactEmail?.Trim() ?? string.Empty,
+                    PhoneNumber = dto.ContactPhoneNumber?.Trim() ?? string.Empty,
+                    Address = dto.Address?.Trim(),
+                    City = dto.City?.Trim() ?? string.Empty,
+                    State = dto.State?.Trim(),
+                    PinCode = dto.PinCode?.Trim(),
+                    GSTIN = dto.GSTIN?.Trim(),
+                    PAN = dto.PAN?.Trim(),
+                    IsActive = true,
+                    IsDeleted = false,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId
+                };
+
+                _context.TenantContacts.Add(contact);
+            }
+
+            // Create domain only when supplied.
+            if (!string.IsNullOrWhiteSpace(dto.DomainName))
+            {
+                var domain = new TenantDomain
+                {
+                    TenantId = tenant.TenantId,
+                    DomainName = dto.DomainName.Trim(),
+                    DomainType = DomainType.Subdomain,
+                    IsPrimary = true,
+                    IsVerified = false,
+                    IsActive = true,
+                    IsDeleted = false,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId
+                };
+
+                _context.TenantDomains.Add(domain);
+            }
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return (await MapOrganizationProfileAsync(
+                tenant.TenantId, cancellationToken))!;
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
+    }
+
+    // UPDATE MY ORGANIZATION
+    public async Task<OrganizationProfileResponseDto?> UpdateMyOrganizationAsync(
+        OrganizationProfileUpdateDto dto,
+        CancellationToken cancellationToken = default)
+    {
+        var userId = GetCurrentUserId();
+
+        var tenantId = await GetCurrentTenantIdAsync(
+            userId, cancellationToken);
+
+        var tenant = await _context.Tenants
+            .FirstOrDefaultAsync(
+                x => x.TenantId == tenantId && x.IsDeleted == false,
+                cancellationToken);
+
+        if (tenant == null)
+            return null;
+
+        await using var transaction =
+            await _context.Database.BeginTransactionAsync(cancellationToken);
+
+        try
+        {
+            tenant.TenantName = dto.TenantName.Trim();
+            tenant.DisplayName = dto.DisplayName?.Trim();
+            tenant.BusinessType = dto.BusinessType?.Trim();
+            tenant.Email = dto.Email?.Trim();
+            tenant.PhoneNumber = dto.PhoneNumber?.Trim();
+            tenant.UpdatedAt = DateTime.UtcNow;
+            tenant.UpdatedBy = userId;
+
+            var contact = await _context.TenantContacts
+                .FirstOrDefaultAsync(x =>
+                    x.TenantId == tenantId &&
+                    x.IsActive &&
+                    !x.IsDeleted,
+                    cancellationToken);
+
+            if (contact == null)
+            {
+                contact = new TenantContact
+                {
+                    TenantId = tenantId,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = userId,
+                    IsActive = true,
+                    IsDeleted = false
+                };
+
+                _context.TenantContacts.Add(contact);
+            }
+
+            contact.ContactPersonName =
+                dto.ContactPersonName?.Trim() ?? string.Empty;
+            contact.Email = dto.ContactEmail?.Trim() ?? string.Empty;
+            contact.PhoneNumber = dto.ContactPhoneNumber?.Trim() ?? string.Empty;
+            contact.Address = dto.Address?.Trim();
+            contact.City = dto.City?.Trim() ?? string.Empty;
+            contact.State = dto.State?.Trim();
+            contact.PinCode = dto.PinCode?.Trim();
+            contact.GSTIN = dto.GSTIN?.Trim();
+            contact.PAN = dto.PAN?.Trim();
+            contact.UpdatedAt = DateTime.UtcNow;
+            contact.UpdatedBy = userId;
+
+            await _context.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+
+            return await MapOrganizationProfileAsync(
+                tenantId, cancellationToken);
+        }
+        catch
+        {
+            await transaction.RollbackAsync(cancellationToken);
+            throw;
+        }
     }
 }

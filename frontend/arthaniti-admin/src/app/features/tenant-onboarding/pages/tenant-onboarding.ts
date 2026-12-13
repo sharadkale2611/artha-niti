@@ -1,8 +1,8 @@
 import { Component, inject, signal } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { CurrencyPipe } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
-import { finalize } from 'rxjs';
+import { finalize, Subscription } from 'rxjs';
 
 import {
   newApplication,
@@ -19,12 +19,10 @@ import { CityService } from '../../../core/services/city.service';
 import type { StateResponseDto } from '../../../core/models/state.model';
 import type { CityResponseDto } from '../../../core/models/city.model';
 
-import { Subscription } from 'rxjs';
-
 @Component({
   selector: 'app-tenant-onboarding',
   standalone: true,
-  imports: [FormsModule, CurrencyPipe],
+  imports: [CommonModule, FormsModule],
   templateUrl: './tenant-onboarding.html',
   styleUrl: './tenant-onboarding.css',
 })
