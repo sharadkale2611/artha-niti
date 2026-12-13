@@ -11,9 +11,9 @@ using System.Threading.Tasks;
 
 namespace ArthaNiti.Api.Controllers
 {
+    [Authorize(Roles = "SuperAdmin,Admin")]
     [Route("api/[controller]")]
     [ApiController]
-    [Authorize]
     public class TenantUser_RolesController : ControllerBase
     {
         private readonly ITenantUser_RolesService _service;

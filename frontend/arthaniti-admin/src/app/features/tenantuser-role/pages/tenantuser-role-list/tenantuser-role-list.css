@@ -11,8 +11,6 @@
   background: #f8fafc;
 }
 
-/* Header */
-
 .page-header {
   display: flex;
   align-items: center;
@@ -56,8 +54,6 @@
   display: flex;
   gap: 10px;
 }
-
-/* Summary Cards */
 
 .summary-cards {
   display: grid;
@@ -113,8 +109,6 @@
   margin: 4px 0 0;
 }
 
-/* Content Card */
-
 .content-card {
   background: #fff;
   border: 1px solid #e2e8f0;
@@ -166,8 +160,6 @@
   font-size: 13px;
   background: transparent;
 }
-
-/* Table */
 
 .table-responsive {
   width: 100%;
@@ -254,14 +246,23 @@
 
 .checkbox-cell {
   text-align: center;
+  vertical-align: middle;
+  position: relative;
 }
 
-.role-checkbox {
-  width: 17px;
-  height: 17px;
-  cursor: pointer;
+.role-checkbox,
+.checkbox-cell input[type="checkbox"] {
+  display: inline-block !important;
+  position: relative !important;
+  z-index: 10 !important;
+  pointer-events: auto !important;
+  cursor: pointer !important;
+  opacity: 1 !important;
+  visibility: visible !important;
+  width: 18px !important;
+  height: 18px !important;
+  margin: 0 !important;
   accent-color: #4056b5;
-  border-color: #94a3b8;
 }
 
 .role-checkbox:focus {
@@ -284,8 +285,6 @@
   margin: 0;
 }
 
-/* Pagination */
-
 .pagination-container {
   display: flex;
   justify-content: space-between;
@@ -301,8 +300,6 @@
   align-items: center;
   gap: 12px;
 }
-
-/* Alerts */
 
 .alert {
   position: relative;
@@ -322,8 +319,6 @@
   color: inherit;
   cursor: pointer;
 }
-
-/* Modal */
 
 .modal-backdrop-custom {
   position: fixed;
@@ -425,10 +420,7 @@
   border-top: 1px solid #e2e8f0;
 }
 
-/* Responsive */
-
 @media (max-width: 768px) {
-
   .tenant-role-container {
     padding: 14px;
   }
@@ -464,11 +456,9 @@
     flex-direction: column;
     gap: 12px;
   }
-
 }
 
 @media (max-width: 480px) {
-
   .header-title h2 {
     font-size: 17px;
   }
@@ -480,5 +470,4 @@
   .role-modal {
     max-width: 100%;
   }
-
 }

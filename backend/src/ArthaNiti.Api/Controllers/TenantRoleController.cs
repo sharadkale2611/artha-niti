@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc.ModelBinding;
 
 namespace ArthaNiti.Api.Controllers;
 
-[Authorize(Roles = "FirmAdmin,SuperAdmin")]
+[Authorize(Roles = "Admin,SuperAdmin")]
 [ApiController]
 [Route("api/[controller]")]
 [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status500InternalServerError)]

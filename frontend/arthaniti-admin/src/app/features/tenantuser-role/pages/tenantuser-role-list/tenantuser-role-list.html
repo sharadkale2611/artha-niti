@@ -124,8 +124,6 @@
         <thead>
           <tr>
             <th>User ID</th>
-            <!-- <th>Tenant ID</th>
-            <th>Tenant Name</th> -->
 
             <th
               *ngFor="let role of tenantRoles"
@@ -140,7 +138,7 @@
           <!-- Loading -->
           <tr *ngIf="isLoading">
             <td
-              [attr.colspan]="tenantRoles.length + 3"
+              [attr.colspan]="tenantRoles.length + 1"
               class="empty-state">
 
               <div class="spinner-border spinner-border-sm"></div>
@@ -151,7 +149,7 @@
           <!-- No Users -->
           <tr *ngIf="!isLoading && paginatedUsers.length === 0">
             <td
-              [attr.colspan]="tenantRoles.length + 3"
+              [attr.colspan]="tenantRoles.length + 1"
               class="empty-state">
 
               <i class="bi bi-inbox"></i>
@@ -163,16 +161,8 @@
           <tr *ngFor="let user of paginatedUsers">
 
             <td>
-              <strong>{{ user.userId || '-' }}</strong>
+              <strong>{{ user.tenantUserId || '-' }}</strong>
             </td>
-<!-- 
-            <td>
-              {{ user.tenantId }}
-            </td>
-
-            <td>
-              {{ getTenantName(user.tenantId) }}
-            </td> -->
 
             <!-- Dynamic Role Checkboxes -->
             <td
@@ -184,7 +174,7 @@
                 class="form-check-input role-checkbox"
                 [checked]="isRoleAssigned(user.tenantUserId, role.tenantRoleId)"
                 (change)="toggleRole(user, role, $event)"
-                [title]="'Assign ' + role.name + ' to ' + user.userId">
+                [title]="'Assign ' + role.name + ' to ' + user.tenantUserId">
             </td>
 
           </tr>
