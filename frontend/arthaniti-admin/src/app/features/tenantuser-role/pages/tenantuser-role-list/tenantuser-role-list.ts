@@ -1,6 +1,6 @@
 
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectorRef, Component, OnInit, inject } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { HttpClient } from '@angular/common/http';
 
@@ -55,6 +55,7 @@ interface TenantOption {
 export class TenantUserRolesComponent implements OnInit {
 
   private readonly http = inject(HttpClient);
+  private readonly changeDetector = inject(ChangeDetectorRef);
   private readonly roleService = inject(TenantUserRoleService);
 
   private readonly apiUrl = environment.apiUrl.replace(/\/$/, '');
@@ -187,6 +188,8 @@ export class TenantUserRolesComponent implements OnInit {
       if (loadErrors.length > 0) {
         this.errorMessage = loadErrors.join(' ');
       }
+
+      this.changeDetector.markForCheck();
     };
 
     // TENANT USERS: update as soon as this response arrives
@@ -230,6 +233,7 @@ export class TenantUserRolesComponent implements OnInit {
       );
 
       this.currentPage = 1;
+      this.changeDetector.markForCheck();
     });
 
     // TENANT ROLES
@@ -245,6 +249,7 @@ export class TenantUserRolesComponent implements OnInit {
       finalize(finishCoreRequest)
     ).subscribe(response => {
       this.tenantRoles = this.mapRoles(response);
+      this.changeDetector.markForCheck();
     });
 
     // USER ROLE ASSIGNMENTS
@@ -260,6 +265,7 @@ export class TenantUserRolesComponent implements OnInit {
       finalize(finishCoreRequest)
     ).subscribe(response => {
       this.userRoleRecords = this.mapAssignments(response);
+      this.changeDetector.markForCheck();
     });
 
     // TENANTS
@@ -297,6 +303,8 @@ export class TenantUserRolesComponent implements OnInit {
       if (loadErrors.length > 0) {
         this.errorMessage = loadErrors.join(' ');
       }
+
+      this.changeDetector.markForCheck();
     });
   }
 
