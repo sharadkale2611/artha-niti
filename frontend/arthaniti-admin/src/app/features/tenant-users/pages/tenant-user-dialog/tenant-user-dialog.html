@@ -1,0 +1,112 @@
+
+<div class="modal-backdrop" *ngIf="visible" (click)="onClose()">
+  <div class="dialog" (click)="$event.stopPropagation()">
+
+    <div class="dialog-header">
+      <div>
+        <h2>{{ editMode ? 'Edit Tenant User' : 'Add Tenant User' }}</h2>
+        <p>Manage user assignment to a tenant</p>
+      </div>
+
+      <button class="close-btn" type="button" (click)="onClose()">×</button>
+    </div>
+
+    <form #userForm="ngForm" (ngSubmit)="onSubmit()">
+
+      <div class="dialog-body">
+
+        <div class="form-group">
+          <label>Tenant <span>*</span></label>
+
+          <select
+            name="tenantId"
+            [(ngModel)]="formData.tenantId"
+            required>
+
+            <option [ngValue]="0" disabled>Select Tenant</option>
+
+            <option
+              *ngFor="let tenant of tenants"
+              [ngValue]="tenant.tenantId">
+              {{ tenant.name }}
+            </option>
+
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label>User ID <span>*</span></label>
+
+          <input
+            type="text"
+            name="userId"
+            [(ngModel)]="formData.userId"
+            placeholder="Enter Identity User ID"
+            maxlength="450"
+            required />
+        </div>
+
+        <div class="form-group">
+          <label>Joined At</label>
+
+          <input
+            type="date"
+            name="joinedAt"
+            [(ngModel)]="formData.joinedAt" />
+        </div>
+
+        <div class="form-group">
+          <label>Status</label>
+
+          <select
+            name="status"
+            [(ngModel)]="formData.status">
+
+            <option [ngValue]="1">Active</option>
+            <option [ngValue]="0">Inactive</option>
+
+          </select>
+        </div>
+
+        <div class="checkbox-group">
+
+          <label class="check-item">
+            <input
+              type="checkbox"
+              name="isPrimary"
+              [(ngModel)]="formData.isPrimary" />
+            <span>Primary User</span>
+          </label>
+
+          <label class="check-item">
+            <input
+              type="checkbox"
+              name="isActive"
+              [(ngModel)]="formData.isActive" />
+            <span>Active</span>
+          </label>
+
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="onClose()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="userForm.invalid || !formData.tenantId">
+          {{ editMode ? 'Update User' : 'Create User' }}
+        </button>
+      </div>
+
+    </form>
+
+  </div>
+</div>

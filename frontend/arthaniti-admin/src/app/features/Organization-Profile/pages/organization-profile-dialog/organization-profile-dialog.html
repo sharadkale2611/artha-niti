@@ -1,0 +1,266 @@
+
+<div class="dialog-backdrop" (click)="closeDialog()">
+
+  <div class="dialog-container" (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <div class="dialog-header">
+      <div>
+        <h2>Edit Organization Profile</h2>
+        <p>Update your organization details and information</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        (click)="closeDialog()"
+        [disabled]="saving">
+        &times;
+      </button>
+    </div>
+
+    <!-- Form -->
+    <form
+      *ngIf="formData"
+      (ngSubmit)="saveChanges()"
+      #organizationForm="ngForm">
+
+      <div class="dialog-body">
+
+        <!-- Organization Information -->
+        <div class="form-section">
+          <h3>Organization Information</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Tenant Code</label>
+              <input
+                type="text"
+                [value]="organization.tenantCode"
+                readonly>
+            </div>
+
+            <div class="form-group">
+              <label>Organization Name *</label>
+              <input
+                type="text"
+                name="tenantName"
+                [(ngModel)]="formData.tenantName"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Display Name</label>
+              <input
+                type="text"
+                name="displayName"
+                [(ngModel)]="formData.displayName">
+            </div>
+
+            <div class="form-group">
+              <label>Business Type</label>
+              <input
+                type="text"
+                name="businessType"
+                [(ngModel)]="formData.businessType">
+            </div>
+
+            <div class="form-group">
+              <label>Email Address</label>
+              <input
+                type="email"
+                name="email"
+                [(ngModel)]="formData.email">
+            </div>
+
+            <div class="form-group">
+              <label>Phone Number</label>
+              <input
+                type="text"
+                name="phoneNumber"
+                [(ngModel)]="formData.phoneNumber">
+            </div>
+
+            <div class="form-group">
+              <label>Domain Name</label>
+              <input
+                type="text"
+                [value]="organization.domainName || ''"
+                readonly>
+            </div>
+
+            <div class="form-group">
+              <label>Status</label>
+              <input
+                type="text"
+                [value]="organization.isActive ? 'Active' : 'Inactive'"
+                readonly>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Contact Information -->
+        <div class="form-section">
+          <h3>Contact Information</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>Contact Person Name *</label>
+              <input
+                type="text"
+                name="contactPersonName"
+                [(ngModel)]="formData.contactPersonName"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Contact Email *</label>
+              <input
+                type="email"
+                name="contactEmail"
+                [(ngModel)]="formData.contactEmail"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>Contact Phone Number *</label>
+              <input
+                type="text"
+                name="contactPhoneNumber"
+                [(ngModel)]="formData.contactPhoneNumber"
+                required>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Address Information -->
+        <div class="form-section">
+          <h3>Address Information</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group full-width">
+              <label>Address</label>
+              <textarea
+                name="address"
+                [(ngModel)]="formData.address"
+                rows="3">
+              </textarea>
+            </div>
+
+            <div class="form-group">
+              <label>City *</label>
+              <input
+                type="text"
+                name="city"
+                [(ngModel)]="formData.city"
+                required>
+            </div>
+
+            <div class="form-group">
+              <label>State</label>
+              <input
+                type="text"
+                name="state"
+                [(ngModel)]="formData.state">
+            </div>
+
+            <div class="form-group">
+              <label>PIN Code</label>
+              <input
+                type="text"
+                name="pinCode"
+                [(ngModel)]="formData.pinCode">
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Tax Information -->
+        <div class="form-section">
+          <h3>Tax Information</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>GSTIN</label>
+              <input
+                type="text"
+                name="gstin"
+                [(ngModel)]="formData.gstin">
+            </div>
+
+            <div class="form-group">
+              <label>PAN</label>
+              <input
+                type="text"
+                name="pan"
+                [(ngModel)]="formData.pan">
+            </div>
+
+          </div>
+        </div>
+
+        <!-- Organization Logo -->
+        <div class="form-section">
+          <h3>Organization Logo</h3>
+
+          <div class="form-group">
+            <label>Upload Logo (JPG, PNG, WEBP - Max 5 MB)</label>
+
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              (change)="onLogoChange($event)">
+          </div>
+
+          <div class="logo-preview" *ngIf="logoPreview || organization.logo">
+  <img
+    [src]="logoPreview || getLogoUrl(organization.logo)"
+    alt="Organization Logo"
+    (error)="onLogoError($event)">
+</div>
+
+          <button
+            *ngIf="selectedLogo"
+            type="button"
+            class="remove-logo-btn"
+            (click)="removeLogo()">
+            Remove Selected Logo
+          </button>
+
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="closeDialog()"
+          [disabled]="saving">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="save-btn"
+          [disabled]="saving || organizationForm.invalid">
+
+          {{ saving ? 'Saving...' : 'Save Changes' }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

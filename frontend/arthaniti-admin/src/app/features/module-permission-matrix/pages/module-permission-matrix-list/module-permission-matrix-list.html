@@ -1,0 +1,269 @@
+
+<div class="container-fluid py-4 permission-matrix">
+
+  <!-- Page Header -->
+  <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+    <div>
+      <div class="title-icon">
+        <i class="bi bi-shield-lock"></i>
+      </div>
+      <h2 class="mb-1">Module Permission Matrix</h2>
+      <p class="text-muted mb-0">
+        Manage role-based access for every module
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="savePermissions()"
+      [disabled]="isLoading || isSaving || selectedRoleId === null">
+      <i class="bi bi-save me-2"></i>
+      {{ isSaving ? 'Saving...' : 'Save Permissions' }}
+    </button>
+  </div>
+
+  <!-- Success Message -->
+  <div
+    *ngIf="successMessage"
+    class="alert alert-success alert-dismissible fade show"
+    role="alert">
+    {{ successMessage }}
+    <button
+      type="button"
+      class="btn-close"
+      (click)="successMessage = ''">
+    </button>
+  </div>
+
+  <!-- Action Error -->
+  <div
+    *ngIf="actionError"
+    class="alert alert-danger alert-dismissible fade show"
+    role="alert">
+    {{ actionError }}
+    <button
+      type="button"
+      class="btn-close"
+      (click)="actionError = ''">
+    </button>
+  </div>
+
+  <!-- Main Card -->
+  <div class="card shadow-sm border-0">
+
+    <!-- Filters -->
+    <div class="card-header bg-white py-3">
+      <div class="row g-3 align-items-center">
+
+        <!-- Search -->
+        <div class="col-12 col-md-5">
+          <div class="input-group">
+            <span class="input-group-text bg-white">
+              <i class="bi bi-search"></i>
+            </span>
+
+            <input
+              type="text"
+              class="form-control"
+              placeholder="Search module..."
+              [(ngModel)]="searchText"
+              (ngModelChange)="onFiltersChanged()">
+          </div>
+        </div>
+
+        <!-- Role Dropdown -->
+        <div class="col-12 col-md-4">
+          <select
+            class="form-select"
+            [(ngModel)]="selectedRoleId"
+            (ngModelChange)="onRoleChange()"
+            [disabled]="isLoading || isSaving">
+
+            <option [ngValue]="null" disabled>
+              Select Role
+            </option>
+
+            <option
+              *ngFor="let role of roles"
+              [ngValue]="role.tenantRoleId">
+              {{ role.name }}
+            </option>
+
+          </select>
+        </div>
+
+        <!-- Scope -->
+        <div class="col-12 col-md-3 text-md-end">
+          <span class="badge bg-success-subtle text-success px-3 py-2">
+            Platform Scope
+          </span>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Loading -->
+    <div *ngIf="isLoading" class="text-center py-5">
+      <div class="spinner-border text-primary mb-3"></div>
+      <p class="text-muted mb-0">
+        Loading permissions...
+      </p>
+    </div>
+
+    <!-- Error -->
+    <div
+      *ngIf="!isLoading && errorMessage"
+      class="alert alert-danger m-3">
+
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      {{ errorMessage }}
+
+      <button
+        type="button"
+        class="btn btn-outline-danger btn-sm ms-3"
+        (click)="loadPermissions()">
+        Retry
+      </button>
+    </div>
+
+    <!-- Table -->
+    <!-- <div
+      *ngIf="!isLoading && !errorMessage"
+      class="table-responsive"> -->
+    <div
+       *ngIf="!isLoading" class="table-responsive">
+      <table class="table table-hover align-middle mb-0">
+
+        <thead class="table-light">
+          <tr>
+            <th>MODULE</th>
+            <th class="text-center">VIEW</th>
+            <th class="text-center">CREATE</th>
+            <th class="text-center">EDIT</th>
+            <th class="text-center">DELETE</th>
+            <th class="text-center">APPROVE</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="let module of pagedModules; trackBy: trackByModuleId">
+
+            <td class="fw-semibold">
+              {{ module.moduleName }}
+            </td>
+
+            <td
+              class="text-center"
+              *ngFor="let key of permissionKeys">
+
+              <div class="form-check d-inline-flex justify-content-center">
+                <input
+                  class="form-check-input"
+                  type="checkbox"
+                  [checked]="module[key]"
+                  (change)="togglePermission(module, key, $event)"
+                  [disabled]="isSaving">
+              </div>
+
+            </td>
+
+          </tr>
+
+          <!-- Empty -->
+          <tr *ngIf="pagedModules.length === 0">
+            <td colspan="6" class="text-center py-5">
+
+              <i class="bi bi-inbox display-5 text-muted"></i>
+
+              <h5 class="mt-3">
+                No modules found
+              </h5>
+
+              <p class="text-muted">
+                {{
+                  searchText
+                    ? 'Try changing your search.'
+                    : 'No modules configured for this role.'
+                }}
+              </p>
+
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <!-- <div
+      *ngIf="!isLoading && !errorMessage && filteredModules.length > 0"
+      class="card-footer bg-white py-3"> -->
+    <div
+      *ngIf="!isLoading && filteredModules.length > 0"
+       class="card-footer bg-white py-3">
+
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+
+        <small class="text-muted">
+          Showing
+          {{ (currentPage - 1) * pageSize + 1 }}
+          to
+          {{
+            currentPage * pageSize <= filteredModules.length
+              ? currentPage * pageSize
+              : filteredModules.length
+          }}
+          of {{ filteredModules.length }} modules
+        </small>
+
+        <nav>
+          <ul class="pagination pagination-sm mb-0">
+
+            <!-- Previous -->
+            <li
+              class="page-item"
+              [class.disabled]="currentPage === 1">
+
+              <button
+                type="button"
+                class="page-link"
+                (click)="previousPage()"
+                [disabled]="currentPage === 1">
+                Previous
+              </button>
+
+            </li>
+
+            <!-- Current Page -->
+            <li class="page-item active">
+              <span class="page-link">
+                {{ currentPage }} / {{ pageCount }}
+              </span>
+            </li>
+
+            <!-- Next -->
+            <li
+              class="page-item"
+              [class.disabled]="currentPage === pageCount">
+
+              <button
+                type="button"
+                class="page-link"
+                (click)="nextPage()"
+                [disabled]="currentPage === pageCount">
+                Next
+              </button>
+
+            </li>
+
+          </ul>
+        </nav>
+
+      </div>
+    </div>
+
+  </div>
+</div>

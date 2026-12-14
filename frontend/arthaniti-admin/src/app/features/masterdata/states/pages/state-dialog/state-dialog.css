@@ -1,0 +1,468 @@
+:host {
+  display: block;
+
+  --primary-color: #414ba8;
+  --primary-hover: #343d91;
+  --text-primary: #222222;
+  --text-secondary: #374151;
+  --border-color: #d1d5db;
+  --error-color: #dc2626;
+  --white: #ffffff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ==============================
+   DIALOG CONTAINER
+================================= */
+
+.state-dialog {
+  width: 100%;
+  min-width: 0;
+  background: var(--white);
+  color: var(--text-primary);
+  border-radius: 6px;
+}
+
+.dialog-header {
+  padding: 24px 30px 15px;
+}
+
+.dialog-header h2 {
+  margin: 0;
+  padding: 0;
+  font-size: 24px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-primary);
+}
+
+.dialog-header h2::before {
+  display: none;
+}
+
+/* ==============================
+   FORM CONTENT
+================================= */
+
+.form-content {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding: 35px 30px 20px !important;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.form-group label {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+
+.required {
+  color: var(--error-color);
+}
+
+.form-group input {
+  width: 100%;
+  min-height: 51px;
+  padding: 12px 16px;
+  border: 1px solid var(--border-color);
+  border-radius: 7px;
+  background: var(--white);
+  color: var(--text-primary);
+  font-family: inherit;
+  font-size: 16px;
+  outline: none;
+  transition:
+    border-color 0.2s ease,
+    box-shadow 0.2s ease;
+}
+
+.form-group input:hover:not(:disabled) {
+  border-color: #9ca3af;
+}
+
+.form-group input:focus {
+  border-color: var(--primary-color);
+  box-shadow: 0 0 0 2px rgba(65, 75, 168, 0.12);
+}
+
+.form-group input:disabled {
+  background: #f3f4f6;
+  cursor: not-allowed;
+}
+
+.code-input {
+  text-transform: uppercase;
+}
+
+/* ==============================
+   VALIDATION
+================================= */
+
+.validation-error {
+  color: var(--error-color);
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.4;
+}
+
+/* ==============================
+   ACTIVE CHECKBOX
+================================= */
+
+.checkbox-group {
+  padding: 18px 12px 10px;
+}
+
+.checkbox-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 17px;
+  font-size: 16px;
+  color: var(--text-primary);
+  cursor: pointer;
+  user-select: none;
+}
+
+.checkbox-label input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: #f43f83;
+  cursor: pointer;
+}
+
+.checkbox-label input:disabled {
+  cursor: not-allowed;
+}
+
+/* ==============================
+   DIALOG FOOTER
+================================= */
+
+.dialog-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 25px 12px 12px 30px !important;
+  min-height: 75px;
+}
+
+.footer-spacer {
+  flex: 1;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+button:focus-visible {
+  outline: 2px solid var(--primary-color);
+  outline-offset: 3px;
+}
+
+.btn-cancel {
+  min-height: 45px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: #111111;
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.btn-cancel:hover:not(:disabled) {
+  background: #f3f4f6;
+}
+
+.btn-save {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 80px;
+  min-height: 45px;
+  padding: 10px 20px;
+  border: none;
+  border-radius: 5px;
+  background: var(--primary-color);
+  color: var(--white);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: 0.4px;
+}
+
+.btn-save:hover:not(:disabled) {
+  background: var(--primary-hover);
+}
+
+.btn-save:disabled {
+  background: #dddddd;
+  color: #929292;
+}
+
+.btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border: none;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--primary-color);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.btn-back:hover:not(:disabled) {
+  background: #eef0fc;
+}
+
+/* ==============================
+   RECORD SELECTION
+================================= */
+
+.selection-content {
+  padding: 20px 30px !important;
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.search-field {
+  position: relative;
+  margin: 5px 0 25px;
+}
+
+.search-field label {
+  position: absolute;
+  top: -10px;
+  left: 13px;
+  padding: 0 5px;
+  background: var(--white);
+  color: var(--primary-color);
+  font-size: 13px;
+}
+
+.search-field input {
+  width: 100%;
+  min-height: 65px;
+  padding: 15px;
+  border: 2px solid var(--primary-color);
+  border-radius: 4px;
+  outline: none;
+  color: var(--text-primary);
+  background: var(--white);
+  font-family: inherit;
+  font-size: 16px;
+}
+
+.search-field input:focus {
+  box-shadow: 0 0 0 3px rgba(65, 75, 168, 0.1);
+}
+
+/* ==============================
+   RECORD LIST
+================================= */
+
+.record-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.record-item {
+  width: 100%;
+  min-height: 46px;
+  padding: 12px 15px;
+  border: none;
+  border-bottom: 1px solid #e2e5eb;
+  background: var(--white);
+  color: #111111;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0.4px;
+  overflow-wrap: anywhere;
+}
+
+.record-item:hover {
+  background: #f3f4f6;
+  color: var(--primary-color);
+}
+
+.record-item:last-child {
+  border-bottom: none;
+}
+
+/* ==============================
+   EMPTY RECORDS
+================================= */
+
+.empty-records {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  min-height: 160px;
+  color: #64748b;
+}
+
+.empty-records i {
+  font-size: 32px;
+  color: #a5b4fc;
+}
+
+.empty-records p {
+  margin: 0;
+  font-size: 14px;
+}
+
+/* ==============================
+   ERROR ALERT
+================================= */
+
+.error-alert {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 10px 30px;
+  padding: 12px;
+  border: 1px solid #fecaca;
+  border-radius: 6px;
+  background: #fef2f2;
+  color: #b91c1c;
+  font-size: 14px;
+}
+
+.error-alert span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+
+.alert-close {
+  padding: 3px;
+  border: none;
+  background: transparent;
+  color: #b91c1c;
+}
+
+/* ==============================
+   BUTTON LOADING SPINNER
+================================= */
+
+.button-spinner {
+  width: 17px;
+  height: 17px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ==============================
+   SCROLLBAR
+================================= */
+
+.selection-content::-webkit-scrollbar {
+  width: 8px;
+}
+
+.selection-content::-webkit-scrollbar-thumb {
+  background: #a3a3a3;
+  border-radius: 8px;
+}
+
+.selection-content::-webkit-scrollbar-track {
+  background: #f3f4f6;
+}
+
+/* ==============================
+   RESPONSIVE DESIGN
+================================= */
+
+@media (max-width: 576px) {
+
+  .dialog-header {
+    padding: 20px 18px 10px;
+  }
+
+  .dialog-header h2 {
+    font-size: 21px;
+  }
+
+  .form-content {
+    padding: 25px 18px 15px !important;
+    gap: 20px;
+  }
+
+  .selection-content {
+    padding: 20px 18px !important;
+  }
+
+  .dialog-footer {
+    padding: 20px 15px 15px !important;
+    gap: 8px;
+  }
+
+  .form-group label {
+    font-size: 14px;
+  }
+
+  .form-group input {
+    min-height: 45px;
+    font-size: 14px;
+  }
+
+  .record-item {
+    font-size: 14px;
+  }
+
+  .error-alert {
+    margin: 10px 18px;
+  }
+
+  .checkbox-group {
+    padding: 10px 0;
+  }
+
+  .btn-save,
+  .btn-cancel {
+    min-height: 40px;
+    font-size: 14px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

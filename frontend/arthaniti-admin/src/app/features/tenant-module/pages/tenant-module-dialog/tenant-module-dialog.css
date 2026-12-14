@@ -1,0 +1,109 @@
+
+.module-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1055;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(16, 24, 40, 0.55);
+  overflow-y: auto;
+}
+
+.module-modal-dialog {
+  width: 100%;
+  max-width: 550px;
+  background: #fff;
+  border-radius: 10px;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.2);
+  animation: modalOpen 0.18s ease-out;
+}
+
+.module-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding: 20px 24px;
+  border-bottom: 1px solid #edf0f4;
+}
+
+.module-modal-header h5 {
+  color: #263445;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.module-modal-header p {
+  font-size: 13px;
+}
+
+.module-modal-body {
+  padding: 24px;
+}
+
+.module-modal-body .form-label {
+  color: #344054;
+  font-size: 13px;
+}
+
+.module-modal-body .form-control {
+  min-height: 42px;
+  border-color: #d9dee7;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.module-modal-body .form-control:focus {
+  border-color: #6c8cff;
+  box-shadow: 0 0 0 0.15rem rgba(66, 99, 235, 0.12);
+}
+
+.module-modal-body .form-check-input {
+  cursor: pointer;
+}
+
+.module-modal-body .form-check-input:checked {
+  background-color: #198754;
+  border-color: #198754;
+}
+
+.module-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 28px;
+  padding-top: 18px;
+  border-top: 1px solid #edf0f4;
+}
+
+.module-modal-footer .btn {
+  min-height: 38px;
+  padding: 7px 16px;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+@keyframes modalOpen {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 576px) {
+  .module-modal-header,
+  .module-modal-body {
+    padding: 16px;
+  }
+
+  .module-modal-dialog {
+    max-width: 100%;
+  }
+}

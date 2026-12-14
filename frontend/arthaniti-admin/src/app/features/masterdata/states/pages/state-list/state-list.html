@@ -1,0 +1,326 @@
+<section class="state-page">
+
+  <!-- STATE MASTER CARD -->
+  <div class="master-card">
+
+    <div class="card-content">
+
+      <div class="card-icon">
+        <i class="bi bi-map-fill"></i>
+      </div>
+
+      <div class="card-details">
+
+        <h2>States</h2>
+
+        <p class="record-count">
+          <strong>{{ records().length }}</strong> records
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="card-divider"></div>
+
+    <!-- CARD ACTIONS -->
+    <div class="card-actions">
+
+      <button
+        type="button"
+        class="btn-add"
+        (click)="open('add')">
+
+        <i class="bi bi-plus-lg"></i>
+        Add
+
+      </button>
+
+      <button
+        type="button"
+        class="btn-edit"
+        [disabled]="loading() || records().length === 0"
+        (click)="open('select')">
+
+        Edit
+
+      </button>
+
+      <button
+        type="button"
+        class="btn-view"
+        (click)="showList.set(!showList())">
+
+        {{ showList() ? 'Hide list' : 'View list' }}
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  @if (error()) {
+
+    <div class="error-alert" role="alert">
+
+      <i class="bi bi-exclamation-circle"></i>
+
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Close error"
+        (click)="error.set('')">
+
+        <i class="bi bi-x-lg"></i>
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- LOADING -->
+  @if (loading()) {
+
+    <div class="loading-container">
+
+      <div class="loading-spinner"></div>
+
+      <span>Loading states...</span>
+
+    </div>
+
+  }
+
+  <!-- STATE LIST -->
+  @if (showList()) {
+
+    <div class="list-container">
+
+      <!-- LIST HEADER -->
+      <div class="list-header">
+
+        <div class="list-title">
+
+          <h3>States List</h3>
+
+          <p>View and manage state master records.</p>
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-add"
+          (click)="open('add')">
+
+          <i class="bi bi-plus-lg"></i>
+          Add State
+
+        </button>
+
+      </div>
+
+      <!-- SEARCH AND REFRESH -->
+      <div class="list-toolbar">
+
+        <div class="search-box">
+
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            placeholder="Search by state name or code..."
+            aria-label="Search states"
+            [ngModel]="search()"
+            (ngModelChange)="search.set($event)" />
+
+          @if (search()) {
+
+            <button
+              type="button"
+              class="clear-search"
+              aria-label="Clear search"
+              (click)="search.set('')">
+
+              <i class="bi bi-x-lg"></i>
+
+            </button>
+
+          }
+
+        </div>
+
+        <button
+          type="button"
+          class="btn-refresh"
+          title="Refresh records"
+          aria-label="Refresh records"
+          [disabled]="loading()"
+          (click)="load()">
+
+          <i class="bi bi-arrow-clockwise"></i>
+
+        </button>
+
+      </div>
+
+      <!-- STATE TABLE -->
+      <div class="table-responsive">
+
+        <table class="state-table">
+
+          <thead>
+
+            <tr>
+              <th>Sr. No.</th>
+              <th>State Name</th>
+              <th>Code</th>
+              <th>Status</th>
+              <th class="actions-column">Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              record of filtered();
+              track record.stateId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <span class="state-name">
+                    {{ record.stateName }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="state-code">
+                    {{ record.code }}
+                  </span>
+                </td>
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [class.active]="record.isActive"
+                    [class.inactive]="!record.isActive">
+
+                    <span class="status-dot"></span>
+
+                    {{ record.isActive ? 'Active' : 'Inactive' }}
+
+                  </span>
+
+                </td>
+
+                <!-- ROW ACTIONS -->
+                <td>
+
+                  <div class="table-actions">
+
+                    <button
+                      type="button"
+                      class="action-edit"
+                      title="Edit state"
+                      aria-label="Edit state"
+                      [disabled]="deleting()"
+                      (click)="open('edit', record)">
+
+                      <i class="bi bi-pencil-square"></i>
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="action-delete"
+                      title="Delete state"
+                      aria-label="Delete state"
+                      [disabled]="deleting()"
+                      (click)="remove(record)">
+
+                      <i class="bi bi-trash"></i>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="5">
+
+                  <div class="empty-state">
+
+                    <i class="bi bi-map"></i>
+
+                    <h4>
+                      {{ loading() ? 'Loading records...' : 'No states found' }}
+                    </h4>
+
+                    @if (!loading()) {
+
+                      <p>
+                        {{ search()
+                          ? 'Try searching with another name or code.'
+                          : 'Add a new state to get started.'
+                        }}
+                      </p>
+
+                      @if (!search() && !error()) {
+
+                        <button
+                          type="button"
+                          class="btn-add"
+                          (click)="open('add')">
+
+                          <i class="bi bi-plus-lg"></i>
+                          Add State
+
+                        </button>
+
+                      }
+
+                    }
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- TABLE FOOTER -->
+      <div class="list-footer">
+
+        Showing {{ filtered().length }}
+        of {{ records().length }} records
+
+      </div>
+
+    </div>
+
+  }
+
+</section>

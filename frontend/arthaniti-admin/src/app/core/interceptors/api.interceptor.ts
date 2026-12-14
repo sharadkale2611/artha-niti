@@ -1,14 +1,14 @@
 import {
   HttpErrorResponse,
-  HttpInterceptorFn,
-  HttpRequest,
+  type HttpInterceptorFn,
+  type HttpRequest,
 } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { Router } from '@angular/router';
 import {
   catchError,
   finalize,
-  Observable,
+  type Observable,
   shareReplay,
   switchMap,
   throwError,
@@ -17,107 +17,119 @@ import {
 import { environment } from '../../../environments/environment';
 import { AuthService } from '../services/auth.service';
 
-const PUBLIC_AUTH_ENDPOINTS = [
+const apiBase = environment.apiUrl.replace(/\/+$/, '');
+const apiOrigin = new URL(apiBase).origin;
+const apiPath = new URL(apiBase).pathname.replace(/\/+$/, '');
+
+const authEndpoints = new Set([
   '/auth/login',
   '/auth/register',
   '/auth/refresh-token',
   '/auth/logout',
-];
-
-const apiBase = environment.apiUrl.replace(/\/+$/, '');
-const apiPath = new URL(apiBase).pathname.replace(/\/+$/, '');
+]);
 
 let refreshInFlight: Observable<string> | null = null;
 
 function toApiUrl(url: string): string {
-  const isRelative = url.startsWith('/') && !url.startsWith('//');
-
-  if (!isRelative || url.startsWith('/assets/')) {
+  if (
+    !url.startsWith('/') ||
+    url.startsWith('//') ||
+    url.startsWith('/assets/')
+  ) {
     return url;
   }
 
-  // Avoid duplicating the path segment already present in apiUrl (e.g. /api)
   if (apiPath && (url === apiPath || url.startsWith(`${apiPath}/`))) {
-    return `${new URL(apiBase).origin}${url}`;
+    return `${apiOrigin}${url}`;
   }
 
   return `${apiBase}${url}`;
 }
 
-function isPublicEndpoint(url: string): boolean {
-  const path = url.slice(apiBase.length).split(/[?#]/)[0].toLowerCase();
-
-  return PUBLIC_AUTH_ENDPOINTS.some(
-    (endpoint) => path === endpoint || path === `${endpoint}/`,
-  );
-}
-
 function withBearer(
-  req: HttpRequest<unknown>,
-  token: string,
+  request: HttpRequest<unknown>,
+  token: string
 ): HttpRequest<unknown> {
-  return req.clone({
-    headers: req.headers.set('Authorization', `Bearer ${token}`),
+  return request.clone({
+    setHeaders: { Authorization: `Bearer ${token}` },
   });
 }
 
-export const apiInterceptor: HttpInterceptorFn = (req, next) => {
-  const authService = inject(AuthService);
+export const apiInterceptor: HttpInterceptorFn = (request, next) => {
+  const auth = inject(AuthService);
   const router = inject(Router);
 
-  const url = toApiUrl(req.url);
-  let apiRequest = url === req.url ? req : req.clone({ url });
+  const url = toApiUrl(request.url);
+  const apiRequest = url === request.url ? request : request.clone({ url });
+  const isApiRequest = url === apiBase || url.startsWith(`${apiBase}/`);
 
-  const isApiRequest =
-    apiRequest.url === apiBase || apiRequest.url.startsWith(`${apiBase}/`);
-
-  if (!isApiRequest || isPublicEndpoint(apiRequest.url)) {
+  if (!isApiRequest) {
     return next(apiRequest);
   }
 
-  const token = authService.getAccessToken();
-  const hadExplicitAuth = apiRequest.headers.has('Authorization');
+  const endpoint = url
+    .slice(apiBase.length)
+    .split(/[?#]/)[0]
+    .replace(/\/+$/, '')
+    .toLowerCase();
 
-  if (token && !hadExplicitAuth) {
-    apiRequest = withBearer(apiRequest, token);
+  if (authEndpoints.has(endpoint) || apiRequest.headers.has('Authorization')) {
+    return next(apiRequest);
   }
 
-  const sentRequest = apiRequest;
+  const token = auth.getAccessToken();
+  if (!token) return next(apiRequest);
 
-  return next(sentRequest).pipe(
+  const originalUser = auth.getStoredUser();
+
+  function retryWithToken(newToken: string) {
+    const currentUser = auth.getStoredUser();
+
+    if (
+      !originalUser ||
+      !currentUser ||
+      currentUser.userId !== originalUser.userId ||
+      currentUser.tenantId !== originalUser.tenantId ||
+      auth.getAccessToken() !== newToken
+    ) {
+      return throwError(() => new Error('The signed-in session changed.'));
+    }
+
+    return next(withBearer(apiRequest, newToken));
+  }
+
+  return next(withBearer(apiRequest, token)).pipe(
     catchError((error: unknown) => {
-      // Only refresh for requests this interceptor authenticated.
-      if (
-        !(error instanceof HttpErrorResponse) ||
-        error.status !== 401 ||
-        !token ||
-        hadExplicitAuth
-      ) {
+      if (!(error instanceof HttpErrorResponse) || error.status !== 401) {
         return throwError(() => error);
       }
 
-      const currentToken = authService.getAccessToken();
+      const currentToken = auth.getAccessToken();
+
       if (currentToken && currentToken !== token) {
-        return next(withBearer(sentRequest, currentToken));
+        return retryWithToken(currentToken);
       }
 
       if (!refreshInFlight) {
-        refreshInFlight = authService.refreshSession(token).pipe(
-          finalize(() => { refreshInFlight = null; }),
-          shareReplay({ bufferSize: 1, refCount: false }),
+        refreshInFlight = auth.refreshSession(token).pipe(
+          finalize(() => {
+            refreshInFlight = null;
+          }),
+          shareReplay({ bufferSize: 1, refCount: false })
         );
       }
 
       return refreshInFlight.pipe(
         catchError((refreshError: unknown) => {
-          if (authService.getAccessToken() === token) {
-            authService.logout();
+          if (auth.getAccessToken() === token) {
+            auth.logout();
             void router.navigate(['/auth/login']);
           }
+
           return throwError(() => refreshError);
         }),
-        switchMap((newToken) => next(withBearer(sentRequest, newToken))),
+        switchMap(newToken => retryWithToken(newToken))
       );
-    }),
+    })
   );
 };

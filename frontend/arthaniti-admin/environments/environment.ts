@@ -1,5 +1,5 @@
 export const environment = {
   production: false,
-  apiUrl: 'https://localhost:7207/api',
+  apiUrl: 'https://localhost:7051/api',
   appName: 'ArthaNiti'
-}; 
+};

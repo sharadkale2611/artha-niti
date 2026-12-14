@@ -1,0 +1,257 @@
+<div class="state-dialog">
+
+  <!-- DIALOG HEADER -->
+  <div class="dialog-header">
+
+    <h2 mat-dialog-title>
+      {{ title() }}
+    </h2>
+
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  @if (error()) {
+
+    <div class="error-alert" role="alert">
+
+      <i class="bi bi-exclamation-circle"></i>
+
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Close error"
+        (click)="error.set('')">
+
+        <i class="bi bi-x-lg"></i>
+
+      </button>
+
+    </div>
+
+  }
+
+  <!-- SELECT RECORD FOR EDIT -->
+  @if (mode() === 'select') {
+
+    <mat-dialog-content class="selection-content">
+
+      <!-- SEARCH INPUT -->
+      <div class="search-field">
+
+        <label for="state-search">
+          Find a record
+        </label>
+
+        <input
+          id="state-search"
+          type="text"
+          autocomplete="off"
+          placeholder="Search state..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)" />
+
+      </div>
+
+      <!-- RECORD SELECTION LIST -->
+      <div class="record-list">
+
+        @for (
+          record of filtered();
+          track record.stateId
+        ) {
+
+          <button
+            type="button"
+            class="record-item"
+            (click)="selectRecord(record)">
+
+            {{ record.stateName }}
+            (#{{ record.stateId }})
+
+          </button>
+
+        } @empty {
+
+          <div class="empty-records">
+
+            <i class="bi bi-search"></i>
+
+            <p>No records found</p>
+
+          </div>
+
+        }
+
+      </div>
+
+    </mat-dialog-content>
+
+    <!-- SELECTION FOOTER -->
+    <mat-dialog-actions class="dialog-footer">
+
+      <button
+        type="button"
+        class="btn-cancel"
+        (click)="cancel()">
+
+        Cancel
+
+      </button>
+
+    </mat-dialog-actions>
+
+  } @else {
+
+    <!-- ADD / EDIT FORM -->
+    <form
+      class="state-form"
+      (ngSubmit)="save()"
+      novalidate>
+
+      <mat-dialog-content class="form-content">
+
+        <!-- STATE NAME -->
+        <div class="form-group">
+
+          <label for="state-name">
+
+            State name
+            <span class="required">*</span>
+
+          </label>
+
+          <input
+            id="state-name"
+            name="stateName"
+            type="text"
+            maxlength="150"
+            autocomplete="off"
+            required
+            [disabled]="saving()"
+            [ngModel]="stateName()"
+            (ngModelChange)="stateName.set($event)" />
+
+          @if (stateNameError()) {
+
+            <span class="validation-error">
+
+              {{ stateNameError() }}
+
+            </span>
+
+          }
+
+        </div>
+
+        <!-- STATE CODE -->
+        <div class="form-group">
+
+          <label for="state-code">
+
+            Code
+            <span class="required">*</span>
+
+          </label>
+
+          <input
+            id="state-code"
+            name="code"
+            type="text"
+            maxlength="50"
+            autocomplete="off"
+            required
+            class="code-input"
+            [disabled]="saving()"
+            [ngModel]="code()"
+            (ngModelChange)="code.set($event.toUpperCase())" />
+
+          @if (codeError()) {
+
+            <span class="validation-error">
+
+              {{ codeError() }}
+
+            </span>
+
+          }
+
+        </div>
+
+        <!-- ACTIVE CHECKBOX -->
+        <div class="checkbox-group">
+
+          <label class="checkbox-label">
+
+            <input
+              type="checkbox"
+              name="isActive"
+              [disabled]="saving()"
+              [ngModel]="isActive()"
+              (ngModelChange)="isActive.set($event)" />
+
+            <span>Active</span>
+
+          </label>
+
+        </div>
+
+      </mat-dialog-content>
+
+      <!-- FORM FOOTER -->
+      <mat-dialog-actions class="dialog-footer">
+
+        @if (mode() === 'edit' && records().length > 0) {
+
+          <button
+            type="button"
+            class="btn-back"
+            [disabled]="saving()"
+            (click)="back()">
+
+            <i class="bi bi-arrow-left"></i>
+            Back
+
+          </button>
+
+        }
+
+        <div class="footer-spacer"></div>
+
+        <button
+          type="button"
+          class="btn-cancel"
+          [disabled]="saving()"
+          (click)="cancel()">
+
+          Cancel
+
+        </button>
+
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="!isValid() || saving()">
+
+          @if (saving()) {
+
+            <span class="button-spinner"></span>
+
+            Saving...
+
+          } @else {
+
+            {{ mode() === 'add' ? 'Add' : 'Update' }}
+
+          }
+
+        </button>
+
+      </mat-dialog-actions>
+
+    </form>
+
+  }
+
+</div>

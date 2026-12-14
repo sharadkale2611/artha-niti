@@ -1,0 +1,213 @@
+
+<main class="page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+
+    <div>
+      <p class="eyebrow">ARTHANITI PLATFORM</p>
+
+      <h1>Subscription plans</h1>
+
+      <p class="subtitle">
+        Illustrative pricing for CA office management SaaS.
+      </p>
+    </div>
+
+    <button class="create-button"
+            type="button"
+            (click)="openCreate()">
+
+      <span class="plus">＋</span>
+      Create plan
+
+    </button>
+
+  </header>
+
+
+  <!-- Information -->
+  <div class="notice">
+
+    <span class="info-icon">ⓘ</span>
+
+    Pricing is fictional and for demonstration only. Values shown in
+    {{ plans[0]?.currencyCode || 'INR' }}, excluding GST.
+
+  </div>
+
+
+  <!-- Error Message -->
+  <p class="error-message"
+     *ngIf="errorMessage"
+     role="alert">
+
+    {{ errorMessage }}
+
+  </p>
+
+
+  <!-- Loading -->
+  <div class="state-message" *ngIf="loading">
+
+    Loading subscription plans...
+
+  </div>
+
+
+  <!-- Empty State -->
+  <div class="state-message"
+       *ngIf="!loading && plans.length === 0">
+
+    No subscription plans found.
+
+    <button class="empty-create"
+            type="button"
+            (click)="openCreate()">
+
+      Create your first plan
+
+    </button>
+
+  </div>
+
+
+  <!-- Subscription Plan Cards -->
+  <section class="plan-grid"
+           *ngIf="!loading && plans.length > 0">
+
+    <article class="plan-card"
+             *ngFor="let item of plans; trackBy: trackById">
+
+
+      <!-- Card Header -->
+      <div class="plan-heading">
+
+        <div class="heading-info">
+          <h2>{{ item.name }}</h2>
+          <p class="tenant-label">{{ item.code }}</p>
+        </div>
+
+        <span class="status"
+              [class.inactive]="!item.isActive">
+
+          {{ item.isActive ? 'Active' : 'Inactive' }}
+
+        </span>
+
+      </div>
+
+
+      <!-- Price -->
+      <div class="price-line">
+
+        <strong>
+          {{ item.monthlyPrice |
+             currency:item.currencyCode:'symbol':'1.0-0':'en-IN' }}
+        </strong>
+
+        <span>
+          / month
+        </span>
+
+      </div>
+
+      <p class="annual-price">
+        {{ item.annualPrice |
+           currency:item.currencyCode:'symbol':'1.0-0':'en-IN' }}
+        billed yearly
+
+      </p>
+
+
+      <div class="plan-divider"></div>
+
+
+      <!-- Plan Details -->
+      <dl class="features">
+
+        <div>
+          <dt>Trial Duration</dt>
+          <dd>{{ item.trialDays }} days</dd>
+        </div>
+
+        <div>
+          <dt>Users</dt>
+          <dd>{{ item.isUsersUnlimited ? 'Unlimited' : (item.maxUsers ?? 'Not set') }}</dd>
+        </div>
+
+        <div>
+          <dt>Branches</dt>
+          <dd>{{ item.isBranchesUnlimited ? 'Unlimited' : (item.maxBranches ?? 'Not set') }}</dd>
+        </div>
+
+        <div>
+          <dt>Storage</dt>
+          <dd>
+            {{ item.isStorageUnlimited ? 'Unlimited' : (item.storageGb == null ? 'Not set' : item.storageGb + ' GB') }}
+          </dd>
+        </div>
+
+        <div>
+          <dt>Modules</dt>
+          <dd>{{ item.modulesIncluded }} / 11</dd>
+        </div>
+
+      </dl>
+
+
+      <!-- Actions -->
+      <div class="card-actions">
+
+        <button type="button"
+                class="edit-button"
+                [disabled]="item.isSystemPlan"
+                (click)="openEdit(item)">
+
+          Edit plan
+
+        </button>
+
+
+        <div class="secondary-actions">
+
+          <button type="button"
+                  class="secondary-button"
+                  [disabled]="item.isSystemPlan"
+                  (click)="toggleActive(item)">
+
+            {{ item.isActive ? 'Deactivate' : 'Activate' }}
+
+          </button>
+
+          <button type="button"
+                  class="secondary-button"
+                  (click)="duplicatePlan(item)">
+
+            Duplicate
+
+          </button>
+
+        </div>
+
+
+      </div>
+
+    </article>
+
+  </section>
+
+</main>
+
+
+<!-- Create / Edit Dialog -->
+<app-subscription-plan-dialog
+  *ngIf="dialogOpen"
+
+  [plan]="selectedPlan"
+
+  (save)="savePlan($event)"
+
+  (close)="closeDialog()">
+
+</app-subscription-plan-dialog>

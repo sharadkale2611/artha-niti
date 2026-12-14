@@ -1,0 +1,280 @@
+
+<div class="organization-page">
+
+  <!-- Page Header -->
+  <div class="page-header">
+    <div>
+      <h2>Organization Profile</h2>
+      <p>Manage your organization details and information</p>
+    </div>
+
+    <div class="breadcrumb">
+      <span>⌂</span> / Organization Profile
+    </div>
+  </div>
+
+  <div *ngIf="isLoading" class="loading">
+    Loading organization profile...
+  </div>
+
+  <ng-container *ngIf="!isLoading && organization as org">
+
+    <!-- Organization Summary -->
+    <div class="organization-summary">
+
+      <div class="organization-info">
+
+        <div class="building-icon">▦</div>
+
+        <div>
+          <div class="org-title">
+            <h3>{{ org.displayName || org.tenantName }}</h3>
+
+            <span class="status-badge"
+              [class.inactive]="!org.isActive">
+              {{ org.isActive ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+
+          <p>
+            Tenant Code: {{ org.tenantCode }}
+            <span class="separator">|</span>
+            Subscription: {{ org.subscriptionPlanName || '-' }}
+          </p>
+        </div>
+
+      </div>
+
+      <div class="summary-right">
+
+        <div class="summary-item">
+          <span class="summary-icon">▦</span>
+          <div>
+            <small>Created On</small>
+            <strong>
+              {{ org.createdAt ? (org.createdAt | date:'dd MMM yyyy') : '-' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="summary-item">
+          <span class="summary-icon crown">♛</span>
+          <div>
+            <small>Plan Valid Till</small>
+            <strong>
+              {{ org.subscriptionEndDate ? (org.subscriptionEndDate | date:'dd MMM yyyy') : '-' }}
+            </strong>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Organization Details -->
+    <div class="content-card">
+
+      <div class="section-heading">
+        <span></span>
+        <h3>Organization Details</h3>
+      </div>
+
+      <div class="details-layout">
+
+        <div class="details-grid">
+
+          <div class="detail-item">
+            <label>Organization Name</label>
+            <div>{{ org.tenantName }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Display Name</label>
+            <div>{{ org.displayName || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Tenant Code</label>
+            <div>{{ org.tenantCode }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Email Address</label>
+            <div>{{ org.email || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Phone Number</label>
+            <div>{{ org.phoneNumber || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Contact Person</label>
+            <div>{{ org.contactPersonName || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Contact Email</label>
+            <div>{{ org.contactEmail || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Contact Phone</label>
+            <div>{{ org.contactPhoneNumber || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Business Type</label>
+            <div>{{ org.businessType || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Address</label>
+            <div>
+              {{ org.address || '-' }}
+              {{ org.city ? ', ' + org.city : '' }}
+              {{ org.state ? ', ' + org.state : '' }}
+              {{ org.pinCode ? ' - ' + org.pinCode : '' }}
+            </div>
+          </div>
+
+          <div class="detail-item">
+            <label>Domain</label>
+            <div>
+              <a *ngIf="org.domainName"
+                 [href]="org.domainName.startsWith('http') ? org.domainName : 'https://' + org.domainName"
+                 target="_blank"
+                 rel="noopener noreferrer">
+                {{ org.domainName }}
+              </a>
+              <span *ngIf="!org.domainName">-</span>
+            </div>
+          </div>
+
+          <div class="detail-item">
+            <label>GSTIN</label>
+            <div>{{ org.gstin || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>PAN</label>
+            <div>{{ org.pan || '-' }}</div>
+          </div>
+
+          <div class="detail-item">
+            <label>Status</label>
+            <div>
+              <span class="status-badge"
+                [class.inactive]="!org.isActive">
+                {{ org.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- Organization Logo -->
+        <div class="logo-card">
+
+          <div class="logo-heading">
+            <span>▣</span>
+            <h3>Organization Logo</h3>
+          </div>
+
+          <div class="logo-preview">
+
+            <img
+            *ngIf="org.logo"
+            [src]="getLogoUrl(org.logo)"
+            alt="Organization Logo">
+
+            <div class="default-logo"
+              *ngIf="!org.logo">
+
+              <div class="logo-symbol">A</div>
+              <h3>{{ org.displayName || org.tenantName }}</h3>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="edit-action">
+        <button type="button"
+          (click)="openDialog()"
+          [disabled]="isSaving">
+          ✎ Edit Profile
+        </button>
+      </div>
+
+    </div>
+
+    <!-- Subscription Information -->
+    <div class="content-card additional-card">
+
+      <div class="section-heading">
+        <span></span>
+        <h3>Subscription Information</h3>
+      </div>
+
+      <div class="statistics-grid">
+
+        <div class="stat-item">
+          <div class="stat-icon">♛</div>
+          <div>
+            <small>Subscription Plan</small>
+            <strong>{{ org.subscriptionPlanName || '-' }}</strong>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon">₹</div>
+          <div>
+            <small>Subscription Amount</small>
+            <strong>
+              {{ org.subscriptionAmount ?? '-' }}
+              {{ org.currencyCode || '' }}
+            </strong>
+          </div>
+        </div>
+
+        <div class="stat-item">
+          <div class="stat-icon">◷</div>
+          <div>
+            <small>Billing Cycle</small>
+            <strong>{{ org.billingCycle || '-' }}</strong>
+          </div>
+        </div>
+
+        <div class="stat-item last-stat">
+          <div class="stat-icon">◷</div>
+          <div>
+            <small>Subscription Status</small>
+            <strong>{{ org.subscriptionStatus || '-' }}</strong>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+   
+
+  </ng-container>
+
+  <div *ngIf="!isLoading && !organization" class="empty-state">
+    Organization profile not found.
+  </div>
+
+</div>
+
+ <!-- Organization Profile Dialog -->
+<app-organization-profile-dialog
+  *ngIf="showDialog && organization"
+  [organization]="organization"
+  [saving]="isSaving"
+  (closed)="closeDialog()"
+  (saved)="updateOrganization($event)">
+</app-organization-profile-dialog>
