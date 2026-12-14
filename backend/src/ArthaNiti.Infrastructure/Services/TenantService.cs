@@ -1,15 +1,15 @@
 ﻿using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Domain.Entities;
+using ArthaNiti.Domain.Enums;
+using ArthaNiti.Infrastructure.Identity;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using System.Security.Claims;
 using System.Text.RegularExpressions;
-using ArthaNiti.Domain.Enums;
-
-
-using Microsoft.EntityFrameworkCore;
 
 namespace ArthaNiti.Infrastructure.Services;
 
@@ -18,11 +18,13 @@ public class TenantService : ITenantService
     private readonly ArthaNitiDbContext _context;
     private readonly IWebHostEnvironment _environment;
     private readonly IHttpContextAccessor _httpContextAccessor;
-    public TenantService(ArthaNitiDbContext context, IWebHostEnvironment environment, IHttpContextAccessor httpContextAccessor)
+    private readonly UserManager<AppUser> _userManager;
+    public TenantService(ArthaNitiDbContext context, IWebHostEnvironment environment, IHttpContextAccessor httpContextAccessor, UserManager<AppUser> userManager)
     {
         _context = context;
         _environment = environment;
         _httpContextAccessor = httpContextAccessor;
+        _userManager = userManager;
     }
 
     public async Task<List<TenantResponseDto>> GetAllAsync(
@@ -367,6 +369,28 @@ public class TenantService : ITenantService
                 s.Status
             })
             .FirstOrDefaultAsync(cancellationToken);
+        //    var user = await _userManager.Users
+        //.FirstOrDefaultAsync(x => x.Id == userId, cancellationToken);
+        // Get primary user linked with this tenant
+        var tenantUser = await _context.TenantUsers
+            .AsNoTracking()
+            .Where(x =>
+                x.TenantId == tenantId &&
+                x.IsPrimary &&
+                x.IsActive &&
+                !x.IsDeleted)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        AppUser? identityUser = null;
+
+        if (tenantUser != null)
+        {
+            identityUser = await _userManager.Users
+                .AsNoTracking()
+                .FirstOrDefaultAsync(
+                    x => x.Id == tenantUser.UserId,
+                    cancellationToken);
+        }
 
         return new OrganizationProfileResponseDto
         {
@@ -377,8 +401,8 @@ public class TenantService : ITenantService
             DisplayName = tenant.DisplayName,
             BusinessType = tenant.BusinessType,
             Slug = tenant.Slug,
-            Email = tenant.Email,
-            PhoneNumber = tenant.PhoneNumber,
+            Email = identityUser?.Email,
+            PhoneNumber = identityUser?.PhoneNumber,
             Logo = tenant.Logo,
 
             // Contact
