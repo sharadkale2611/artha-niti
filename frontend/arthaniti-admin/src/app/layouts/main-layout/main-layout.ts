@@ -117,7 +117,8 @@ export class MainLayout {
   text: 'Tenant Module',
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
-}
+},
+ 
   ];
 
   private readonly userMenu: MenuNode[] = [
@@ -200,6 +201,12 @@ export class MainLayout {
     route: '/activity-log',
     icon: 'bi-clock-history',
   },
+  {
+  type: 'item',
+  text: 'TenantUser-Role',
+  route: '/tenantuser-role-list',
+  icon: 'bi bi-person-lock',
+},
 
   // Settings
   {

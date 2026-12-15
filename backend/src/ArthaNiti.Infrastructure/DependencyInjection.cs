@@ -166,7 +166,7 @@ public static class DependencyInjection
 
 
         services.AddScoped<IPlanModuleMappingService, PlanModuleMappingService>();
-
+        services.AddScoped<ITenantUser_RolesService, TenantUser_RolesService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================
