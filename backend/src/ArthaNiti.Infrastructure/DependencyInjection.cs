@@ -167,6 +167,9 @@ public static class DependencyInjection
 
 
         services.AddScoped<IPlanModuleMappingService, PlanModuleMappingService>();
+        services.AddScoped<IDocumentFolderService, DocumentFolderService>();
+        services.AddScoped<IDocumentService, DocumentService>();
+
         services.AddScoped<ITenantUser_RolesService, TenantUser_RolesService>();
         services.AddScoped<IDocumentChecklistService, DocumentChecklistService>();
         services.AddScoped<

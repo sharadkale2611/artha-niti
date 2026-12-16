@@ -3,6 +3,9 @@ using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Domain.Entities;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.Extensions.Logging;
+using Microsoft.AspNetCore.Identity;
+using ArthaNiti.Infrastructure.Identity;
+using System.Linq;
 using System;
 using System.Collections.Generic;
 using System.Text;
@@ -14,13 +17,18 @@ namespace ArthaNiti.Infrastructure.Services
     {
         private readonly ArthaNitiDbContext _context;
         private readonly ILogger<StaffService> _logger;
+        private readonly UserManager<AppUser> _userManager;
+
+        private const string DefaultPassword = "Staff@123";
 
         public StaffService(
             ArthaNitiDbContext context,
-            ILogger<StaffService> logger)
+            ILogger<StaffService> logger,
+              UserManager<AppUser> userManager)
         {
             _context = context;
             _logger = logger;
+            _userManager = userManager;
         }
 
         // =========================================================
@@ -117,9 +125,42 @@ namespace ArthaNiti.Infrastructure.Services
                 throw new InvalidOperationException(
                     $"Staff email '{email}' already exists.");
             }
+            // Check Email in ASP.NET Identity
+            var existingUser = await _userManager.FindByEmailAsync(email);
+
+            if (existingUser != null)
+            {
+                throw new InvalidOperationException(
+                    $"Email '{email}' is already registered.");
+            }
+
+            // Create ASP.NET Identity User
+            var user = new AppUser
+            {
+                UserName = email,
+                Email = email,
+                PhoneNumber = mobile,
+                FullName = dto.Email,
+                TenantId = tenantId
+            };
+
+            var identityResult = await _userManager.CreateAsync(
+                user,
+                DefaultPassword
+            );
+
+            if (!identityResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    string.Join(", ",
+                        identityResult.Errors.Select(x => x.Description))
+                );
+            }
 
             var staff = new Staff
             {
+                UserId = user.Id,
+
                 TenantId = tenantId,
 
                 EmployeeCode = employeeCode,
@@ -128,6 +169,7 @@ namespace ArthaNiti.Infrastructure.Services
                 LastName = lastName,
 
                 Email = email,
+
                 Mobile = mobile,
 
                 Gender = dto.Gender?.Trim(),
@@ -146,9 +188,19 @@ namespace ArthaNiti.Infrastructure.Services
                 CreatedAt = DateTime.Now,
                 CreatedBy = createdBy
             };
+            try
+            {
+                _context.Staff.Add(staff);
+                await _context.SaveChangesAsync();
+            }
+            catch (Exception ex)
+            {
+                
 
-            _context.Staff.Add(staff);
-            await _context.SaveChangesAsync();
+                _logger.LogError(ex, "Error occurred while creating staff.");
+                await _userManager.DeleteAsync(user);
+                throw;
+            }
 
             _logger.LogInformation(
                 "Staff {EmployeeCode} created successfully.",
@@ -173,6 +225,15 @@ namespace ArthaNiti.Infrastructure.Services
 
             if (staff == null)
                 return null;
+
+            // Get ASP.NET Identity User
+            var user = await _userManager.FindByIdAsync(staff.UserId!);
+
+            if (user == null)
+            {
+                throw new InvalidOperationException(
+                    "Linked login account not found.");
+            }
 
             var employeeCode = dto.EmployeeCode.Trim().ToUpperInvariant();
             var firstName = dto.FirstName.Trim();
@@ -214,6 +275,48 @@ namespace ArthaNiti.Infrastructure.Services
             {
                 throw new InvalidOperationException(
                     $"Staff email '{email}' already exists.");
+            }
+
+            // Check Email in ASP.NET Identity
+            var existingUser = await _userManager.FindByEmailAsync(email);
+
+            if (existingUser != null && existingUser.Id != user.Id)
+            {
+                throw new InvalidOperationException(
+                    $"Email '{email}' is already registered.");
+            }
+
+            // Update Identity Email
+            var emailResult = await _userManager.SetEmailAsync(user, email);
+
+            if (!emailResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    string.Join(", ",
+                        emailResult.Errors.Select(x => x.Description))
+                );
+            }
+
+            // Update Identity Username
+            var usernameResult = await _userManager.SetUserNameAsync(user, email);
+
+            if (!usernameResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    string.Join(", ",
+                        usernameResult.Errors.Select(x => x.Description))
+                );
+            }
+
+            // Update Identity Mobile
+            var mobileResult = await _userManager.SetPhoneNumberAsync(user, mobile);
+
+            if (!mobileResult.Succeeded)
+            {
+                throw new InvalidOperationException(
+                    string.Join(", ",
+                        mobileResult.Errors.Select(x => x.Description))
+                );
             }
 
             staff.EmployeeCode = employeeCode;
@@ -389,6 +492,8 @@ namespace ArthaNiti.Infrastructure.Services
             return new StaffResponseDto
             {
                 StaffId = staff.StaffId,
+                UserId = staff.UserId,
+
 
                 EmployeeCode = staff.EmployeeCode,
 
