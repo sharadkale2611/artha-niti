@@ -6,6 +6,8 @@ BEGIN
         StaffId INT IDENTITY(1,1) PRIMARY KEY,
 
         TenantId INT NOT NULL,
+         UserId NVARCHAR(450) NULL,
+
 
         EmployeeCode VARCHAR(50) NOT NULL,
 

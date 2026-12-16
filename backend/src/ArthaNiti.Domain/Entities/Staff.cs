@@ -11,6 +11,8 @@ namespace ArthaNiti.Domain.Entities
         [Key]
         public int StaffId { get; set; }
 
+        public string? UserId { get; set; } 
+
         [Required]
         public int TenantId { get; set; }
 
