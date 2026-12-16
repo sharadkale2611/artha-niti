@@ -25,6 +25,7 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
 
         builder.Entity<Tenant>()
             .HasQueryFilter(t => t.IsDeleted == false);
+
     }
 
     //public DbSet<Tenant> Tenants { get; set; } = null!;
@@ -59,6 +60,11 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<State> States { get; set; }
 
     public DbSet<City> Cities { get; set; }
+
+    public DbSet<TenantUser_Roles> TenantUser_Roles { get; set; }
+    public DbSet<DocumentChecklist> DocumentChecklists { get; set; }
+    public DbSet<DocumentChecklistItem> DocumentChecklistItems { get; set; }
+    public DbSet<Staff> Staff { get; set; }
 
     public DbSet<Client> Clients { get; set; }
 

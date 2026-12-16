@@ -149,6 +149,20 @@ export const MAIN_ROUTES: Routes = [
       .then(m => m.ORGANIZATION_PROFILE_ROUTES)
 },
 {
+  path: 'tenant-staff',
+        title: 'Staff Management',
+  loadChildren: () =>
+    import('../../features/staff/staff.routes')
+      .then(m => m.STAFF_ROUTES)
+},
+{
+  path: 'tenantuser-role-list',
+  loadChildren: () =>
+    import(
+      '../../features/tenantuser-role/tenantuser-role.routes'
+    ).then(m => m.TENANTUSER_ROLESCOMPONENET_ROUTES),
+},
+{
   path: 'clients',
   canActivate: [adminGuard],
   loadChildren: () =>

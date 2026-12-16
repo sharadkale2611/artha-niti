@@ -8,7 +8,7 @@ using System.Security.Claims;
 
 namespace ArthaNiti.Api.Controllers;
 
-//[Authorize]
+[Authorize]
 [ApiController]
 [Route("api/[controller]")]
 public class TenantUsersController : ControllerBase
