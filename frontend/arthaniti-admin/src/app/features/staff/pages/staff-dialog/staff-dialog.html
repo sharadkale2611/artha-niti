@@ -1,0 +1,65 @@
+<div class="modal-backdrop" (click)="closeDialog()">
+  <section class="staff-dialog" role="dialog" aria-modal="true" aria-labelledby="staff-dialog-title" (click)="$event.stopPropagation()">
+    <header class="dialog-header">
+      <div>
+        <p class="dialog-eyebrow">STAFF MANAGEMENT</p>
+        <h2 id="staff-dialog-title">
+          {{ mode === 'create' ? 'Add staff' : mode === 'edit' ? 'Edit staff' : 'View staff' }}
+        </h2>
+      </div>
+      <button class="close-button" type="button" aria-label="Close" (click)="closeDialog()">&times;</button>
+    </header>
+
+    <form #staffForm="ngForm" (ngSubmit)="saveStaff(staffForm)">
+      <div class="dialog-body">
+        <p class="error-message" role="alert" *ngIf="saveErrorMessage">{{ saveErrorMessage }}</p>
+
+        <div class="form-grid">
+          <label class="form-field">
+            <span>Employee code</span>
+            <input type="text" name="employeeCode" [value]="displayedEmployeeCode" readonly />
+          </label>
+
+          <label class="form-field">
+            <span>First name <b>*</b></span>
+            <input type="text" name="firstName" [(ngModel)]="formData.firstName" #firstName="ngModel" required maxlength="100" [readonly]="isReadOnly" />
+            <small class="field-error" *ngIf="firstName.invalid && firstName.touched">First name is required.</small>
+          </label>
+
+          <label class="form-field">
+            <span>Last name <b>*</b></span>
+            <input type="text" name="lastName" [(ngModel)]="formData.lastName" #lastName="ngModel" required maxlength="100" [readonly]="isReadOnly" />
+            <small class="field-error" *ngIf="lastName.invalid && lastName.touched">Last name is required.</small>
+          </label>
+
+          <label class="form-field">
+            <span>Email <b>*</b></span>
+            <input type="email" name="email" [(ngModel)]="formData.email" #email="ngModel" required email maxlength="200" [readonly]="isReadOnly" />
+            <small class="field-error" *ngIf="email.invalid && email.touched">Enter a valid email address.</small>
+          </label>
+
+          <label class="form-field">
+            <span>Mobile <b>*</b></span>
+            <input type="tel" name="mobile" [(ngModel)]="formData.mobile" #mobile="ngModel" required maxlength="30" [readonly]="isReadOnly" />
+            <small class="field-error" *ngIf="mobile.invalid && mobile.touched">Mobile is required.</small>
+          </label>
+
+          <label class="form-field"><span>Gender</span><select name="gender" [(ngModel)]="formData.gender" [disabled]="isReadOnly"><option [ngValue]="null">Select gender</option><option *ngFor="let gender of genders" [ngValue]="gender">{{ gender }}</option></select></label>
+          <label class="form-field"><span>Date of birth</span><input type="date" name="dateOfBirth" [(ngModel)]="formData.dateOfBirth" [readonly]="isReadOnly" /></label>
+          <label class="form-field"><span>Date of joining <b>*</b></span><input type="date" name="dateOfJoining" [(ngModel)]="formData.dateOfJoining" #dateOfJoining="ngModel" required [readonly]="isReadOnly" /><small class="field-error" *ngIf="dateOfJoining.invalid && dateOfJoining.touched">Date of joining is required.</small></label>
+          <label class="form-field"><span>Employment type</span><select name="employmentType" [(ngModel)]="formData.employmentType" [disabled]="isReadOnly"><option [ngValue]="null">Select employment type</option><option *ngFor="let type of employmentTypes" [ngValue]="type">{{ type }}</option></select></label>
+
+          <label class="form-field photo-field"><span>Profile photo</span><input type="file" accept="image/*" (change)="onPhotoSelected($event)" [disabled]="isReadOnly" /><small *ngIf="selectedPhotoName">{{ selectedPhotoName }}</small><img *ngIf="formData.profilePhoto" [src]="formData.profilePhoto" alt="Profile preview" /></label>
+          <label class="form-field checkbox-field" *ngIf="mode !== 'create'"><input type="checkbox" name="isActive" [(ngModel)]="formData.isActive" [disabled]="isReadOnly" /><span>Active staff member</span></label>
+
+          <label class="form-field full-width"><span>Address</span><textarea name="address" [(ngModel)]="formData.address" rows="3" maxlength="500" [readonly]="isReadOnly"></textarea></label>
+        </div>
+      </div>
+
+      <footer class="dialog-footer">
+        <button class="btn-cancel" type="button" (click)="closeDialog()">{{ isReadOnly ? 'Close' : 'Cancel' }}</button>
+        <button class="btn-save" type="submit" [disabled]="isSaving" *ngIf="!isReadOnly">{{ isSaving ? 'Saving...' : mode === 'create' ? 'Create staff' : 'Save changes' }}</button>
+      </footer>
+    </form>
+  </section>
+</div>

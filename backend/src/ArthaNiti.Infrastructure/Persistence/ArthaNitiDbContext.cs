@@ -64,6 +64,7 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<TenantUser_Roles> TenantUser_Roles { get; set; }
     public DbSet<DocumentChecklist> DocumentChecklists { get; set; }
     public DbSet<DocumentChecklistItem> DocumentChecklistItems { get; set; }
+    public DbSet<Staff> Staff { get; set; }
     // DbSet-End
 }
 
