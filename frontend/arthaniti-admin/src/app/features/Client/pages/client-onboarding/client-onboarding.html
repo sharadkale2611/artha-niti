@@ -1,0 +1,449 @@
+
+<div class="onboarding-page">
+
+  <div class="page-header">
+    <div>
+      <button class="back-btn" type="button" (click)="goBack()">
+        <span>←</span> Back to Clients
+      </button>
+
+      <h1>Client Onboarding</h1>
+      <p>Create a new client and complete the onboarding process.</p>
+    </div>
+
+    <div class="header-status">
+      <span class="status-dot"></span>
+      {{ clientId ? 'Client Created' : 'New Client' }}
+    </div>
+  </div>
+
+  <div class="progress-card">
+    <div class="progress-heading">
+      <div>
+        <h3>Onboarding Progress</h3>
+        <p>Complete the required steps to onboard your client.</p>
+      </div>
+
+      <strong>{{ progressPercent }}%</strong>
+    </div>
+
+    <div class="progress-track">
+      <div class="progress-fill"
+           [style.width.%]="progressPercent">
+      </div>
+    </div>
+  </div>
+
+  <div class="onboarding-layout">
+
+    <aside class="steps-sidebar">
+      <h3>Onboarding Steps</h3>
+
+      <button type="button"
+              class="step-item"
+              [class.active]="activeSection === 1"
+              [class.completed]="clientId !== null"
+              (click)="goToSection(1)">
+
+        <span class="step-number">
+          {{ clientId ? '✓' : '1' }}
+        </span>
+
+        <span class="step-info">
+          <strong>Basic Information</strong>
+          <small>Client details and tax information</small>
+        </span>
+      </button>
+
+      <button type="button"
+              class="step-item"
+              [class.active]="activeSection === 2"
+              [disabled]="!clientId"
+              (click)="goToSection(2)">
+
+        <span class="step-number">2</span>
+
+        <span class="step-info">
+          <strong>Verification & Approval</strong>
+          <small>Verify and approve client details</small>
+        </span>
+      </button>
+
+      <div class="step-item disabled-step">
+        <span class="step-number">3</span>
+        <span class="step-info">
+          <strong>Documents</strong>
+          <small>Document collection not yet connected</small>
+        </span>
+      </div>
+
+      <div class="step-item disabled-step">
+        <span class="step-number">4</span>
+        <span class="step-info">
+          <strong>Sign-Off</strong>
+          <small>Final onboarding confirmation</small>
+        </span>
+      </div>
+    </aside>
+
+    <main class="form-card">
+
+      <div *ngIf="errorMessage" class="alert alert-error">
+        {{ errorMessage }}
+      </div>
+
+      <div *ngIf="successMessage" class="alert alert-success">
+        {{ successMessage }}
+      </div>
+
+      <!-- BASIC INFORMATION -->
+
+      <section *ngIf="activeSection === 1">
+
+        <div class="section-heading">
+          <div>
+            <h2>Basic Information</h2>
+            <p>Enter the client's basic and business details.</p>
+          </div>
+          <span class="section-label">Step 1 of 4</span>
+        </div>
+
+        <form #clientForm="ngForm" (ngSubmit)="saveClient()">
+
+          <h3 class="form-section-title">General Details</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>File Number <span>*</span></label>
+              <input type="text"
+                     name="fileNo"
+                     [(ngModel)]="client.fileNo"
+                     maxlength="30"
+                     placeholder="Enter file number"
+                     required
+                     [disabled]="!!clientId">
+            </div>
+
+            <div class="form-group">
+              <label>Client Name <span>*</span></label>
+              <input type="text"
+                     name="name"
+                     [(ngModel)]="client.name"
+                     maxlength="190"
+                     placeholder="Enter client name"
+                     required>
+            </div>
+
+            <div class="form-group">
+              <label>Client Type <span>*</span></label>
+              <select name="clientType"
+                      [(ngModel)]="client.clientType"
+                      required>
+                <option value="Individual">Individual</option>
+                <option value="Company">Company</option>
+                <option value="Firm">Firm</option>
+                <option value="LLP">LLP</option>
+                <option value="Trust">Trust</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Service</label>
+              <select name="serviceName"
+                      [(ngModel)]="client.serviceName">
+                <option value="">Select Service</option>
+                <option value="GST">GST</option>
+                <option value="ITR">ITR</option>
+                <option value="Audit">Audit</option>
+                <option value="TDS">TDS</option>
+                <option value="Tax Advisory">Tax Advisory</option>
+                <option value="Payroll">Payroll</option>
+                <option value="Accounting">Accounting</option>
+                <option value="Company Compliance">Company Compliance</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email"
+                     name="email"
+                     [(ngModel)]="client.email"
+                     placeholder="example@email.com">
+            </div>
+
+            <div class="form-group">
+              <label>Phone</label>
+              <input type="tel"
+                     name="phone"
+                     [(ngModel)]="client.phone"
+                     maxlength="20"
+                     placeholder="Enter phone number">
+            </div>
+
+          </div>
+
+          <h3 class="form-section-title">Tax Information</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group">
+              <label>PAN</label>
+              <input type="text"
+                     name="pan"
+                     [(ngModel)]="client.pan"
+                     maxlength="10"
+                     placeholder="Enter PAN">
+            </div>
+
+            <div class="form-group">
+              <label>GSTIN</label>
+              <input type="text"
+                     name="gstin"
+                     [(ngModel)]="client.gstin"
+                     maxlength="15"
+                     placeholder="Enter GSTIN">
+            </div>
+
+            <div class="form-group">
+              <label>TAN</label>
+              <input type="text"
+                     name="tan"
+                     [(ngModel)]="client.tan"
+                     maxlength="10"
+                     placeholder="Enter TAN">
+            </div>
+
+            <div class="form-group">
+              <label>CIN</label>
+              <input type="text"
+                     name="cin"
+                     [(ngModel)]="client.cin"
+                     maxlength="21"
+                     placeholder="Enter CIN">
+            </div>
+
+          </div>
+
+          <h3 class="form-section-title">Address Information</h3>
+
+          <div class="form-grid">
+
+            <div class="form-group full-width">
+              <label>Address</label>
+              <textarea name="address"
+                        [(ngModel)]="client.address"
+                        rows="3"
+                        placeholder="Enter complete address">
+              </textarea>
+            </div>
+
+            <div class="form-group">
+              <label>State ID</label>
+              <input type="number"
+                     name="stateId"
+                     [(ngModel)]="client.stateId"
+                     min="1"
+                     placeholder="Enter State ID">
+            </div>
+
+            <div class="form-group">
+              <label>City ID</label>
+              <input type="number"
+                     name="cityId"
+                     [(ngModel)]="client.cityId"
+                     min="1"
+                     placeholder="Enter City ID">
+            </div>
+
+            <div class="form-group">
+              <label>Client Group ID</label>
+              <input type="number"
+                     name="groupId"
+                     [(ngModel)]="client.groupId"
+                     min="1"
+                     placeholder="Enter Group ID">
+            </div>
+
+            <div class="form-group">
+              <label>Assigned User ID</label>
+              <input type="number"
+                     name="assignedTo"
+                     [(ngModel)]="client.assignedTo"
+                     min="1"
+                     placeholder="Enter User ID">
+            </div>
+
+            <div class="form-group">
+              <label>Return Frequency</label>
+              <select name="returnFrequency"
+                      [(ngModel)]="client.returnFrequency">
+                <option value="Monthly">Monthly</option>
+                <option value="Quarterly">Quarterly</option>
+                <option value="Yearly">Yearly</option>
+              </select>
+            </div>
+
+            <div class="form-group">
+              <label>Status</label>
+              <select name="status"
+                      [(ngModel)]="client.status">
+                <option value="Active">Active</option>
+                <option value="Inactive">Inactive</option>
+              </select>
+            </div>
+
+          </div>
+
+          <div class="form-actions">
+            <button type="button"
+                    class="btn-secondary"
+                    (click)="goBack()">
+              Cancel
+            </button>
+
+            <button type="submit"
+                    class="btn-primary"
+                    [disabled]="isSaving || clientForm.invalid">
+              {{ isSaving ? 'Saving...' : clientId ? 'Client Saved' : 'Save Client & Continue' }}
+            </button>
+          </div>
+
+        </form>
+      </section>
+
+      <!-- VERIFICATION AND APPROVAL -->
+
+      <section *ngIf="activeSection === 2">
+
+        <div class="section-heading">
+          <div>
+            <h2>Verification & Approval</h2>
+            <p>Review the client onboarding workflow.</p>
+          </div>
+
+          <span class="section-label">Step 2 of 4</span>
+        </div>
+
+        <div *ngIf="isLoadingWorkflow" class="loading-state">
+          Loading onboarding workflow...
+        </div>
+
+        <div *ngIf="workflow && !isLoadingWorkflow">
+
+          <div class="workflow-summary">
+            <div>
+              <small>Client</small>
+              <strong>{{ workflow.clientName }}</strong>
+            </div>
+
+            <div>
+              <small>Current Status</small>
+              <strong>{{ workflow.status }}</strong>
+            </div>
+
+            <div>
+              <small>Progress</small>
+              <strong>{{ workflow.progressPercent }}%</strong>
+            </div>
+          </div>
+
+          <div class="workflow-steps">
+            <div class="workflow-step"
+                 *ngFor="let step of workflow.steps">
+
+              <div class="workflow-step-top">
+                <div>
+                  <strong>{{ step.stepName }}</strong>
+                  <small>{{ step.stepCode }}</small>
+                </div>
+
+                <span class="workflow-status"
+                      [ngClass]="step.status.toLowerCase()">
+                  {{ step.status }}
+                </span>
+              </div>
+
+              <p *ngIf="step.notes">{{ step.notes }}</p>
+            </div>
+          </div>
+
+          <div class="workflow-action">
+
+            <label>Notes / Rejection Reason</label>
+
+            <textarea [(ngModel)]="workflowNote"
+                      name="workflowNote"
+                      rows="3"
+                      placeholder="Enter verification notes or rejection reason">
+            </textarea>
+
+            <div class="workflow-buttons">
+
+              <button type="button"
+                      class="btn-primary"
+                      [disabled]="isWorkflowSaving || !activeStep || activeStep.stepCode !== 'Verification'"
+                      (click)="runWorkflowAction('verify')">
+                Verify
+              </button>
+
+              <button type="button"
+                      class="btn-success"
+                      [disabled]="isWorkflowSaving || !activeStep || activeStep.stepCode !== 'Approval'"
+                      (click)="runWorkflowAction('approve')">
+                Approve
+              </button>
+
+              <button type="button"
+                      class="btn-danger"
+                      [disabled]="isWorkflowSaving || !activeStep"
+                      (click)="runWorkflowAction('reject')">
+                Reject
+              </button>
+
+              <button type="button"
+                      class="btn-secondary"
+                      [disabled]="isWorkflowSaving"
+                      (click)="runWorkflowAction('reopen')">
+                Reopen
+              </button>
+
+            </div>
+          </div>
+
+          <div class="signoff-panel">
+            <div>
+              <h3>Final Sign-Off</h3>
+              <p>Complete sign-off after the approval workflow is finished.</p>
+            </div>
+
+            <button type="button"
+                    class="btn-success"
+                    [disabled]="isWorkflowSaving || workflow.status !== 'AwaitingSignOff'"
+                    (click)="signOffClient()">
+              {{ isWorkflowSaving ? 'Processing...' : 'Complete Sign-Off' }}
+            </button>
+          </div>
+
+        </div>
+
+        <div class="form-actions">
+          <button type="button"
+                  class="btn-secondary"
+                  (click)="goToSection(1)">
+            Back
+          </button>
+
+          <button type="button"
+                  class="btn-primary"
+                  (click)="loadWorkflow()"
+                  [disabled]="isLoadingWorkflow">
+            Refresh Workflow
+          </button>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+</div>

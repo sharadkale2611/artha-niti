@@ -148,6 +148,13 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/Organization-Profile/organization-profile-route')
       .then(m => m.ORGANIZATION_PROFILE_ROUTES)
 },
+{
+  path: 'clients',
+  canActivate: [adminGuard],
+  loadChildren: () =>
+    import('../../features/Client/client.routes')
+      .then(m => m.CLIENT_ROUTES),
+},
 
       // DEFAULT ROUTE
       {

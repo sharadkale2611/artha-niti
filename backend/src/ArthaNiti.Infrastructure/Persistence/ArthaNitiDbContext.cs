@@ -59,6 +59,16 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<State> States { get; set; }
 
     public DbSet<City> Cities { get; set; }
+
+    public DbSet<Client> Clients { get; set; }
+
+    public DbSet<ClientGroup> ClientGroups { get; set; }
+
+    public DbSet<ClientOnboarding> ClientOnboardings { get; set; }
+
+    public DbSet<ClientOnboardingStep> ClientOnboardingSteps { get; set; }
+
+    public DbSet<OnboardingStage> OnboardingStages { get; set; }
     // DbSet-End
 }
 
