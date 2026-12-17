@@ -79,9 +79,7 @@ namespace ArthaNiti.Infrastructure.Services
             }
         }
 
-        private static void ValidateDto(
-            string title,
-            long? documentId)
+        private static void ValidateDto(string title)
         {
             if (string.IsNullOrWhiteSpace(title))
                 throw new ArgumentException("Title is required.");
@@ -89,10 +87,31 @@ namespace ArthaNiti.Infrastructure.Services
             if (title.Trim().Length > 200)
                 throw new ArgumentException(
                     "Title cannot exceed 200 characters.");
+        }
 
-            if (documentId.HasValue)
+        private async Task ValidateDocumentAsync(
+            long? documentId,
+            bool isReceived,
+            CancellationToken cancellationToken)
+        {
+            if (!documentId.HasValue)
+                return;
+
+            var tenantId = GetTenantId();
+            if (!isReceived)
                 throw new ArgumentException(
-                    "DocumentId must be null until Documents integration is available.");
+                    "DocumentId can only be set for a received checklist item.");
+
+            if (documentId.Value <= 0 ||
+                !await _context.Documents.AnyAsync(
+                    x => x.DocumentId == documentId.Value
+                        && x.TenantId == tenantId
+                        && !x.IsDeleted,
+                    cancellationToken))
+            {
+                throw new ArgumentException(
+                    "DocumentId is invalid for this tenant.");
+            }
         }
 
         public async Task<IEnumerable<DocumentChecklistItemResponseDto>>
@@ -171,7 +190,9 @@ namespace ArthaNiti.Infrastructure.Services
         {
             try
             {
-                ValidateDto(dto.Title, dto.DocumentId);
+                ValidateDto(dto.Title);
+                await ValidateDocumentAsync(
+                    dto.DocumentId, dto.IsReceived, cancellationToken);
                 await ValidateChecklistAsync(
                     dto.ChecklistId, cancellationToken);
 
@@ -181,7 +202,7 @@ namespace ArthaNiti.Infrastructure.Services
                     ChecklistId = dto.ChecklistId,
                     Title = dto.Title.Trim(),
                     IsReceived = dto.IsReceived,
-                    DocumentId = null,
+                    DocumentId = dto.DocumentId,
                     ReceivedOn = dto.IsReceived
                         ? dto.ReceivedOn?.Date ?? DateTime.Today
                         : null,
@@ -220,14 +241,16 @@ namespace ArthaNiti.Infrastructure.Services
                 if (entity == null)
                     return null;
 
-                ValidateDto(dto.Title, dto.DocumentId);
+                ValidateDto(dto.Title);
+                await ValidateDocumentAsync(
+                    dto.DocumentId, dto.IsReceived, cancellationToken);
                 await ValidateChecklistAsync(
                     dto.ChecklistId, cancellationToken);
 
                 entity.ChecklistId = dto.ChecklistId;
                 entity.Title = dto.Title.Trim();
                 entity.IsReceived = dto.IsReceived;
-                entity.DocumentId = null;
+                entity.DocumentId = dto.DocumentId;
                 entity.ReceivedOn = dto.IsReceived
                     ? dto.ReceivedOn?.Date ?? DateTime.Today
                     : null;

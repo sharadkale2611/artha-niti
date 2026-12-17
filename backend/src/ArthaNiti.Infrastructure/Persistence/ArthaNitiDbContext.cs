@@ -31,6 +31,14 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
             .HasColumnType("bigint")
             .IsRequired(false);
 
+        builder.Entity<DocumentChecklistItem>()
+            .Property(x => x.DocumentId)
+            .IsRequired(false);
+
+        builder.Entity<DocumentMovement>()
+            .Property(x => x.DocumentId)
+            .IsRequired(false);
+
     }
 
     //public DbSet<Tenant> Tenants { get; set; } = null!;
@@ -65,10 +73,14 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<State> States { get; set; }
 
     public DbSet<City> Cities { get; set; }
+    public DbSet<DocumentFolder> DocumentFolders { get; set; }
+    public DbSet<Document> Documents { get; set; }
+
 
     public DbSet<TenantUser_Roles> TenantUser_Roles { get; set; }
     public DbSet<DocumentChecklist> DocumentChecklists { get; set; }
     public DbSet<DocumentChecklistItem> DocumentChecklistItems { get; set; }
+    public DbSet<Staff> Staff { get; set; }
     public DbSet<DocumentRequest> DocumentRequests { get; set; }
     public DbSet<DocumentMovement> DocumentMovements { get; set; }
     // DbSet-End

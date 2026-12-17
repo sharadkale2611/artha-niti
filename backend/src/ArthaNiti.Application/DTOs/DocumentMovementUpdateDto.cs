@@ -2,7 +2,7 @@ namespace ArthaNiti.Application.DTOs
 {
     public class DocumentMovementUpdateDto
     {
-        public long? DocumentId { get; set; }
+        public long DocumentId { get; set; }
         public int Direction { get; set; }
 
         public string PartyName { get; set; } = string.Empty;

@@ -60,19 +60,12 @@ namespace ArthaNiti.Infrastructure.Services
         }
 
         private static void ValidateDto(
-    long? documentId,
-    int direction,
-    string partyName,
-    DateTime movementDate,
-    string mode,
-    string? remarks)
+            int direction,
+            string partyName,
+            DateTime movementDate,
+            string mode,
+            string? remarks)
         {
-            if (documentId.HasValue)
-            {
-                throw new ArgumentException(
-                    "Documents integration is currently pending.");
-            }
-
             if (direction != 1 && direction != 2)
                 throw new ArgumentException(
                     "Direction must be 1 (Inward) or 2 (Outward).");
@@ -97,6 +90,23 @@ namespace ArthaNiti.Infrastructure.Services
             if (remarks?.Length > 255)
                 throw new ArgumentException(
                     "Remarks cannot exceed 255 characters.");
+        }
+
+        private async Task ValidateDocumentAsync(
+            long documentId,
+            CancellationToken cancellationToken)
+        {
+            var tenantId = GetTenantId();
+            if (documentId <= 0 ||
+                !await _context.Documents.AnyAsync(
+                    x => x.DocumentId == documentId
+                        && x.TenantId == tenantId
+                        && !x.IsDeleted,
+                    cancellationToken))
+            {
+                throw new ArgumentException(
+                    "DocumentId is invalid for this tenant.");
+            }
         }
 
         public async Task<IEnumerable<DocumentMovementResponseDto>>
@@ -148,8 +158,8 @@ namespace ArthaNiti.Infrastructure.Services
         {
             try
             {
-                if (documentId <= 0)
-                    throw new ArgumentException("Invalid DocumentId.");
+                await ValidateDocumentAsync(
+                    documentId, cancellationToken);
 
                 var entities = await GetQuery()
                     .AsNoTracking()
@@ -175,12 +185,13 @@ namespace ArthaNiti.Infrastructure.Services
             try
             {
                 ValidateDto(
-                    dto.DocumentId,
                     dto.Direction,
                     dto.PartyName,
                     dto.MovementDate,
                     dto.Mode,
                     dto.Remarks);
+                await ValidateDocumentAsync(
+                    dto.DocumentId, cancellationToken);
 
                 var entity = new DocumentMovement
                 {
@@ -226,12 +237,13 @@ namespace ArthaNiti.Infrastructure.Services
                     return null;
 
                 ValidateDto(
-                    dto.DocumentId,
                     dto.Direction,
                     dto.PartyName,
                     dto.MovementDate,
                     dto.Mode,
                     dto.Remarks);
+                await ValidateDocumentAsync(
+                    dto.DocumentId, cancellationToken);
 
                 entity.DocumentId = dto.DocumentId;
                 entity.Direction = dto.Direction;
