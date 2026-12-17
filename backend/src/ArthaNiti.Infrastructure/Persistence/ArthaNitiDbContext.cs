@@ -26,6 +26,11 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
         builder.Entity<Tenant>()
             .HasQueryFilter(t => t.IsDeleted == false);
 
+        builder.Entity<DocumentRequest>()
+            .Property(x => x.ClientId)
+            .HasColumnType("bigint")
+            .IsRequired(false);
+
     }
 
     //public DbSet<Tenant> Tenants { get; set; } = null!;
@@ -64,6 +69,8 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<TenantUser_Roles> TenantUser_Roles { get; set; }
     public DbSet<DocumentChecklist> DocumentChecklists { get; set; }
     public DbSet<DocumentChecklistItem> DocumentChecklistItems { get; set; }
+    public DbSet<DocumentRequest> DocumentRequests { get; set; }
+    public DbSet<DocumentMovement> DocumentMovements { get; set; }
     // DbSet-End
 }
 
