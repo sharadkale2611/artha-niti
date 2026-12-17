@@ -162,6 +162,13 @@ export const MAIN_ROUTES: Routes = [
       '../../features/tenantuser-role/tenantuser-role.routes'
     ).then(m => m.TENANTUSER_ROLESCOMPONENET_ROUTES),
 },
+{
+  path: 'clients',
+  canActivate: [adminGuard],
+  loadChildren: () =>
+    import('../../features/Client/client.routes')
+      .then(m => m.CLIENT_ROUTES),
+},
 
       // DEFAULT ROUTE
       {
