@@ -1,4 +1,5 @@
 ﻿
+using System.IO;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +36,20 @@ namespace ArthaNiti.Application.Interfaces
 
         Task<List<DocumentResponseDto>> GetByClientAsync(
             long clientId,
+            CancellationToken cancellationToken = default);
+
+        Task<List<DocumentResponseDto>> GetTrashAsync(
+            CancellationToken cancellationToken = default);
+
+        Task<DocumentResponseDto?> RestoreAsync(
+            long id,
+            CancellationToken cancellationToken = default);
+
+        Task<(Stream Content, string FileName)?> GetFileAsync(
+            long id,
+            CancellationToken cancellationToken = default);
+
+        Task<bool> CanManageTrashAsync(
             CancellationToken cancellationToken = default);
     }
 }

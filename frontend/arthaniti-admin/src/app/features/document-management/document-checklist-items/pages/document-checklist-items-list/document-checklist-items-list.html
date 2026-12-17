@@ -1,0 +1,345 @@
+<section class="checklist-items-container">
+
+  <div class="page-header">
+
+    <div>
+      <span class="module-label">
+        DOCUMENT MANAGEMENT
+      </span>
+
+      <h2>Document Checklist Items</h2>
+
+      <p>
+        {{ checklist()?.name || 'Manage all document checklist items' }}
+      </p>
+    </div>
+
+    <div class="header-actions">
+
+      @if (checklistId() > 0) {
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="goBack()">
+
+          <i class="bi bi-arrow-left"></i>
+          Back
+
+        </button>
+
+      }
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canCreate() || loading()"
+        (click)="openCreate()">
+
+        <i class="bi bi-plus-lg"></i>
+        Add Item
+
+      </button>
+
+    </div>
+
+  </div>
+
+  <!-- SUMMARY CARDS -->
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <span>Total Items</span>
+      <h3>{{ totalItems() }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Received Documents</span>
+      <h3 class="text-success">
+        {{ receivedItems() }}
+      </h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Pending Documents</span>
+      <h3 class="text-warning">
+        {{ pendingItems() }}
+      </h3>
+    </div>
+
+    <div class="summary-card">
+
+      <span>Completion</span>
+
+      <h3>{{ completionPercentage() }}%</h3>
+
+      <div
+        class="progress"
+        role="progressbar"
+        aria-label="Checklist completion"
+        [attr.aria-valuenow]="completionPercentage()"
+        aria-valuemin="0"
+        aria-valuemax="100">
+
+        <div
+          class="progress-bar bg-success"
+          [style.width.%]="completionPercentage()">
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  @if (error()) {
+
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+
+  }
+
+  @if (notice()) {
+
+    <div class="alert alert-success">
+      {{ notice() }}
+    </div>
+
+  }
+
+  <div class="table-card">
+
+    <!-- FILTERS -->
+
+    <div class="filter-bar">
+
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search checklist items..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+
+      @if (checklistId() === 0) {
+
+        <select
+          class="form-select checklist-filter"
+          [ngModel]="checklistFilter()"
+          (ngModelChange)="checklistFilter.set($event)">
+
+          <option [ngValue]="0">
+            All Checklists
+          </option>
+
+          @for (
+            checklist of checklists();
+            track checklist.documentChecklistId
+          ) {
+
+            <option [ngValue]="checklist.documentChecklistId">
+              {{ checklist.name }}
+            </option>
+
+          }
+
+        </select>
+
+      }
+
+      <select
+        class="form-select status-filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)">
+
+        <option value="all">All Status</option>
+        <option value="received">Received</option>
+        <option value="pending">Pending</option>
+
+      </select>
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="loading()"
+        (click)="loadData()">
+
+        <i class="bi bi-arrow-clockwise"></i>
+        Refresh
+
+      </button>
+
+    </div>
+
+    @if (loading()) {
+
+      <div class="empty-state">
+        Loading checklist items...
+      </div>
+
+    } @else {
+
+      <div class="table-responsive">
+
+        <table class="table checklist-items-table">
+
+          <thead>
+
+            <tr>
+              <th>Sr. No.</th>
+              <th>Checklist Name</th>
+              <th>Required Document</th>
+              <th>Linked Document</th>
+              <th>Received Status</th>
+              <th>Received On</th>
+              <th>Active Status</th>
+              <th>Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of filteredItems();
+              track item.documentChecklistItemId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  {{ getChecklistName(item.checklistId) }}
+                </td>
+
+                <td>
+                  <strong>{{ item.title }}</strong>
+                </td>
+
+                <td>
+
+                  <i class="bi bi-file-earmark-text"></i>
+
+                  {{ getDocumentName(item.documentId) }}
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [class.received-status]="item.isReceived"
+                    [class.pending-status]="!item.isReceived">
+
+                    {{ item.isReceived
+                        ? 'Received'
+                        : 'Pending' }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  {{ item.receivedOn
+                      ? (item.receivedOn | date:'dd MMM yyyy')
+                      : '-' }}
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [class.active-status]="item.isActive"
+                    [class.inactive-status]="!item.isActive">
+
+                    {{ item.isActive
+                        ? 'Active'
+                        : 'Inactive' }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="action-buttons">
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="openEdit(item)">
+
+                      <i class="bi bi-pencil"></i>
+                      Edit
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="deleting()"
+                      (click)="deleteItem(item)">
+
+                      <i class="bi bi-trash"></i>
+                      Delete
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="8" class="empty-state">
+
+                  <i class="bi bi-clipboard-check"></i>
+
+                  <p>No checklist items found.</p>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="table-footer">
+
+      Showing {{ filteredItems().length }}
+      of {{ totalItems() }} items
+
+    </div>
+
+  </div>
+
+</section>
+
+@if (dialogOpen()) {
+
+  <app-document-checklist-items-dialog
+    [checklistId]="checklistId() || checklistFilter()"
+    [lockChecklist]="checklistId() > 0"
+    [checklists]="checklists()"
+    [item]="selectedItem()"
+    [documents]="documents()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+
+}

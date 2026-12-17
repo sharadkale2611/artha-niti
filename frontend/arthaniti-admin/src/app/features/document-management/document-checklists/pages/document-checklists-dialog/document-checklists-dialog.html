@@ -1,0 +1,235 @@
+<div class="dialog-overlay">
+
+  <section
+    class="dialog-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="checklist-dialog-title">
+
+    <div class="dialog-header">
+
+      <div>
+
+        <h3 id="checklist-dialog-title">
+
+          {{ isEdit
+              ? 'Edit Document Checklist'
+              : 'Add Document Checklist' }}
+
+        </h3>
+
+        <p>
+          Manage required documents for clients and services.
+        </p>
+
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close dialog"
+        [disabled]="saving()"
+        (click)="close()">
+
+        &times;
+
+      </button>
+
+    </div>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()">
+
+      <div class="dialog-body">
+
+        @if (error()) {
+
+          <div class="alert alert-danger">
+            {{ error() }}
+          </div>
+
+        }
+
+        <div class="form-grid">
+
+          <!-- CHECKLIST NAME -->
+
+          <div class="form-group full-width">
+
+            <label for="name">
+
+              Checklist Name <span>*</span>
+
+            </label>
+
+            <input
+              id="name"
+              type="text"
+              class="form-control"
+              placeholder="Enter checklist name"
+              formControlName="name" />
+
+            @if (
+              form.controls.name.touched &&
+              form.controls.name.invalid
+            ) {
+
+              <small class="validation-error">
+                Checklist name is required.
+              </small>
+
+            }
+
+          </div>
+
+          <!-- CLIENT ID -->
+
+          <div class="form-group">
+
+            <label for="clientId">
+              Client ID
+            </label>
+
+            <input
+              id="clientId"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Enter client ID"
+              formControlName="clientId" />
+
+            <small class="helper-text">
+              Optional until client assignment.
+            </small>
+
+            @if (
+              form.controls.clientId.touched &&
+              form.controls.clientId.invalid
+            ) {
+
+              <small class="validation-error">
+                Enter a valid Client ID.
+              </small>
+
+            }
+
+          </div>
+
+          <!-- SERVICE ID -->
+
+          <div class="form-group">
+
+            <label for="serviceId">
+              Service ID
+            </label>
+
+            <input
+              id="serviceId"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Enter service ID"
+              formControlName="serviceId" />
+
+            <small class="helper-text">
+              Optional until service assignment.
+            </small>
+
+            @if (
+              form.controls.serviceId.touched &&
+              form.controls.serviceId.invalid
+            ) {
+
+              <small class="validation-error">
+                Enter a valid Service ID.
+              </small>
+
+            }
+
+          </div>
+
+          <!-- DUE DATE -->
+
+          <div class="form-group full-width">
+
+            <label for="dueDate">
+              Due Date
+            </label>
+
+            <input
+              id="dueDate"
+              type="date"
+              class="form-control"
+              formControlName="dueDate" />
+
+          </div>
+
+          <!-- ACTIVE STATUS -->
+
+          <div class="form-group full-width">
+
+            <label>Active Status</label>
+
+            <div class="form-check form-switch">
+
+              <input
+                id="isActive"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="isActive" />
+
+              <label
+                class="form-check-label"
+                for="isActive">
+
+                Active
+
+              </label>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="saving()"
+          (click)="close()">
+
+          Cancel
+
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving()">
+
+          @if (saving()) {
+
+            Saving...
+
+          } @else {
+
+            {{ isEdit
+                ? 'Update Checklist'
+                : 'Create Checklist' }}
+
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+</div>

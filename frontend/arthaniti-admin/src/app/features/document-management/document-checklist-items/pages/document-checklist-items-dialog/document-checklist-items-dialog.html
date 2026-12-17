@@ -1,0 +1,316 @@
+<div class="dialog-overlay">
+
+  <section
+    class="dialog-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="item-dialog-title">
+
+    <div class="dialog-header">
+
+      <div>
+
+        <h3 id="item-dialog-title">
+
+          {{ isEdit
+              ? 'Edit Checklist Item'
+              : 'Add Checklist Item' }}
+
+        </h3>
+
+        <p>Manage required and received documents.</p>
+
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close dialog"
+        [disabled]="saving()"
+        (click)="close()">
+
+        &times;
+
+      </button>
+
+    </div>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()">
+
+      <div class="dialog-body">
+
+        @if (error()) {
+
+          <div class="alert alert-danger">
+            {{ error() }}
+          </div>
+
+        }
+
+        <div class="form-grid">
+
+          <!-- CHECKLIST DROPDOWN -->
+
+          <div class="form-group full-width">
+
+            <label for="checklistId">
+
+              Document Checklist <span>*</span>
+
+            </label>
+
+            <select
+              id="checklistId"
+              class="form-select"
+              formControlName="checklistId">
+
+              <option [ngValue]="null">
+                Select Document Checklist
+              </option>
+
+              @for (
+                checklist of availableChecklists;
+                track checklist.documentChecklistId
+              ) {
+
+                <option [ngValue]="checklist.documentChecklistId">
+
+                  {{ checklist.name }}
+
+                </option>
+
+              }
+
+            </select>
+
+            @if (lockChecklist || isEdit) {
+
+              <small class="helper-text">
+                Existing checklist is locked.
+              </small>
+
+            }
+
+            @if (
+              form.controls.checklistId.touched &&
+              form.controls.checklistId.invalid
+            ) {
+
+              <small class="validation-error">
+                Please select a document checklist.
+              </small>
+
+            }
+
+          </div>
+
+          <!-- TITLE -->
+
+          <div class="form-group full-width">
+
+            <label for="title">
+
+              Required Document Title <span>*</span>
+
+            </label>
+
+            <input
+              id="title"
+              type="text"
+              class="form-control"
+              placeholder="Enter required document title"
+              formControlName="title" />
+
+            @if (
+              form.controls.title.touched &&
+              form.controls.title.invalid
+            ) {
+
+              <small class="validation-error">
+                Document title is required.
+              </small>
+
+            }
+
+          </div>
+
+          <!-- RECEIVED STATUS -->
+
+          <div class="form-group full-width">
+
+            <label>Received Status</label>
+
+            <div class="received-box">
+
+              <div class="form-check form-switch">
+
+                <input
+                  id="isReceived"
+                  type="checkbox"
+                  class="form-check-input"
+                  formControlName="isReceived" />
+
+                <label
+                  for="isReceived"
+                  class="form-check-label">
+
+                  Mark document as received
+
+                </label>
+
+              </div>
+
+              <small class="helper-text">
+
+                Enable this when the required document
+                has been received.
+
+              </small>
+
+            </div>
+
+          </div>
+
+          @if (form.controls.isReceived.value) {
+
+            <!-- LINKED DOCUMENT -->
+
+            <div class="form-group full-width">
+
+              <label for="documentId">
+                Link Uploaded Document
+              </label>
+
+              <select
+                id="documentId"
+                class="form-select"
+                formControlName="documentId">
+
+                <option [ngValue]="null">
+                  No document linked
+                </option>
+
+                @for (
+                  document of filteredDocuments;
+                  track document.documentId
+                ) {
+
+                  <option [ngValue]="document.documentId">
+
+                    {{ document.fileName }}
+
+                  </option>
+
+                }
+
+              </select>
+
+              <small class="helper-text">
+
+                Documents are filtered by the selected checklist's client.
+
+              </small>
+
+            </div>
+
+            <!-- RECEIVED DATE -->
+
+            <div class="form-group full-width">
+
+              <label for="receivedOn">
+
+                Received On <span>*</span>
+
+              </label>
+
+              <input
+                id="receivedOn"
+                type="date"
+                class="form-control"
+                formControlName="receivedOn" />
+
+              @if (
+                form.controls.receivedOn.touched &&
+                form.controls.receivedOn.invalid
+              ) {
+
+                <small class="validation-error">
+                  Received date is required.
+                </small>
+
+              }
+
+            </div>
+
+          }
+
+          <!-- ACTIVE STATUS -->
+
+          <div class="form-group full-width">
+
+            <label>Active Status</label>
+
+            <div class="form-check form-switch">
+
+              <input
+                id="isActive"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="isActive" />
+
+              <label
+                for="isActive"
+                class="form-check-label">
+
+                Active
+
+              </label>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="saving()"
+          (click)="close()">
+
+          Cancel
+
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving()">
+
+          @if (saving()) {
+
+            Saving...
+
+          } @else {
+
+            {{ isEdit
+                ? 'Update Item'
+                : 'Create Item' }}
+
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+</div>

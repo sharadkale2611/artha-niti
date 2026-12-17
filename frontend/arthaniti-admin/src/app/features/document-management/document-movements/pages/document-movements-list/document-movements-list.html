@@ -1,0 +1,94 @@
+<section class="movements-page">
+  <header class="page-header">
+    <div>
+      <span class="module-label">DOCUMENT MANAGEMENT</span>
+      <h2>Inward / Outward Register</h2>
+      <p>Track document transfers and custody history.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Movement
+    </button>
+  </header>
+
+  <div class="summary-grid">
+    <article class="summary-card"><span>Total Movements</span><strong>{{ totalMovements() }}</strong></article>
+    <article class="summary-card"><span>Inward</span><strong class="text-inward">{{ inwardMovements() }}</strong></article>
+    <article class="summary-card"><span>Outward</span><strong class="text-outward">{{ outwardMovements() }}</strong></article>
+  </div>
+
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (notice()) { <div class="alert alert-success" role="status">{{ notice() }}</div> }
+
+  <section class="table-card">
+    <div class="filter-bar">
+      <input type="search" class="form-control search-input"
+        placeholder="Search document, party, mode or remarks..."
+        aria-label="Search document movements"
+        [ngModel]="search()" (ngModelChange)="search.set($event)" />
+      <select class="form-select direction-filter" aria-label="Filter by direction"
+        [ngModel]="directionFilter()" (ngModelChange)="directionFilter.set($event)">
+        <option value="all">All Directions</option>
+        <option value="1">Inward</option>
+        <option value="2">Outward</option>
+      </select>
+      <select class="form-select mode-filter" aria-label="Filter by mode"
+        [ngModel]="modeFilter()" (ngModelChange)="modeFilter.set($event)">
+        <option value="all">All Modes</option>
+        @for (mode of modes(); track mode) { <option [value]="mode">{{ mode }}</option> }
+      </select>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="loading()" (click)="load()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading document movements...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table movements-table">
+          <thead>
+            <tr>
+              <th>Sr. No.</th><th>Document Name</th><th>Direction</th><th>Party Name</th>
+              <th>Movement Date</th><th>Mode</th><th>Remarks</th><th>Active Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredMovements(); track item.documentMovementId; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td><strong>{{ documentName(item.documentId) }}</strong></td>
+                <td><span class="direction-badge" [class.inward]="item.direction === 1" [class.outward]="item.direction === 2">
+                  {{ directionName(item.direction) }}
+                </span></td>
+                <td>{{ item.partyName }}</td>
+                <td>{{ item.movementDate | date:'dd MMM yyyy' }}</td>
+                <td>{{ item.mode }}</td>
+                <td class="remarks-cell">{{ item.remarks || '—' }}</td>
+                <td><span class="status-badge" [class.active]="item.isActive" [class.inactive]="!item.isActive">
+                  {{ item.isActive ? 'Active' : 'Inactive' }}
+                </span></td>
+                <td>
+                  <div class="action-buttons">
+                    <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="deleting()" (click)="openEdit(item)">Edit</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="deleting()" (click)="deleteMovement(item)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="9" class="empty-state">No document movements found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <footer class="table-footer">Showing {{ filteredMovements().length }} of {{ totalMovements() }} movements</footer>
+  </section>
+</section>
+
+@if (dialogOpen()) {
+  <app-document-movements-dialog
+    [movement]="selectedMovement()"
+    [documents]="documents()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+}

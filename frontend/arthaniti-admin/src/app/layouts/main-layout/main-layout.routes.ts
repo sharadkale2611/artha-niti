@@ -162,7 +162,12 @@ export const MAIN_ROUTES: Routes = [
       '../../features/tenantuser-role/tenantuser-role.routes'
     ).then(m => m.TENANTUSER_ROLESCOMPONENET_ROUTES),
 },
-
+{
+  path: 'document-management',
+  loadChildren: () =>
+    import('../../features/document-management/document-management.routes')
+      .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
+},
       // DEFAULT ROUTE
       {
         path: '',

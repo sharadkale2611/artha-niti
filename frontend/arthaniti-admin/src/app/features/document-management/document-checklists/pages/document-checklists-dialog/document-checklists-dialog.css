@@ -1,0 +1,131 @@
+:host {
+  display: block;
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+  z-index: 1050;
+}
+
+.dialog-container {
+  width: 100%;
+  max-width: 650px;
+  max-height: 92vh;
+  overflow-y: auto;
+  background: var(--bs-body-bg, #fff);
+  border-radius: 12px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.15);
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 22px 24px;
+  border-bottom: 1px solid var(--bs-border-color, #e2e8f0);
+}
+
+.dialog-header h3 {
+  font-size: 20px;
+  font-weight: 600;
+  margin: 0 0 6px;
+}
+
+.dialog-header p {
+  font-size: 13px;
+  color: var(--bs-secondary-color, #64748b);
+  margin: 0;
+}
+
+.close-button {
+  border: none;
+  background: transparent;
+  font-size: 26px;
+  line-height: 1;
+  cursor: pointer;
+  color: var(--bs-secondary-color, #64748b);
+}
+
+.dialog-body {
+  padding: 24px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.form-group > label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.form-group > label span {
+  color: #dc2626;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-control {
+  min-height: 44px;
+  font-size: 14px;
+}
+
+.helper-text {
+  color: var(--bs-secondary-color, #64748b);
+  font-size: 12px;
+}
+
+.validation-error {
+  color: #dc2626;
+  font-size: 12px;
+}
+
+.form-check {
+  padding-top: 6px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  padding: 18px 24px;
+  border-top: 1px solid var(--bs-border-color, #e2e8f0);
+}
+
+@media (max-width: 600px) {
+
+  .dialog-overlay {
+    padding: 10px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-body,
+  .dialog-header,
+  .dialog-footer {
+    padding: 16px;
+  }
+
+  .dialog-footer {
+    flex-wrap: wrap;
+  }
+
+}

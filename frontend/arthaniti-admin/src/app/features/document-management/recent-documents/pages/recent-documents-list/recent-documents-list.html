@@ -1,0 +1,143 @@
+<section class="recent-documents-container">
+  <div class="page-header">
+    <div>
+      <h2>Recent Documents</h2>
+      <p>Review and download recently uploaded client documents.</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn btn-outline-secondary" (click)="load()" [disabled]="loading()">
+        Refresh
+      </button>
+      <button type="button" class="btn btn-primary" (click)="openUpload()">
+        + Upload Document
+      </button>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card"><span>Total Documents</span><h3>{{ totalDocuments() }}</h3></div>
+    <div class="summary-card"><span>Uploaded Today</span><h3>{{ uploadedToday() }}</h3></div>
+    <div class="summary-card"><span>Uploaded This Week</span><h3>{{ uploadedThisWeek() }}</h3></div>
+    <div class="summary-card"><span>Total Storage</span><h3>{{ formatStorage(totalStorageKb()) }}</h3></div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="table-card">
+    <div class="filter-bar">
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search documents..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+      <label class="date-filter">
+        <span>Uploaded on</span>
+        <input
+          type="date"
+          class="form-control"
+          [ngModel]="dateFilter()"
+          (ngModelChange)="dateFilter.set($event)" />
+      </label>
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="dateFilter.set(''); search.set('')">
+        Clear filters
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading recent documents...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table recent-documents-table">
+          <thead>
+            <tr>
+              <th>Document Name</th>
+              <th>Client</th>
+              <th>Folder</th>
+              <th>File Size</th>
+              <th>Uploaded On</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredDocuments(); track item.documentId) {
+              <tr>
+                <td><strong>{{ item.fileName }}</strong></td>
+                <td>{{ clientLabel(item.clientId) }}</td>
+                <td>{{ folderName(item.documentFolderId) }}</td>
+                <td>{{ formatSize(item.sizeKb) }}</td>
+                <td>{{ item.createdAt | date:'medium' }}</td>
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-pending]="item.status === 1"
+                    [class.status-stored]="item.status === 2"
+                    [class.status-shared]="item.status === 3">
+                    {{ statusName(item.status) }}
+                  </span>
+                </td>
+                <td>
+                  <div class="action-buttons">
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      [disabled]="previewingId() !== null"
+                      (click)="preview(item)">
+                      {{ previewingId() === item.documentId ? 'Loading...' : 'Preview' }}
+                    </button>
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-secondary"
+                      [disabled]="downloadingId() !== null"
+                      (click)="download(item)">
+                      {{ downloadingId() === item.documentId ? 'Preparing...' : 'Download' }}
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7" class="empty-state">No documents match your filters.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="table-footer">
+      Showing {{ filteredDocuments().length }} of {{ totalDocuments() }} documents
+    </div>
+  </div>
+</section>
+
+@if (uploadDialogOpen()) {
+  <app-documents-dialog
+    (closed)="closeUpload()"
+    (saved)="onUploaded()" />
+}
+
+@if (previewUrl(); as pdfUrl) {
+  <div class="preview-overlay" (click)="closePreview()">
+    <section
+      class="preview-dialog"
+      role="dialog"
+      aria-modal="true"
+      aria-label="PDF preview"
+      (click)="$event.stopPropagation()">
+      <div class="preview-header">
+        <h3>PDF Preview</h3>
+        <button type="button" class="btn btn-outline-secondary" (click)="closePreview()">Close</button>
+      </div>
+      <iframe [src]="pdfUrl" title="Document PDF preview"></iframe>
+    </section>
+  </div>
+}

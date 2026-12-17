@@ -1,0 +1,105 @@
+<section class="requests-page">
+  <header class="page-header">
+    <div>
+      <span class="module-label">DOCUMENT MANAGEMENT</span>
+      <h2>Document Requests</h2>
+      <p>Track requested documents and their status.</p>
+    </div>
+    <button type="button" class="btn btn-primary" (click)="openCreate()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i> Add Request
+    </button>
+  </header>
+
+  <div class="summary-grid">
+    <article class="summary-card"><span>Total Requests</span><strong>{{ totalRequests() }}</strong></article>
+    <article class="summary-card"><span>Sent</span><strong class="text-primary">{{ sentRequests() }}</strong></article>
+    <article class="summary-card"><span>Partial</span><strong class="text-warning">{{ partialRequests() }}</strong></article>
+    <article class="summary-card"><span>Received</span><strong class="text-success">{{ receivedRequests() }}</strong></article>
+  </div>
+
+  @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+  @if (notice()) { <div class="alert alert-success" role="status">{{ notice() }}</div> }
+
+  <section class="table-card">
+    <div class="filter-bar">
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search client, checklist or request..."
+        aria-label="Search document requests"
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+      <select class="form-select checklist-filter" aria-label="Filter by checklist"
+        [ngModel]="checklistFilter()" (ngModelChange)="checklistFilter.set($event)">
+        <option value="all">All Checklists</option>
+        @for (checklist of checklists(); track checklist.documentChecklistId) {
+          <option [value]="checklist.documentChecklistId">{{ checklist.name }}</option>
+        }
+      </select>
+      <select class="form-select status-filter" aria-label="Filter by status"
+        [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+        <option value="all">All Statuses</option>
+        <option value="1">Sent</option>
+        <option value="2">Partial</option>
+        <option value="3">Received</option>
+      </select>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="loading()" (click)="load()">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i> Refresh
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading document requests...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table requests-table">
+          <thead>
+            <tr>
+              <th>Sr. No.</th><th>Client</th><th>Checklist Name</th><th>Requested On</th>
+              <th>Status</th><th>Reminder Count</th><th>Active Status</th><th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredRequests(); track item.documentRequestId; let i = $index) {
+              <tr>
+                <td>{{ i + 1 }}</td>
+                <td>{{ item.clientId === null ? 'Not assigned' : 'Client #' + item.clientId }}</td>
+                <td><strong>{{ checklistName(item.checklistId) }}</strong></td>
+                <td>{{ item.requestedOn | date:'dd MMM yyyy' }}</td>
+                <td>
+                  <span class="request-status"
+                    [class.status-1]="item.status === 1"
+                    [class.status-2]="item.status === 2"
+                    [class.status-3]="item.status === 3">
+                    {{ statusName(item.status) }}
+                  </span>
+                </td>
+                <td>{{ item.reminderCount }}</td>
+                <td><span class="status-badge" [class.active]="item.isActive" [class.inactive]="!item.isActive">
+                  {{ item.isActive ? 'Active' : 'Inactive' }}
+                </span></td>
+                <td>
+                  <div class="action-buttons">
+                    <button type="button" class="btn btn-sm btn-outline-primary" [disabled]="deleting()" (click)="openEdit(item)">Edit</button>
+                    <button type="button" class="btn btn-sm btn-outline-danger" [disabled]="deleting()" (click)="deleteRequest(item)">Delete</button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr><td colspan="8" class="empty-state">No document requests found.</td></tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <footer class="table-footer">Showing {{ filteredRequests().length }} of {{ totalRequests() }} requests</footer>
+  </section>
+</section>
+
+@if (dialogOpen()) {
+  <app-document-requests-dialog
+    [request]="selectedRequest()"
+    [checklists]="checklists()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+}

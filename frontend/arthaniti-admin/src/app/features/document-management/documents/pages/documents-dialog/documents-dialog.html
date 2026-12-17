@@ -1,0 +1,287 @@
+<div class="dialog-overlay">
+
+  <section
+    class="dialog-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="document-dialog-title">
+
+    <div class="dialog-header">
+
+      <div>
+        <h3 id="document-dialog-title">
+          {{ isEdit ? 'Edit Document' : 'Upload Document' }}
+        </h3>
+
+        <p>Enter document information.</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close dialog"
+        [disabled]="saving()"
+        (click)="close()">
+        &times;
+      </button>
+
+    </div>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()">
+
+      <div class="dialog-body">
+
+        @if (error()) {
+          <div class="alert alert-danger">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="form-grid">
+
+          <div class="form-group">
+
+            <label for="folder">
+              Document Folder <span>*</span>
+            </label>
+
+            <select
+              id="folder"
+              class="form-select"
+              formControlName="documentFolderId"
+              (change)="onFolderChange()">
+
+              <option [ngValue]="null">
+                {{ loadingFolders()
+                    ? 'Loading folders...'
+                    : 'Select Folder' }}
+              </option>
+
+              @for (
+                folder of folders();
+                track folder.documentFolderId
+              ) {
+
+                <option [ngValue]="folder.documentFolderId">
+                  {{ folder.name }}
+                </option>
+
+              }
+
+            </select>
+
+            @if (
+              form.controls.documentFolderId.touched &&
+              form.controls.documentFolderId.invalid
+            ) {
+              <small class="validation-error">
+                Document folder is required.
+              </small>
+            }
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="client">Client ID</label>
+
+            <input
+              id="client"
+              type="number"
+              class="form-control"
+              formControlName="clientId"
+              readonly />
+
+            <small class="helper-text">
+              Automatically assigned from the selected folder.
+            </small>
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="documentType">Document Type ID</label>
+
+            <input
+              id="documentType"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Enter valid document type ID"
+              formControlName="documentTypeId" />
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="financialYear">Financial Year ID</label>
+
+            <input
+              id="financialYear"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Enter valid financial year ID"
+              formControlName="financialYearId" />
+
+          </div>
+
+          <div class="form-group full-width">
+
+            <label for="file">
+              Choose Document
+              @if (!isEdit) {
+                <span>*</span>
+              }
+            </label>
+
+            <div class="upload-box">
+
+              <input
+                id="file"
+                type="file"
+                class="form-control"
+                (change)="onFileSelected($event)" />
+
+              @if (selectedFile(); as file) {
+
+                <div class="selected-file">
+                  {{ file.name }}
+                  — {{ form.controls.sizeKb.value }} KB
+                </div>
+
+              } @else if (isEdit) {
+
+                <div class="helper-text">
+                  Existing file: {{ document?.fileName }}
+                </div>
+
+              }
+
+            </div>
+
+          </div>
+
+          <div class="form-group full-width">
+
+            <label for="fileName">File Name <span>*</span></label>
+
+            <input
+              id="fileName"
+              type="text"
+              class="form-control"
+              formControlName="fileName"
+              maxlength="255" />
+
+            @if (
+              form.controls.fileName.touched &&
+              form.controls.fileName.invalid
+            ) {
+              <small class="validation-error">
+                Enter a valid file name.
+              </small>
+            }
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="mimeType">MIME Type</label>
+
+            <input
+              id="mimeType"
+              type="text"
+              class="form-control"
+              formControlName="mimeType"
+              readonly />
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="sizeKb">File Size (KB)</label>
+
+            <input
+              id="sizeKb"
+              type="number"
+              class="form-control"
+              formControlName="sizeKb"
+              readonly />
+
+          </div>
+
+          <div class="form-group">
+
+            <label for="status">Document Status</label>
+
+            <select
+              id="status"
+              class="form-select"
+              formControlName="status">
+
+              <option [ngValue]="1">Pending</option>
+              <option [ngValue]="2">Stored</option>
+              <option [ngValue]="3">Shared</option>
+
+            </select>
+
+          </div>
+
+          <div class="form-group">
+
+            <label>Active Status</label>
+
+            <div class="form-check form-switch">
+
+              <input
+                id="isActive"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="isActive" />
+
+              <label
+                class="form-check-label"
+                for="isActive">
+                Active
+              </label>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="saving()"
+          (click)="close()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving() || loadingFolders()">
+
+          @if (saving()) {
+            Saving...
+          } @else {
+            {{ isEdit ? 'Update Document' : 'Upload Document' }}
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+</div>

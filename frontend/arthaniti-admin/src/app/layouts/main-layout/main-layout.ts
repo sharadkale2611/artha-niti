@@ -145,6 +145,62 @@ export class MainLayout {
     route: '/branches',
     icon: 'bi-diagram-3',
   },
+  // DOCUMENT MANAGEMENT
+  {
+    type: 'group',
+    text: 'Document Management',
+    icon: 'bi-folder2-open',
+    children: [
+      {
+        type: 'item',
+        text: 'Recent Documents',
+        route: '/document-management/recent-documents',
+        icon: 'bi-clock-history',
+      },
+      {
+        type: 'item',
+        text: 'Document Folders',
+        route: '/document-management/document-folders',
+        icon: 'bi-folder',
+      },
+      {
+        type: 'item',
+        text: 'Documents',
+        route: '/document-management/documents',
+        icon: 'bi-file-earmark-text',
+      },
+      {
+        type: 'item',
+        text: 'Document Checklists',
+        route: '/document-management/document-checklists',
+        icon: 'bi-list-check',
+      },
+      {
+        type: 'item',
+        text: 'Document Checklist Items',
+        route: '/document-management/document-checklist-items',
+        icon: 'bi-card-checklist',
+      },
+      {
+        type: 'item',
+        text: 'Document Requests',
+        route: '/document-management/document-requests',
+        icon: 'bi-file-earmark-arrow-down',
+      },
+      {
+        type: 'item',
+        text: 'Inward / Outward Register',
+        route: '/document-management/document-movements',
+        icon: 'bi-arrow-left-right',
+      },
+      {
+        type: 'item',
+        text: 'Trash',
+        route: '/document-management/trash',
+        icon: 'bi-trash',
+      },
+    ],
+  },
 
   // Staff
   {

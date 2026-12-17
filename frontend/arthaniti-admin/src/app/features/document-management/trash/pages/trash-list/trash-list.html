@@ -1,0 +1,90 @@
+<section class="trash-container">
+  <div class="page-header">
+    <div>
+      <h2>Document Trash</h2>
+      <p>Restore soft-deleted documents. Documents are not permanently deleted here.</p>
+    </div>
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      (click)="load()"
+      [disabled]="loading()">
+      Refresh
+    </button>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card">
+      <span>Deleted Documents</span>
+      <h3>{{ deletedDocuments() }}</h3>
+    </div>
+    <div class="summary-card">
+      <span>Total Storage</span>
+      <h3>{{ formatStorage(totalStorageKb()) }}</h3>
+    </div>
+  </div>
+
+  @if (errorMessage()) {
+    <div class="alert alert-danger" role="alert">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">{{ successMessage() }}</div>
+  }
+
+  <div class="table-card">
+    <div class="filter-bar">
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search deleted documents..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+    </div>
+
+    @if (loading()) {
+      <div class="empty-state" role="status">Loading deleted documents...</div>
+    } @else {
+      <div class="table-responsive">
+        <table class="table trash-table">
+          <thead>
+            <tr>
+              <th>Document Name</th>
+              <th>Client</th>
+              <th>Folder</th>
+              <th>File Size</th>
+              <th>Deleted On</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of filteredDocuments(); track item.documentId) {
+              <tr>
+                <td><strong>{{ item.fileName }}</strong></td>
+                <td>{{ clientLabel(item.clientId) }}</td>
+                <td>{{ folderName(item.documentFolderId) }}</td>
+                <td>{{ formatSize(item.sizeKb) }}</td>
+                <td>{{ item.deletedAt ? (item.deletedAt | date:'medium') : '—' }}</td>
+                <td>
+                  <button
+                    type="button"
+                    class="btn btn-sm btn-outline-primary"
+                    [disabled]="restoringIds().size > 0"
+                    (click)="restore(item)">
+                    {{ restoringIds().has(item.documentId) ? 'Restoring...' : 'Restore' }}
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-state">Trash is empty.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+    <div class="table-footer">
+      Showing {{ filteredDocuments().length }} of {{ deletedDocuments() }} deleted documents
+    </div>
+  </div>
+</section>

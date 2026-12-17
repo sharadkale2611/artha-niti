@@ -1,0 +1,116 @@
+<section class="folder-page">
+  <header class="page-header">
+    <div>
+      <p class="page-eyebrow">DOCUMENT MANAGEMENT</p>
+      <h2>Document Folders</h2>
+      <p>Organize client documents into root and nested folders.</p>
+    </div>
+    <button class="primary-btn" type="button" (click)="openCreate()">
+      <i class="bi bi-folder-plus" aria-hidden="true"></i>
+      Add Folder
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="message error-message" role="alert">
+      <span>{{ errorMessage() }}</span>
+      <button type="button" (click)="load()">Retry</button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="message success-message" role="status">
+      {{ successMessage() }}
+      <button type="button" aria-label="Dismiss notification" (click)="successMessage.set('')">×</button>
+    </div>
+  }
+
+  <section class="table-container" aria-label="Document folders">
+    <div class="toolbar">
+      <label class="search-box">
+        <i class="bi bi-search" aria-hidden="true"></i>
+        <input
+          type="search"
+          placeholder="Search folders, client ID, parent, type or status..."
+          aria-label="Search document folders"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)" />
+      </label>
+      <span class="result-count">{{ filteredFolders().length }} folders</span>
+      <button class="refresh-btn" type="button" [disabled]="loading()" (click)="load()" aria-label="Refresh folders">
+        <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-message" role="status">
+        <span class="spinner" aria-hidden="true"></span>
+        Loading document folders...
+      </div>
+    } @else {
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>FOLDER NAME</th>
+              <th>CLIENT</th>
+              <th>PARENT FOLDER</th>
+              <th>FOLDER TYPE</th>
+              <th>STATUS</th>
+              <th class="actions-heading">ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (folder of filteredFolders(); track folder.documentFolderId) {
+              <tr>
+                <td><strong>{{ folder.name }}</strong></td>
+                <td>Client #{{ folder.clientId }}</td>
+                <td>{{ parentName(folder) }}</td>
+                <td>
+                  <span class="type-badge" [class.system]="folder.isSystem">
+                    {{ folderType(folder) }}
+                  </span>
+                </td>
+                <td>
+                  <span class="status-badge" [class.active]="folder.isActive" [class.inactive]="!folder.isActive">
+                    <span class="status-dot"></span>
+                    {{ folder.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+                </td>
+                <td class="actions-cell">
+                  <button
+                    class="icon-button"
+                    type="button"
+                    title="Edit folder"
+                    [attr.aria-label]="'Edit ' + folder.name"
+                    [disabled]="openingId() !== null || pendingDeletes().has(folder.documentFolderId)"
+                    (click)="openEdit(folder)">
+                    <i class="bi bi-pencil-square" aria-hidden="true"></i>
+                  </button>
+                  <button
+                    class="icon-button delete-action"
+                    type="button"
+                    title="Delete folder"
+                    [attr.aria-label]="'Delete ' + folder.name"
+                    [disabled]="pendingDeletes().has(folder.documentFolderId)"
+                    (click)="remove(folder)">
+                    <i class="bi bi-trash3" aria-hidden="true"></i>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="6" class="empty-state">
+                  {{ search() ? 'No folders match your search.' : 'No document folders found. Add a folder to get started.' }}
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+      <footer class="table-footer">
+        Showing {{ filteredFolders().length }} of {{ folders().length }} folders
+      </footer>
+    }
+  </section>
+</section>

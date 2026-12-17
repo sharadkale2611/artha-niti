@@ -1,0 +1,212 @@
+<section class="documents-container">
+
+  <div class="page-header">
+    <div>
+      <h2>Documents</h2>
+      <p>Upload and manage client documents.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="openCreate()">
+      + Upload Document
+    </button>
+  </div>
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <span>Total Documents</span>
+      <h3>{{ totalDocuments() }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Active Documents</span>
+      <h3>{{ activeDocuments() }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Stored Documents</span>
+      <h3>{{ storedDocuments() }}</h3>
+    </div>
+
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (notice()) {
+    <div class="alert alert-success">
+      {{ notice() }}
+    </div>
+  }
+
+  <div class="table-card">
+
+    <div class="filter-bar">
+
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search documents..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+
+      <select
+        class="form-select status-filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)">
+
+        <option [ngValue]="0">All Status</option>
+        <option [ngValue]="1">Pending</option>
+        <option [ngValue]="2">Stored</option>
+        <option [ngValue]="3">Shared</option>
+        <option [ngValue]="4">Deleted</option>
+
+      </select>
+
+      <button
+        class="btn btn-outline-secondary"
+        (click)="loadDocuments()"
+        [disabled]="loading()">
+        Refresh
+      </button>
+
+    </div>
+
+    @if (loading()) {
+
+      <div class="empty-state">
+        Loading documents...
+      </div>
+
+    } @else {
+
+      <div class="table-responsive">
+
+        <table class="table documents-table">
+
+          <thead>
+            <tr>
+              <th>Sr. No.</th>
+              <th>Document Name</th>
+              <th>Folder ID</th>
+              <th>Client ID</th>
+              <th>File Type</th>
+              <th>Size</th>
+              <th>Financial Year ID</th>
+              <th>Status</th>
+              <th>Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of filteredDocuments();
+              track item.documentId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <strong>{{ item.fileName }}</strong>
+                </td>
+
+                <td>{{ item.documentFolderId ?? '-' }}</td>
+
+                <td>{{ item.clientId ?? '-' }}</td>
+
+                <td>{{ item.mimeType }}</td>
+
+                <td>{{ item.sizeKb }} KB</td>
+
+                <td>{{ item.financialYearId ?? '-' }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.status-pending]="item.status === 1"
+                    [class.status-stored]="item.status === 2"
+                    [class.status-shared]="item.status === 3"
+                    [class.status-deleted]="item.status === 4">
+
+                    {{ getStatusName(item.status) }}
+
+                  </span>
+                </td>
+
+                <td>
+                  <span
+                    [class.text-success]="item.isActive"
+                    [class.text-danger]="!item.isActive">
+
+                    {{ item.isActive ? 'Active' : 'Inactive' }}
+
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="openEdit(item)">
+                      Edit
+                    </button>
+
+                    <button
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="deleting()"
+                      (click)="deleteDocument(item)">
+                      Delete
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="10" class="empty-state">
+                  No documents found.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredDocuments().length }}
+      of {{ totalDocuments() }} documents
+    </div>
+
+  </div>
+
+</section>
+
+@if (dialogOpen()) {
+
+  <app-documents-dialog
+    [document]="selectedDocument()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+
+}

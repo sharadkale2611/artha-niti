@@ -1,0 +1,84 @@
+<div class="dialog-overlay">
+  <section class="dialog-container" role="dialog" aria-modal="true" aria-labelledby="request-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <span class="module-label">DOCUMENT MANAGEMENT</span>
+        <h3 id="request-dialog-title">{{ isEdit ? 'Edit Document Request' : 'Create Document Request' }}</h3>
+        <p>Set the checklist, request date and tracking status.</p>
+      </div>
+      <button type="button" class="close-button" aria-label="Close dialog" [disabled]="saving()" (click)="close()">×</button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="dialog-body">
+        @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="request-client">Client ID <span class="optional">(optional)</span></label>
+            <input id="request-client" type="number" min="1" step="1" class="form-control" formControlName="clientId" />
+            <small class="helper-text">The backend currently requires this to remain blank until client integration is available.</small>
+            @if (form.controls.clientId.touched && form.controls.clientId.invalid) {
+              <small class="validation-error">Enter a positive Client ID.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="request-checklist">Checklist <span class="required">*</span></label>
+            <select id="request-checklist" class="form-select" formControlName="checklistId" [attr.aria-busy]="loadingChecklists()">
+              <option [ngValue]="null">{{ loadingChecklists() ? 'Loading checklists...' : 'Select a checklist' }}</option>
+              @for (checklist of availableChecklists; track checklist.documentChecklistId) {
+                <option [ngValue]="checklist.documentChecklistId">
+                  {{ checklist.name }}{{ checklist.clientId ? ' · Client #' + checklist.clientId : '' }}
+                </option>
+              }
+            </select>
+            @if (!loadingChecklists() && availableChecklists.length === 0) {
+              <small class="validation-error">No active checklists are available. Create a checklist first.</small>
+            }
+            @if (form.controls.checklistId.touched && form.controls.checklistId.invalid) {
+              <small class="validation-error">Select a checklist.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="request-date">Requested on <span class="required">*</span></label>
+            <input id="request-date" type="date" class="form-control" formControlName="requestedOn" />
+          </div>
+
+          <div class="form-group">
+            <label for="request-status">Status <span class="required">*</span></label>
+            <select id="request-status" class="form-select" formControlName="status">
+              <option [ngValue]="1">Sent</option>
+              <option [ngValue]="2">Partial</option>
+              <option [ngValue]="3">Received</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="reminder-count">Reminder count</label>
+            <input id="reminder-count" type="number" min="0" step="1" class="form-control" formControlName="reminderCount" />
+            @if (form.controls.reminderCount.touched && form.controls.reminderCount.invalid) {
+              <small class="validation-error">Use a non-negative whole number.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label>Active status</label>
+            <div class="form-check form-switch">
+              <input id="request-active" type="checkbox" class="form-check-input" formControlName="isActive" />
+              <label class="form-check-label" for="request-active">{{ form.controls.isActive.value ? 'Active' : 'Inactive' }}</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || loadingChecklists()">
+          {{ saving() ? 'Saving...' : isEdit ? 'Update Request' : 'Create Request' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

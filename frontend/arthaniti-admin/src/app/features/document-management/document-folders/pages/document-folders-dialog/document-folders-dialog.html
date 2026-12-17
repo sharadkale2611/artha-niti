@@ -1,0 +1,108 @@
+<div class="folder-dialog">
+  <header class="dialog-header">
+    <div class="dialog-icon"><i class="bi bi-folder2-open" aria-hidden="true"></i></div>
+    <div>
+      <h2 mat-dialog-title>{{ title }}</h2>
+      <p>{{ isEditing ? 'Update folder details and organization.' : 'Create a root folder or nest it under a parent.' }}</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-message" role="alert">{{ errorMessage() }}</div>
+  }
+
+  <form (ngSubmit)="save()" novalidate>
+    <mat-dialog-content class="form-content">
+      <div class="form-group">
+        <label for="folder-name">Folder name <span class="required">*</span></label>
+        <input
+          id="folder-name"
+          name="name"
+          type="text"
+          maxlength="150"
+          autocomplete="off"
+          required
+          [disabled]="saving()"
+          [ngModel]="name()"
+          (ngModelChange)="name.set($event)" />
+        @if (nameError()) {
+          <small class="validation-error">{{ nameError() }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="folder-client">Client ID <span class="required">*</span></label>
+        <input
+          id="folder-client"
+          name="clientId"
+          type="number"
+          min="1"
+          step="1"
+          inputmode="numeric"
+          required
+          [disabled]="saving()"
+          [ngModel]="clientId()"
+          (ngModelChange)="onClientIdChange($event)" />
+        @if (clientIdError()) {
+          <small class="validation-error">{{ clientIdError() }}</small>
+        }
+      </div>
+
+      <div class="form-group">
+        <label for="folder-parent">Parent folder</label>
+        <select
+          id="folder-parent"
+          name="parentId"
+          [disabled]="saving() || clientIdError()"
+          [ngModel]="parentId()"
+          (ngModelChange)="parentId.set($event)">
+          <option [ngValue]="null">Root folder (no parent)</option>
+          @for (parent of parentFolders(); track parent.documentFolderId) {
+            <option [ngValue]="parent.documentFolderId">{{ parent.name }} (#{{ parent.documentFolderId }})</option>
+          }
+        </select>
+        @if (parentError()) {
+          <small class="validation-error">{{ parentError() }}</small>
+        }
+        <small class="field-hint">Only folders belonging to this client can be selected.</small>
+      </div>
+
+      <div class="form-row">
+        <div class="form-group">
+          <label for="folder-type">Folder type</label>
+          <select
+            id="folder-type"
+            name="isSystem"
+            [disabled]="saving()"
+            [ngModel]="isSystem()"
+            (ngModelChange)="isSystem.set($event)">
+            <option [ngValue]="false">Custom</option>
+            <option [ngValue]="true">System</option>
+          </select>
+        </div>
+
+        <label class="active-toggle">
+          <input
+            type="checkbox"
+            name="isActive"
+            [disabled]="saving()"
+            [ngModel]="isActive()"
+            (ngModelChange)="isActive.set($event)" />
+          <span>Active</span>
+        </label>
+      </div>
+    </mat-dialog-content>
+
+    <mat-dialog-actions class="dialog-actions">
+      <button type="button" class="secondary-btn" [disabled]="saving()" (click)="cancel()">Cancel</button>
+      <button type="submit" class="primary-btn" [disabled]="!isValid() || saving()">
+        @if (saving()) {
+          <span class="spinner" aria-hidden="true"></span>
+          Saving...
+        } @else {
+          {{ isEditing ? 'Save changes' : 'Create folder' }}
+        }
+      </button>
+    </mat-dialog-actions>
+  </form>
+</div>

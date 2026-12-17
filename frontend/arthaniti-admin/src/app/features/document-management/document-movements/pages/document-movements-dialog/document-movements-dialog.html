@@ -1,0 +1,92 @@
+<div class="dialog-overlay">
+  <section class="dialog-container" role="dialog" aria-modal="true" aria-labelledby="movement-dialog-title">
+    <header class="dialog-header">
+      <div>
+        <span class="module-label">DOCUMENT MANAGEMENT</span>
+        <h3 id="movement-dialog-title">{{ isEdit ? 'Edit Document Movement' : 'Add Document Movement' }}</h3>
+        <p>Record an inward or outward document transfer.</p>
+      </div>
+      <button type="button" class="close-button" aria-label="Close dialog" [disabled]="saving()" (click)="close()">×</button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="save()" novalidate>
+      <div class="dialog-body">
+        @if (error()) { <div class="alert alert-danger" role="alert">{{ error() }}</div> }
+        @if (isEdit && movement?.documentId === null) {
+          <div class="legacy-note" role="status">This legacy record has no linked document. Select a valid document before saving.</div>
+        }
+
+        <div class="form-grid">
+          <div class="form-group full-width">
+            <label for="movement-document">Document <span class="required">*</span></label>
+            <select id="movement-document" class="form-select" formControlName="documentId">
+              <option [ngValue]="null">Select an active document</option>
+              @for (document of availableDocuments; track document.documentId) {
+                <option [ngValue]="document.documentId">{{ documentLabel(document) }}</option>
+              }
+            </select>
+            @if (availableDocuments.length === 0) {
+              <small class="validation-error">No active documents are available. Upload a document first.</small>
+            }
+            @if (form.controls.documentId.touched && form.controls.documentId.invalid) {
+              <small class="validation-error">A document is required.</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="movement-direction">Direction <span class="required">*</span></label>
+            <select id="movement-direction" class="form-select" formControlName="direction">
+              <option [ngValue]="1">Inward</option>
+              <option [ngValue]="2">Outward</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="movement-party">Party name <span class="required">*</span></label>
+            <input id="movement-party" type="text" maxlength="150" class="form-control" formControlName="partyName" />
+            @if (form.controls.partyName.touched && form.controls.partyName.invalid) {
+              <small class="validation-error">Party name is required (maximum 150 characters).</small>
+            }
+          </div>
+
+          <div class="form-group">
+            <label for="movement-date">Movement date <span class="required">*</span></label>
+            <input id="movement-date" type="date" class="form-control" formControlName="movementDate" />
+          </div>
+
+          <div class="form-group">
+            <label for="movement-mode">Mode <span class="required">*</span></label>
+            <select id="movement-mode" class="form-select" formControlName="mode">
+              <option value="Hand">Hand</option>
+              <option value="Courier">Courier</option>
+              <option value="Email">Email</option>
+            </select>
+          </div>
+
+          <div class="form-group full-width">
+            <label for="movement-remarks">Remarks</label>
+            <textarea id="movement-remarks" rows="3" maxlength="255" class="form-control" formControlName="remarks"></textarea>
+            @if (form.controls.remarks.touched && form.controls.remarks.invalid) {
+              <small class="validation-error">Remarks cannot exceed 255 characters.</small>
+            }
+          </div>
+
+          <div class="form-group full-width">
+            <label>Active status</label>
+            <div class="form-check form-switch">
+              <input id="movement-active" type="checkbox" class="form-check-input" formControlName="isActive" />
+              <label class="form-check-label" for="movement-active">{{ form.controls.isActive.value ? 'Active' : 'Inactive' }}</label>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <footer class="dialog-footer">
+        <button type="button" class="btn btn-outline-secondary" [disabled]="saving()" (click)="close()">Cancel</button>
+        <button type="submit" class="btn btn-primary" [disabled]="saving() || availableDocuments.length === 0">
+          {{ saving() ? 'Saving...' : isEdit ? 'Update Movement' : 'Create Movement' }}
+        </button>
+      </footer>
+    </form>
+  </section>
+</div>

@@ -1,0 +1,270 @@
+<section class="checklists-container">
+
+  <div class="page-header">
+
+    <div>
+      <span class="module-label">
+        DOCUMENT MANAGEMENT
+      </span>
+
+      <h2>Document Checklists</h2>
+
+      <p>
+        Create and manage required document checklists.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="openCreate()">
+
+      <i class="bi bi-plus-lg"></i>
+      Add Checklist
+
+    </button>
+
+  </div>
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+
+      <span>Total Checklists</span>
+
+      <h3>{{ totalChecklists() }}</h3>
+
+    </div>
+
+    <div class="summary-card">
+
+      <span>Active Checklists</span>
+
+      <h3 class="text-success">
+        {{ activeChecklists() }}
+      </h3>
+
+    </div>
+
+    <div class="summary-card">
+
+      <span>Inactive Checklists</span>
+
+      <h3 class="text-danger">
+        {{ inactiveChecklists() }}
+      </h3>
+
+    </div>
+
+  </div>
+
+  @if (error()) {
+
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+
+  }
+
+  @if (notice()) {
+
+    <div class="alert alert-success">
+      {{ notice() }}
+    </div>
+
+  }
+
+  <div class="table-card">
+
+    <div class="filter-bar">
+
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search checklists..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+
+      <select
+        class="form-select status-filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)">
+
+        <option value="all">All Status</option>
+
+        <option value="active">Active</option>
+
+        <option value="inactive">Inactive</option>
+
+      </select>
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="loading()"
+        (click)="loadChecklists()">
+
+        <i class="bi bi-arrow-clockwise"></i>
+        Refresh
+
+      </button>
+
+    </div>
+
+    @if (loading()) {
+
+      <div class="empty-state">
+        Loading document checklists...
+      </div>
+
+    } @else {
+
+      <div class="table-responsive">
+
+        <table class="table checklist-table">
+
+          <thead>
+
+            <tr>
+              <th>Sr. No.</th>
+              <th>Checklist Name</th>
+              <th>Client ID</th>
+              <th>Service ID</th>
+              <th>Due Date</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of filteredChecklists();
+              track item.documentChecklistId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <strong>{{ item.name }}</strong>
+                </td>
+
+                <td>
+                  {{ item.clientId ?? 'Not Assigned' }}
+                </td>
+
+                <td>
+                  {{ item.serviceId ?? 'Not Assigned' }}
+                </td>
+
+                <td>
+
+                  {{ item.dueDate
+                      ? (item.dueDate | date:'dd MMM yyyy')
+                      : '-' }}
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [class.active-status]="item.isActive"
+                    [class.inactive-status]="!item.isActive">
+
+                    {{ item.isActive
+                        ? 'Active'
+                        : 'Inactive' }}
+
+                  </span>
+
+                </td>
+
+                <td>
+
+                  <div class="action-buttons">
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-info"
+                      (click)="openChecklistItems(item)">
+
+                      <i class="bi bi-list-check"></i>
+                      Items
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="openEdit(item)">
+
+                      <i class="bi bi-pencil"></i>
+                      Edit
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="deleting()"
+                      (click)="deleteChecklist(item)">
+
+                      <i class="bi bi-trash"></i>
+                      Delete
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="7" class="empty-state">
+
+                  <i class="bi bi-clipboard-check"></i>
+
+                  <p>No document checklists found.</p>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="table-footer">
+
+      Showing {{ filteredChecklists().length }}
+      of {{ totalChecklists() }} checklists
+
+    </div>
+
+  </div>
+
+</section>
+
+@if (dialogOpen()) {
+
+  <app-document-checklists-dialog
+    [checklist]="selectedChecklist()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+
+}
