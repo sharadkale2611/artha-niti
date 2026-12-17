@@ -132,14 +132,16 @@
                      [(ngModel)]="client.name"
                      maxlength="190"
                      placeholder="Enter client name"
-                     required>
+                     required
+                     [disabled]="!!clientId">
             </div>
 
             <div class="form-group">
               <label>Client Type <span>*</span></label>
               <select name="clientType"
                       [(ngModel)]="client.clientType"
-                      required>
+                      required
+                      [disabled]="!!clientId">
                 <option value="Individual">Individual</option>
                 <option value="Company">Company</option>
                 <option value="Firm">Firm</option>
@@ -151,7 +153,8 @@
             <div class="form-group">
               <label>Service</label>
               <select name="serviceName"
-                      [(ngModel)]="client.serviceName">
+                      [(ngModel)]="client.serviceName"
+                      [disabled]="!!clientId">
                 <option value="">Select Service</option>
                 <option value="GST">GST</option>
                 <option value="ITR">ITR</option>
@@ -169,7 +172,8 @@
               <input type="email"
                      name="email"
                      [(ngModel)]="client.email"
-                     placeholder="example@email.com">
+                     placeholder="example@email.com"
+                     [disabled]="!!clientId">
             </div>
 
             <div class="form-group">
@@ -178,7 +182,8 @@
                      name="phone"
                      [(ngModel)]="client.phone"
                      maxlength="20"
-                     placeholder="Enter phone number">
+                     placeholder="Enter phone number"
+                     [disabled]="!!clientId">
             </div>
 
           </div>
@@ -193,7 +198,8 @@
                      name="pan"
                      [(ngModel)]="client.pan"
                      maxlength="10"
-                     placeholder="Enter PAN">
+                     placeholder="Enter PAN"
+                     [disabled]="!!clientId">
             </div>
 
             <div class="form-group">
@@ -202,7 +208,8 @@
                      name="gstin"
                      [(ngModel)]="client.gstin"
                      maxlength="15"
-                     placeholder="Enter GSTIN">
+                     placeholder="Enter GSTIN"
+                     [disabled]="!!clientId">
             </div>
 
             <div class="form-group">
@@ -211,7 +218,8 @@
                      name="tan"
                      [(ngModel)]="client.tan"
                      maxlength="10"
-                     placeholder="Enter TAN">
+                     placeholder="Enter TAN"
+                     [disabled]="!!clientId">
             </div>
 
             <div class="form-group">
@@ -220,7 +228,8 @@
                      name="cin"
                      [(ngModel)]="client.cin"
                      maxlength="21"
-                     placeholder="Enter CIN">
+                     placeholder="Enter CIN"
+                     [disabled]="!!clientId">
             </div>
 
           </div>
@@ -234,26 +243,62 @@
               <textarea name="address"
                         [(ngModel)]="client.address"
                         rows="3"
-                        placeholder="Enter complete address">
+                        placeholder="Enter complete address"
+                        [disabled]="!!clientId">
               </textarea>
             </div>
 
             <div class="form-group">
-              <label>State ID</label>
-              <input type="number"
-                     name="stateId"
-                     [(ngModel)]="client.stateId"
-                     min="1"
-                     placeholder="Enter State ID">
+              <label>State</label>
+
+              <select
+                name="stateId"
+                [ngModel]="client.stateId"
+                (ngModelChange)="onStateChange($event)"
+                [disabled]="isLoadingStates || !!clientId">
+
+                <option [ngValue]="undefined">
+                  {{ isLoadingStates ? 'Loading States...' : 'Select State' }}
+                </option>
+
+                <option
+                  *ngFor="let state of states"
+                  [ngValue]="state.stateId">
+                  {{ state.stateName }}
+                </option>
+              </select>
             </div>
 
             <div class="form-group">
-              <label>City ID</label>
-              <input type="number"
-                     name="cityId"
-                     [(ngModel)]="client.cityId"
-                     min="1"
-                     placeholder="Enter City ID">
+              <label>City</label>
+
+              <select
+                name="cityId"
+                [(ngModel)]="client.cityId"
+                [disabled]="!client.stateId || isLoadingCities || !!clientId">
+
+                <option [ngValue]="undefined">
+                  {{
+                    !client.stateId
+                      ? 'Select State First'
+                      : isLoadingCities
+                        ? 'Loading Cities...'
+                        : 'Select City'
+                  }}
+                </option>
+
+                <option
+                  *ngFor="let city of cities"
+                  [ngValue]="city.cityId">
+                  {{ city.cityName }}
+                </option>
+              </select>
+            </div>
+
+            <div
+              *ngIf="locationError"
+              class="alert alert-error full-width">
+              {{ locationError }}
             </div>
 
             <div class="form-group">
@@ -262,22 +307,40 @@
                      name="groupId"
                      [(ngModel)]="client.groupId"
                      min="1"
-                     placeholder="Enter Group ID">
+                     placeholder="Enter Group ID"
+                     [disabled]="!!clientId">
             </div>
 
-            <div class="form-group">
-              <label>Assigned User ID</label>
-              <input type="number"
-                     name="assignedTo"
-                     [(ngModel)]="client.assignedTo"
-                     min="1"
-                     placeholder="Enter User ID">
-            </div>
+            <!-- ASSIGNED TO - TENANT STAFF IDENTITY USER -->
+
+          
+<div class="form-group">
+  <label for="assignedTo">Assigned To</label>
+
+  <select
+    id="assignedTo"
+    name="assignedTo"
+    [(ngModel)]="client.assignedTo"
+    [disabled]="isLoadingAssignedUsers || !!clientId">
+
+    <option [ngValue]="undefined">
+      {{ isLoadingAssignedUsers ? 'Loading Staff...' : 'Select Staff' }}
+    </option>
+
+    <option
+      *ngFor="let user of assignedUsers"
+      [ngValue]="user.staffId">
+      {{ user.firstName }} {{ user.lastName }} ({{ user.email }})
+    </option>
+
+  </select>
+</div>
 
             <div class="form-group">
               <label>Return Frequency</label>
               <select name="returnFrequency"
-                      [(ngModel)]="client.returnFrequency">
+                      [(ngModel)]="client.returnFrequency"
+                      [disabled]="!!clientId">
                 <option value="Monthly">Monthly</option>
                 <option value="Quarterly">Quarterly</option>
                 <option value="Yearly">Yearly</option>
@@ -287,7 +350,8 @@
             <div class="form-group">
               <label>Status</label>
               <select name="status"
-                      [(ngModel)]="client.status">
+                      [(ngModel)]="client.status"
+                      [disabled]="!!clientId">
                 <option value="Active">Active</option>
                 <option value="Inactive">Inactive</option>
               </select>
@@ -304,8 +368,16 @@
 
             <button type="submit"
                     class="btn-primary"
-                    [disabled]="isSaving || clientForm.invalid">
-              {{ isSaving ? 'Saving...' : clientId ? 'Client Saved' : 'Save Client & Continue' }}
+                    [disabled]="isSaving || (!clientId && clientForm.invalid)">
+
+              {{
+                isSaving
+                  ? 'Saving...'
+                  : clientId
+                    ? 'Continue to Workflow'
+                    : 'Save Client & Continue'
+              }}
+
             </button>
           </div>
 

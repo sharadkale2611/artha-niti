@@ -2,15 +2,18 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { Router } from '@angular/router';
+
 import { ApiResponse } from '../../../../core/models/api-response.model';
 import {
   Client,
   ClientWorkflow,
   CreateClient
 } from '../../../../core/models/client.model';
+
 import { ClientService } from '../../../../core/services/client.service';
 import { ClientDialogComponent } from '../client-dialog/client-dialog';
-import { Router } from '@angular/router';
+
 @Component({
   selector: 'app-client-list',
   standalone: true,
@@ -36,26 +39,35 @@ export class ClientListComponent implements OnInit {
 
   errorMessage = '';
   successMessage = '';
+
   viewMode: 'all' | 'my' | 'awaiting' = 'all';
+
   pendingAction: 'delete' | 'signOff' | null = null;
   pendingClient: Client | null = null;
+
   showWorkflowDialog = false;
   workflowLoading = false;
   workflowSaving = false;
+
   workflow: ClientWorkflow | null = null;
   workflowNote = '';
   workflowError = '';
+
   stageId?: number;
-  assignedTo?: number;
+
+  // Staff ID is number
+assignedTo?: number;
+
   page = 1;
   pageSize = 10;
+
   sortColumn: 'name' | 'fileNo' | 'createdAt' | 'status' = 'createdAt';
   sortDirection: 'asc' | 'desc' = 'desc';
 
- constructor(
-  private clientService: ClientService,
-  private router: Router
-) {}
+  constructor(
+    private clientService: ClientService,
+    private router: Router
+  ) {}
 
   ngOnInit(): void {
     this.loadClients();
@@ -65,7 +77,6 @@ export class ClientListComponent implements OnInit {
     this.isLoading = true;
     this.errorMessage = '';
     this.page = 1;
-    
 
     const request = this.viewMode === 'my'
       ? this.clientService.getMyClients()
@@ -98,17 +109,28 @@ export class ClientListComponent implements OnInit {
 
   get filteredClients(): Client[] {
     const search = this.searchText.trim().toLowerCase();
+
     const filtered = this.clients.filter(client => {
+
       const searchMatch =
         !search ||
-        [client.name, client.fileNo, client.email, client.phone, client.cityName]
-          .some(value => value?.toLowerCase().includes(search));
+        [
+          client.name,
+          client.fileNo,
+          client.email,
+          client.phone,
+          client.cityName
+        ].some(value => value?.toLowerCase().includes(search));
+
       const typeMatch =
         !this.selectedClientType ||
-        client.clientType?.toLowerCase() === this.selectedClientType.toLowerCase();
+        client.clientType?.toLowerCase() ===
+          this.selectedClientType.toLowerCase();
+
       const statusMatch =
         !this.selectedStatus ||
-        client.status?.toLowerCase() === this.selectedStatus.toLowerCase();
+        client.status?.toLowerCase() ===
+          this.selectedStatus.toLowerCase();
 
       const frequencyMatch =
         !this.selectedFrequency ||
@@ -116,20 +138,34 @@ export class ClientListComponent implements OnInit {
           this.selectedFrequency.toLowerCase();
 
       const stageMatch =
-        this.stageId == null || client.stageId === Number(this.stageId);
-      const assignedMatch =
-        this.assignedTo == null || client.assignedTo === Number(this.assignedTo);
+        this.stageId == null ||
+        client.stageId === Number(this.stageId);
 
-      return searchMatch && typeMatch && statusMatch && frequencyMatch &&
-        stageMatch && assignedMatch;
+      const assignedMatch =
+        this.assignedTo == null ||
+        client.assignedTo === this.assignedTo;
+
+      return searchMatch &&
+        typeMatch &&
+        statusMatch &&
+        frequencyMatch &&
+        stageMatch &&
+        assignedMatch;
     });
 
     return [...filtered].sort((left, right) => {
       const leftValue = this.sortValue(left);
       const rightValue = this.sortValue(right);
-      const comparison = String(leftValue).localeCompare(String(rightValue),
-        undefined, { numeric: true, sensitivity: 'base' });
-      return this.sortDirection === 'asc' ? comparison : -comparison;
+
+      const comparison = String(leftValue).localeCompare(
+        String(rightValue),
+        undefined,
+        { numeric: true, sensitivity: 'base' }
+      );
+
+      return this.sortDirection === 'asc'
+        ? comparison
+        : -comparison;
     });
   }
 
@@ -139,16 +175,21 @@ export class ClientListComponent implements OnInit {
   }
 
   get totalPages(): number {
-    return Math.max(1, Math.ceil(this.filteredClients.length / this.pageSize));
+    return Math.max(
+      1,
+      Math.ceil(this.filteredClients.length / this.pageSize)
+    );
   }
 
   sortBy(column: 'name' | 'fileNo' | 'createdAt' | 'status'): void {
     if (this.sortColumn === column) {
-      this.sortDirection = this.sortDirection === 'asc' ? 'desc' : 'asc';
+      this.sortDirection =
+        this.sortDirection === 'asc' ? 'desc' : 'asc';
     } else {
       this.sortColumn = column;
       this.sortDirection = 'asc';
     }
+
     this.page = 1;
   }
 
@@ -160,17 +201,25 @@ export class ClientListComponent implements OnInit {
 
   private sortValue(client: Client): string | number {
     switch (this.sortColumn) {
-      case 'name': return client.name ?? '';
-      case 'fileNo': return client.fileNo ?? '';
-      case 'status': return client.status ?? '';
-      default: return client.createdAt ? new Date(client.createdAt).getTime() : 0;
+      case 'name':
+        return client.name ?? '';
+
+      case 'fileNo':
+        return client.fileNo ?? '';
+
+      case 'status':
+        return client.status ?? '';
+
+      default:
+        return client.createdAt
+          ? new Date(client.createdAt).getTime()
+          : 0;
     }
   }
 
   openAddDialog(): void {
-  this.router.navigate(['/clients/onboarding']);
-}
-
+    this.router.navigate(['/clients/onboarding']);
+  }
 
   openEditDialog(client: Client): void {
     this.selectedClient = { ...client };
@@ -193,7 +242,6 @@ export class ClientListComponent implements OnInit {
       this.isViewMode = false;
     }
   }
-  
 
   saveClient(data: CreateClient): void {
     this.isSaving = true;
@@ -237,11 +285,13 @@ export class ClientListComponent implements OnInit {
 
   confirmDeleteClient(): void {
     const client = this.pendingClient;
+
     if (!client || this.pendingAction !== 'delete') {
       return;
     }
 
     this.cancelConfirmation();
+
     this.clientService.delete(client.id).subscribe({
       next: (response) => {
         if (response.success) {
@@ -267,6 +317,7 @@ export class ClientListComponent implements OnInit {
     this.stageId = undefined;
     this.assignedTo = undefined;
     this.viewMode = 'all';
+
     this.loadClients();
   }
 
@@ -287,9 +338,11 @@ export class ClientListComponent implements OnInit {
     this.workflow = null;
     this.workflowNote = '';
     this.workflowError = '';
+
     this.clientService.getWorkflow(client.id).subscribe({
       next: response => {
         this.workflowLoading = false;
+
         if (response.success && response.data) {
           this.workflow = response.data;
         } else {
@@ -306,13 +359,19 @@ export class ClientListComponent implements OnInit {
   }
 
   get activeWorkflowStep(): ClientWorkflow['steps'][number] | undefined {
-    return this.workflow?.steps.find(step => step.status === 'InProgress');
+    return this.workflow?.steps.find(
+      step => step.status === 'InProgress'
+    );
   }
 
-  runWorkflowAction(action: 'verify' | 'approve' | 'reject' | 'reopen'): void {
+  runWorkflowAction(
+    action: 'verify' | 'approve' | 'reject' | 'reopen'
+  ): void {
     const workflow = this.workflow;
+
     const step = this.activeWorkflowStep ??
       workflow?.steps.find(item => item.status === 'Rejected');
+
     if (!workflow || !step || this.workflowSaving) {
       return;
     }
@@ -324,6 +383,7 @@ export class ClientListComponent implements OnInit {
 
     this.workflowSaving = true;
     this.workflowError = '';
+
     const request = action === 'verify'
       ? this.clientService.verify(workflow.clientId, this.workflowNote)
       : action === 'approve'
@@ -334,11 +394,15 @@ export class ClientListComponent implements OnInit {
               step.stepCode,
               this.workflowNote
             )
-          : this.clientService.reopen(workflow.clientId, step.stepCode);
+          : this.clientService.reopen(
+              workflow.clientId,
+              step.stepCode
+            );
 
     request.subscribe({
       next: response => {
         this.workflowSaving = false;
+
         if (response.success && response.data) {
           this.workflow = response.data;
           this.workflowNote = '';
@@ -367,11 +431,13 @@ export class ClientListComponent implements OnInit {
 
   confirmSignOffClient(): void {
     const client = this.pendingClient;
+
     if (!client || this.pendingAction !== 'signOff') {
       return;
     }
 
     this.cancelConfirmation();
+
     this.clientService.signOff(client.id).subscribe({
       next: (response) => {
         if (response.success) {

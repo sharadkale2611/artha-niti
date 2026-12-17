@@ -24,7 +24,7 @@ export class ClientService {
   getAll(filters?: {
     search?: string;
     stageId?: number;
-    assignedTo?: number;
+   assignedTo?: number;
     month?: number;
     year?: number;
     fromDate?: string;

@@ -50,7 +50,7 @@ export interface CreateClient {
   stateId?: number;
   cityId?: number;
   groupId?: number;
-  assignedTo?: number;
+ assignedTo?: number;
   serviceName?: string;
   returnFrequency: string;
   status: string;
