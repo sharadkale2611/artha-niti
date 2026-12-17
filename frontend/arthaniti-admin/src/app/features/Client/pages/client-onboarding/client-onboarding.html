@@ -88,13 +88,13 @@
 
     <main class="form-card">
 
-      <div *ngIf="errorMessage" class="alert alert-error">
-        {{ errorMessage }}
-      </div>
+    <div *ngIf="successMessage" class="alert alert-success" role="alert">
+  {{ successMessage }}
+</div>
 
-      <div *ngIf="successMessage" class="alert alert-success">
-        {{ successMessage }}
-      </div>
+<div *ngIf="errorMessage" class="alert alert-error" role="alert">
+  {{ errorMessage }}
+</div>
 
       <!-- BASIC INFORMATION -->
 
@@ -324,18 +324,24 @@
     [disabled]="isLoadingAssignedUsers || !!clientId">
 
     <option [ngValue]="undefined">
-      {{ isLoadingAssignedUsers ? 'Loading Staff...' : 'Select Staff' }}
+      {{
+        isLoadingAssignedUsers
+          ? 'Loading Staff...'
+          : assignedUsers.length === 0
+            ? 'No Active Staff Available'
+            : 'Select Staff'
+      }}
     </option>
 
     <option
-      *ngFor="let user of assignedUsers"
-      [ngValue]="user.staffId">
-      {{ user.firstName }} {{ user.lastName }} ({{ user.email }})
-    </option>
+      *ngFor="let staff of assignedUsers"
+      [ngValue]="staff.staffId">
 
+      {{ staff.firstName }} {{ staff.lastName }} ({{ staff.email }})
+
+    </option>
   </select>
 </div>
-
             <div class="form-group">
               <label>Return Frequency</label>
               <select name="returnFrequency"
@@ -452,19 +458,29 @@
 
             <div class="workflow-buttons">
 
-              <button type="button"
-                      class="btn-primary"
-                      [disabled]="isWorkflowSaving || !activeStep || activeStep.stepCode !== 'Verification'"
-                      (click)="runWorkflowAction('verify')">
-                Verify
-              </button>
+            <button
+  type="button"
+  class="btn-primary"
+  [disabled]="
+    isWorkflowSaving ||
+    !activeStep ||
+    activeStep.stepCode !== 'VERIFICATION'
+  "
+  (click)="runWorkflowAction('verify')">
+  Verify
+</button>
 
-              <button type="button"
-                      class="btn-success"
-                      [disabled]="isWorkflowSaving || !activeStep || activeStep.stepCode !== 'Approval'"
-                      (click)="runWorkflowAction('approve')">
-                Approve
-              </button>
+<button
+  type="button"
+  class="btn-success"
+  [disabled]="
+    isWorkflowSaving ||
+    !activeStep ||
+    activeStep.stepCode !== 'APPROVAL'
+  "
+  (click)="runWorkflowAction('approve')">
+  Approve
+</button>
 
               <button type="button"
                       class="btn-danger"

@@ -1137,14 +1137,14 @@ namespace ArthaNiti.Infrastructure.Services
             }
 
             if (assignedTo.HasValue &&
-                !await _context.TenantUsers.AnyAsync(x =>
-                    x.TenantUserId == assignedTo.Value &&
-                    x.TenantId == tenantId &&
-                    x.IsActive &&
-                    !x.IsDeleted))
+     !await _context.Staff.AnyAsync(x =>
+         x.StaffId == assignedTo.Value &&
+         x.TenantId == tenantId &&
+         x.IsActive &&
+         !x.IsDeleted))
             {
                 throw new ArgumentException(
-                    "Select an active assigned user for this tenant.");
+                    "Please select an active staff member for this tenant.");
             }
         }
 
