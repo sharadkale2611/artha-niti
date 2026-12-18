@@ -1,0 +1,310 @@
+<div class="staff-profile container-fluid">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+
+    <div>
+      <h2>My Profile</h2>
+      <p>View your personal and employment information.</p>
+    </div>
+
+    <a
+      routerLink="/staff/dashboard"
+      class="btn btn-outline-primary back-button"
+    >
+      <i class="bi bi-arrow-left me-2"></i>
+      Dashboard
+    </a>
+
+  </div>
+
+  <!-- PROFILE BANNER -->
+  <div class="profile-banner">
+
+    <div class="profile-avatar">
+      {{ initials() || 'S' }}
+    </div>
+
+    <div class="profile-heading">
+
+      <span class="profile-label">
+        STAFF PROFILE
+      </span>
+
+      <h2>{{ staffName() }}</h2>
+
+      <p>
+        {{ profile()?.employmentType || 'Employee Profile' }}
+      </p>
+
+      <div class="profile-tags">
+
+        <span class="profile-tag">
+          <i class="bi bi-shield-check"></i>
+          {{ staffRole }}
+        </span>
+
+        @if (profile()?.employeeCode) {
+          <span class="profile-tag">
+            <i class="bi bi-person-vcard"></i>
+            {{ profile()?.employeeCode }}
+          </span>
+        }
+
+        @if (profile()) {
+          <span class="profile-tag">
+            <i class="bi bi-person-check"></i>
+            {{ employmentStatus() }}
+          </span>
+        }
+
+      </div>
+
+    </div>
+
+    <div class="banner-icon">
+      <i class="bi bi-person-badge"></i>
+    </div>
+
+  </div>
+
+  <!-- LOADING -->
+  @if (loading()) {
+
+    <div class="alert alert-info">
+      <span
+        class="spinner-border spinner-border-sm me-2"
+        aria-hidden="true">
+      </span>
+
+      Loading your profile...
+    </div>
+
+  }
+
+  <!-- ERROR -->
+  @if (error()) {
+
+    <div class="alert alert-danger" role="alert">
+
+      <div class="d-flex align-items-center
+                  justify-content-between flex-wrap gap-2">
+
+        <span>{{ error() }}</span>
+
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger"
+          (click)="loadProfile()"
+        >
+          <i class="bi bi-arrow-clockwise me-1"></i>
+          Retry
+        </button>
+
+      </div>
+
+    </div>
+
+  }
+
+  @if (profile(); as staff) {
+
+    <div class="row g-4">
+
+      <!-- PERSONAL INFORMATION -->
+      <div class="col-12 col-xl-6">
+
+        <section class="profile-card h-100">
+
+          <div class="section-header">
+
+            <div class="section-icon icon-blue">
+              <i class="bi bi-person"></i>
+            </div>
+
+            <div>
+              <h5>Personal Information</h5>
+              <p>Your personal and contact details.</p>
+            </div>
+
+          </div>
+
+          <div class="information-grid">
+
+            <div class="information-item">
+              <label>First Name</label>
+              <span>{{ staff.firstName || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Last Name</label>
+              <span>{{ staff.lastName || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Email Address</label>
+              <span>{{ staff.email || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Mobile Number</label>
+              <span>{{ staff.mobile || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Date of Birth</label>
+
+              <span>
+                {{
+                  (staff.dateOfBirth | date: 'dd MMM yyyy')
+                  ?? '—'
+                }}
+              </span>
+            </div>
+
+            <div class="information-item">
+              <label>Gender</label>
+              <span>{{ staff.gender || '—' }}</span>
+            </div>
+
+            <div class="information-item full-width">
+              <label>Address</label>
+              <span>{{ staff.address || '—' }}</span>
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+
+      <!-- EMPLOYMENT INFORMATION -->
+      <div class="col-12 col-xl-6">
+
+        <section class="profile-card h-100">
+
+          <div class="section-header">
+
+            <div class="section-icon icon-green">
+              <i class="bi bi-briefcase"></i>
+            </div>
+
+            <div>
+              <h5>Employment Information</h5>
+              <p>Your professional and employment details.</p>
+            </div>
+
+          </div>
+
+          <div class="information-grid">
+
+            <div class="information-item">
+              <label>Employee Code</label>
+              <span>{{ staff.employeeCode || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Employment Type</label>
+              <span>{{ staff.employmentType || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Joining Date</label>
+
+              <span>
+                {{
+                  (staff.dateOfJoining | date: 'dd MMM yyyy')
+                  ?? '—'
+                }}
+              </span>
+            </div>
+
+            <div class="information-item">
+
+              <label>Employment Status</label>
+
+              <span>
+                <span
+                  class="employment-status"
+                  [class.status-active]="staff.isActive"
+                  [class.status-inactive]="!staff.isActive"
+                >
+                  {{ employmentStatus() }}
+                </span>
+              </span>
+
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+
+      <!-- ACCOUNT INFORMATION -->
+      <div class="col-12">
+
+        <section class="profile-card">
+
+          <div class="section-header">
+
+            <div class="section-icon icon-purple">
+              <i class="bi bi-shield-lock"></i>
+            </div>
+
+            <div>
+              <h5>Account Information</h5>
+              <p>Your account role and access details.</p>
+            </div>
+
+          </div>
+
+          <div class="information-grid account-grid">
+
+            <div class="information-item">
+              <label>Account Name</label>
+              <span>{{ staffName() }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Assigned Role</label>
+              <span>{{ staffRole }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Account Type</label>
+              <span>Staff Account</span>
+            </div>
+
+            <div class="information-item">
+              <label>Registered Email</label>
+              <span>{{ staff.email || '—' }}</span>
+            </div>
+
+            <div class="information-item">
+              <label>Account Created On</label>
+
+              <span>
+                {{
+                  (staff.createdAt | date: 'dd MMM yyyy')
+                  ?? '—'
+                }}
+              </span>
+            </div>
+
+            <div class="information-item">
+              <label>Account Status</label>
+              <span>{{ employmentStatus() }}</span>
+            </div>
+
+          </div>
+
+        </section>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

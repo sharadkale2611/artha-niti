@@ -1,4 +1,3 @@
-
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, map } from 'rxjs';
@@ -41,6 +40,17 @@ export class StaffService {
     return this.http
       .get<ApiResponse<StaffResponseDto>>(
         `${this.staffUrl}/${staffId}`
+      )
+      .pipe(
+        map(response => this.unwrap(response))
+      );
+  }
+
+  // GET LOGGED-IN STAFF PROFILE
+  getMyProfile(): Observable<StaffResponseDto> {
+    return this.http
+      .get<ApiResponse<StaffResponseDto>>(
+        `${this.staffUrl}/me`
       )
       .pipe(
         map(response => this.unwrap(response))

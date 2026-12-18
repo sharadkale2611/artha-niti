@@ -13,7 +13,7 @@ import { AuthService } from '../../../core/services/auth.service';
     <main class="login-page">
       <form class="login-card" [formGroup]="form" (ngSubmit)="submit()" novalidate>
         <header class="login-heading">
-          <h1>Admin Login</h1>
+          <h1>ArthaNiti Login</h1>
           <p class="subtitle">ArthaNiti Chartered Accountant Portal</p>
         </header>
 
@@ -194,10 +194,36 @@ export class Login {
     this.error.set('');
 
     this.authService.login(this.form.getRawValue()).subscribe({
-      next: () => void this.router.navigate(['/dashboard']),
+      next: () => {
+        this.submitting.set(false);
+
+        if (this.authService.hasSuperAdminRole()) {
+          void this.router.navigate(['/dashboard']);
+          return;
+        }
+
+        if (this.authService.hasAdminRole()) {
+          void this.router.navigate(['/dashboard']);
+          return;
+        }
+
+        if (this.authService.hasStaffRole()) {
+          void this.router.navigate(['/staff/dashboard']);
+          return;
+        }
+
+        this.authService.logout();
+        this.error.set('You are not authorized to access this portal.');
+      },
+
       error: (error: unknown) => {
         this.submitting.set(false);
-        this.error.set(error instanceof Error ? error.message : 'Login failed.');
+
+        this.error.set(
+          error instanceof Error
+            ? error.message
+            : 'Login failed.'
+        );
       },
     });
   }

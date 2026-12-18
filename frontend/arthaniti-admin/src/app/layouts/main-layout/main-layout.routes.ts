@@ -3,14 +3,15 @@ import { Routes } from '@angular/router';
 import { MainLayout } from './main-layout';
 import { authGuard } from '../../core/guards/auth.guard';
 import { adminGuard } from '../../core/guards/admin.guard';
-
+import { managementGuard } from '../../core/guards/management.guard';
 export const MAIN_ROUTES: Routes = [
   {
     path: '',
     component: MainLayout,
     //canActivate: [authGuard, adminGuard],
-    canActivate: [authGuard],
-
+    canActivate: [authGuard, managementGuard],
+    canActivateChild: [managementGuard],
+    
     children: [
 
       // DASHBOARD
