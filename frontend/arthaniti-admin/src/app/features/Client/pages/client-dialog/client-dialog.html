@@ -1,0 +1,50 @@
+<!-- State -->
+<select
+  id="client-state"
+  name="stateId"
+  [(ngModel)]="form.stateId"
+  required
+  [disabled]="readOnly"
+  (ngModelChange)="onStateChange($event)">
+
+  <option [ngValue]="undefined">Select state</option>
+
+  <option *ngFor="let state of states"
+    [ngValue]="state.stateId">
+    {{ state.stateName }}
+  </option>
+</select>
+
+<!-- City -->
+<select
+  id="client-city"
+  name="cityId"
+  [(ngModel)]="form.cityId"
+  required
+  [disabled]="readOnly || loadingCities || !form.stateId"
+  (ngModelChange)="onCityChange($event)">
+
+  <option [ngValue]="undefined">
+    {{ loadingCities ? 'Loading cities...' : 'Select city' }}
+  </option>
+
+  <option *ngFor="let city of cities"
+    [ngValue]="city.cityId">
+    {{ city.cityName }}
+  </option>
+</select>
+
+<!-- Assigned User -->
+<select
+  id="client-assigned-to"
+  name="assignedTo"
+  [(ngModel)]="form.assignedTo"
+  required>
+
+  <option [ngValue]="undefined">Select assigned user</option>
+
+  <option *ngFor="let user of assignedUsers"
+    [ngValue]="user.tenantUserId">
+    {{ user.fullName }}
+  </option>
+</select>

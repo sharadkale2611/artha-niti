@@ -275,7 +275,17 @@ export class MainLayout {
 readonly menu: MenuNode[] =
   this.storedUser?.roles?.includes('SuperAdmin')
     ? this.superAdminMenu
-    : this.userMenu;
+    : this.storedUser?.roles?.includes('Admin')
+      ? [
+          ...this.userMenu,
+          {
+            type: 'item',
+            text: 'Clients',
+            route: '/clients',
+            icon: 'bi-people',
+          },
+        ]
+      : this.userMenu;
   readonly user: TopbarUser = {
     name: this.storedUser?.fullName ?? 'Administrator',
     image: 'assets/images/admin-avatar.png',

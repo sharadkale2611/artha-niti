@@ -30,6 +30,8 @@ export interface StaffUpdateDto {
 
 export interface StaffResponseDto {
   staffId: number;
+
+   userId: string | null;
   employeeCode: string;
   firstName: string;
   lastName: string;

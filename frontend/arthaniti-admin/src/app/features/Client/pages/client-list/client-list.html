@@ -1,0 +1,434 @@
+
+<div class="client-page">
+
+  <div class="page-header">
+    <div>
+      <h2>Client Directory</h2>
+      <p>Manage your clients, services and onboarding details.</p>
+    </div>
+
+    <button class="btn-primary" type="button" (click)="openAddDialog()">
+      <span>＋</span> Add New Client
+    </button>
+  </div>
+
+  <div class="breadcrumb">
+    <span>⌂</span> / Client Management / Client Directory
+  </div>
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon total">👥</div>
+      <div>
+        <p>Total Clients</p>
+        <h3>{{ clients.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon active">✓</div>
+      <div>
+        <p>Active Clients</p>
+        <h3>{{ activeCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon inactive">◷</div>
+      <div>
+        <p>Inactive Clients</p>
+        <h3>{{ inactiveCount }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <div *ngIf="successMessage" class="alert success-alert">
+    {{ successMessage }}
+    <button type="button" (click)="successMessage = ''">×</button>
+  </div>
+
+  <div *ngIf="errorMessage" class="alert error-alert">
+    {{ errorMessage }}
+    <button type="button" (click)="errorMessage = ''">×</button>
+  </div>
+
+  <div class="content-card">
+
+    <div class="filter-header">
+      <div>
+        <h3>
+          {{ viewMode === 'my' ? 'My Clients' :
+             viewMode === 'awaiting' ? 'Awaiting Sign-Off' : 'All Clients' }}
+        </h3>
+        <p>View and manage your client directory.</p>
+      </div>
+      <div class="view-actions">
+        <button type="button" class="btn-filter"
+          [class.active]="viewMode === 'all'"
+          (click)="setViewMode('all')">All</button>
+        <button type="button" class="btn-filter"
+          [class.active]="viewMode === 'my'"
+          (click)="setViewMode('my')">My Clients</button>
+        <button type="button" class="btn-filter"
+          [class.active]="viewMode === 'awaiting'"
+          (click)="setViewMode('awaiting')">Awaiting Sign-Off</button>
+      </div>
+    </div>
+
+    <div class="filter-row">
+
+      <div class="search-box">
+        <span>⌕</span>
+        <input
+          type="text"
+          [(ngModel)]="searchText"
+          (keyup.enter)="loadClients()"
+          aria-label="Search clients"
+          placeholder="Search by name, file number, email, phone or city">
+      </div>
+
+      <select [(ngModel)]="selectedClientType" (ngModelChange)="page = 1"
+        aria-label="Filter by client type">
+        <option value="">All Types</option>
+        <option value="Company">Company</option>
+        <option value="Firm">Firm</option>
+        <option value="Individual">Individual</option>
+        <option value="Trust">Trust</option>
+        <option value="LLP">LLP</option>
+      </select>
+
+      <select [(ngModel)]="selectedStatus" (ngModelChange)="page = 1"
+        aria-label="Filter by status">
+        <option value="">All Status</option>
+        <option value="Active">Active</option>
+        <option value="Inactive">Inactive</option>
+      </select>
+
+      <select [(ngModel)]="selectedFrequency" (ngModelChange)="page = 1"
+        aria-label="Filter by return frequency">
+        <option value="">All Frequency</option>
+        <option value="Monthly">Monthly</option>
+        <option value="Quarterly">Quarterly</option>
+        <option value="Yearly">Yearly</option>
+      </select>
+
+      <input
+        type="number"
+        [(ngModel)]="stageId"
+        (ngModelChange)="page = 1"
+        min="1"
+        placeholder="Stage ID"
+        title="Stage ID">
+
+      <input
+        type="number"
+        [(ngModel)]="assignedTo"
+        (ngModelChange)="page = 1"
+        min="1"
+        placeholder="Assigned User ID"
+        title="Assigned User ID">
+
+      <button class="btn-filter" (click)="loadClients()">
+        Search
+      </button>
+
+      <button class="btn-reset" (click)="clearFilters()">
+        Reset
+      </button>
+
+    </div>
+
+    <div class="table-wrapper">
+
+      <table>
+        <thead>
+          <tr>
+            <th>
+              <button type="button" class="table-sort"
+                (click)="sortBy('name')">CLIENT</button>
+            </th>
+            <th>CONTACT</th>
+            <th>SERVICE</th>
+            <th>FREQUENCY</th>
+            <th>ONBOARDING</th>
+            <th>
+              <button type="button" class="table-sort"
+                (click)="sortBy('status')">STATUS</button>
+            </th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngIf="isLoading">
+            <td colspan="7" class="empty-row">
+              Loading clients...
+            </td>
+          </tr>
+
+          <tr *ngIf="!isLoading && filteredClients.length === 0">
+            <td colspan="7" class="empty-row">
+              No clients found.
+            </td>
+          </tr>
+
+          <tr *ngFor="let client of pagedClients">
+
+            <td>
+              <div class="client-info">
+                <div class="client-avatar">
+                  {{ client.name?.charAt(0)?.toUpperCase() }}
+                </div>
+
+                <div>
+                  <strong>{{ client.name }}</strong>
+                  <small>{{ client.fileNo }}</small>
+                </div>
+              </div>
+            </td>
+
+            <td>
+              <div class="contact-info">
+                <span>{{ client.email || '-' }}</span>
+                <small>{{ client.phone || '-' }}</small>
+                <small>{{ client.cityName || (client.cityId ? ('City #' + client.cityId) : '-') }}</small>
+              </div>
+            </td>
+
+            <td>{{ client.serviceName || '-' }}</td>
+
+            <td>
+              <span class="frequency-badge">
+                {{ getFrequencyLabel(client.returnFrequency) }}
+              </span>
+            </td>
+
+            <td>
+              <div class="progress-info">
+                <div class="progress-track">
+                  <div
+                    class="progress-fill"
+                    [style.width.%]="getProgress(client)">
+                  </div>
+                </div>
+
+                <small>{{ getProgress(client) }}%</small>
+              </div>
+              <small class="stage-name">
+                {{ client.currentStage || client.onboardingStatus || 'Not started' }}
+              </small>
+              <small class="stage-name" *ngIf="client.assignedToName || client.assignedTo">
+                Assigned: {{ client.assignedToName || ('User #' + client.assignedTo) }}
+              </small>
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [class.status-active]="client.status === 'Active'"
+                [class.status-inactive]="client.status === 'Inactive'">
+                {{ client.status }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+                <button
+                  type="button"
+                  class="action-btn edit"
+                  title="Manage onboarding workflow"
+                  aria-label="Manage onboarding workflow"
+                  (click)="openWorkflow(client)">
+                  ⇢
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn edit"
+                  title="View Client"
+                  (click)="openViewDialog(client)">
+                  ◉
+                </button>
+
+                <button
+                  *ngIf="client.onboardingStatus === 'AwaitingSignOff'"
+                  type="button"
+                  class="action-btn edit"
+                  title="Sign Off Client"
+                  (click)="signOffClient(client)">
+                  ✓
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn edit"
+                  title="Edit Client"
+                  (click)="openEditDialog(client)">
+                  ✎
+                </button>
+
+                <button
+                  type="button"
+                  class="action-btn delete"
+                  title="Delete Client"
+                  (click)="deleteClient(client)">
+                  🗑
+                </button>
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="table-footer">
+      <span>
+        Showing {{ pagedClients.length ? ((page - 1) * pageSize + 1) : 0 }}
+        - {{ (page - 1) * pageSize + pagedClients.length }}
+        of {{ filteredClients.length }} clients
+      </span>
+      <div class="pagination" *ngIf="filteredClients.length > pageSize">
+        <button type="button" (click)="changePage(page - 1)"
+          [disabled]="page === 1">Previous</button>
+        <span>Page {{ page }} of {{ totalPages }}</span>
+        <button type="button" (click)="changePage(page + 1)"
+          [disabled]="page === totalPages">Next</button>
+      </div>
+    </div>
+
+  </div>
+
+  <app-client-dialog
+    *ngIf="showDialog"
+    [client]="selectedClient"
+    [saving]="isSaving"
+    [readOnly]="isViewMode"
+    [errorMessage]="errorMessage"
+    (save)="saveClient($event)"
+    (close)="closeDialog()">
+  </app-client-dialog>
+
+  <div class="confirm-backdrop workflow-backdrop" *ngIf="showWorkflowDialog"
+    (click)="closeWorkflow()"
+    (keydown.escape)="closeWorkflow()"
+    tabindex="-1">
+    <section class="workflow-dialog" role="dialog" aria-modal="true"
+      aria-labelledby="workflow-title"
+      (click)="$event.stopPropagation()">
+      <header class="workflow-header">
+        <div>
+          <p>CLIENT ONBOARDING</p>
+          <h3 id="workflow-title">{{ workflow?.clientName || 'Workflow' }}</h3>
+          <span>{{ workflow?.status || 'Loading status...' }}</span>
+        </div>
+        <button type="button" class="workflow-close"
+          aria-label="Close workflow" (click)="closeWorkflow()">×</button>
+      </header>
+
+      <div class="workflow-content">
+        <div *ngIf="workflowLoading" class="workflow-loading">
+          Loading onboarding steps...
+        </div>
+        <div *ngIf="workflowError" class="alert error-alert">
+          {{ workflowError }}
+        </div>
+        <ol class="workflow-steps" *ngIf="workflow as currentWorkflow">
+          <li *ngFor="let step of currentWorkflow.steps"
+            [class.step-completed]="step.status === 'Completed'"
+            [class.step-current]="step.status === 'InProgress'"
+            [class.step-rejected]="step.status === 'Rejected'">
+            <span class="step-marker">
+              {{ step.status === 'Completed' ? '✓' :
+                 step.status === 'Rejected' ? '!' : step.sortOrder / 10 }}
+            </span>
+            <div class="step-detail">
+              <strong>{{ step.stepName }}</strong>
+              <span>{{ step.status }}</span>
+              <small *ngIf="step.notes">{{ step.notes }}</small>
+            </div>
+            <button type="button" class="btn-reset reopen-button"
+              *ngIf="step.status === 'Rejected'"
+              [disabled]="workflowSaving"
+              (click)="runWorkflowAction('reopen')">
+              Reopen
+            </button>
+          </li>
+        </ol>
+
+        <div class="workflow-progress" *ngIf="workflow">
+          <div class="progress-track">
+            <div class="progress-fill"
+              [style.width.%]="workflow.progressPercent"></div>
+          </div>
+          <span>{{ workflow.progressPercent }}% complete</span>
+        </div>
+
+        <label class="workflow-note" *ngIf="workflow">
+          Decision note
+          <textarea [(ngModel)]="workflowNote" rows="3"
+            [placeholder]="activeWorkflowStep?.stepCode === 'APPROVAL'
+              ? 'Add an optional approval note or required rejection reason'
+              : 'Add an optional verification note or required rejection reason'">
+          </textarea>
+        </label>
+      </div>
+
+      <footer class="workflow-actions" *ngIf="workflow">
+        <button type="button" class="btn-reset"
+          [disabled]="workflowSaving" (click)="closeWorkflow()">Close</button>
+        <button type="button" class="btn-danger"
+          *ngIf="activeWorkflowStep"
+          [disabled]="workflowSaving"
+          (click)="runWorkflowAction('reject')">Reject</button>
+        <button type="button" class="btn-primary"
+          *ngIf="activeWorkflowStep?.stepCode === 'VERIFICATION'"
+          [disabled]="workflowSaving"
+          (click)="runWorkflowAction('verify')">
+          {{ workflowSaving ? 'Saving...' : 'Complete Verification' }}
+        </button>
+        <button type="button" class="btn-primary"
+          *ngIf="activeWorkflowStep?.stepCode === 'APPROVAL'"
+          [disabled]="workflowSaving"
+          (click)="runWorkflowAction('approve')">
+          {{ workflowSaving ? 'Saving...' : 'Approve' }}
+        </button>
+      </footer>
+    </section>
+  </div>
+
+  <div class="confirm-backdrop" *ngIf="pendingAction"
+    (click)="cancelConfirmation()"
+    (keydown.escape)="cancelConfirmation()"
+    tabindex="-1">
+    <section class="confirm-dialog" role="alertdialog" aria-modal="true"
+      aria-labelledby="client-confirm-title"
+      aria-describedby="client-confirm-description"
+      (click)="$event.stopPropagation()">
+      <h3 id="client-confirm-title">
+        {{ pendingAction === 'delete' ? 'Delete Client' : 'Sign-Off Client' }}
+      </h3>
+      <p id="client-confirm-description">
+        {{ pendingAction === 'delete'
+          ? 'Are you sure you want to delete'
+          : 'Are you sure you want to sign off' }}
+        <strong>{{ pendingClient?.name }}</strong>?
+        {{ pendingAction === 'delete' ? 'This action will soft-delete the client.' : '' }}
+      </p>
+      <div class="confirm-actions">
+        <button type="button" class="btn-reset"
+          (click)="cancelConfirmation()">Cancel</button>
+        <button *ngIf="pendingAction === 'delete'" type="button"
+          class="btn-danger" (click)="confirmDeleteClient()">Delete</button>
+        <button *ngIf="pendingAction === 'signOff'" type="button"
+          class="btn-primary" (click)="confirmSignOffClient()">Sign Off</button>
+      </div>
+    </section>
+  </div>
+
+</div>

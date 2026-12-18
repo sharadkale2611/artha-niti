@@ -163,6 +163,14 @@ export const MAIN_ROUTES: Routes = [
     ).then(m => m.TENANTUSER_ROLESCOMPONENET_ROUTES),
 },
 {
+  path: 'clients',
+  canActivate: [adminGuard],
+  loadChildren: () =>
+    import('../../features/Client/client.routes')
+      .then(m => m.CLIENT_ROUTES),
+},
+
+{
   path: 'document-management',
   loadChildren: () =>
     import('../../features/document-management/document-management.routes')

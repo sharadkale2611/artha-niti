@@ -175,6 +175,8 @@ public static class DependencyInjection
         services.AddScoped<
             IDocumentChecklistItemService,
             DocumentChecklistItemService>();
+        services.AddScoped<IClientService, ClientService>();
+
         services.AddScoped<IDocumentRequestService, DocumentRequestService>();
         services.AddScoped<IDocumentMovementService, DocumentMovementService>();
         // ==========================================
