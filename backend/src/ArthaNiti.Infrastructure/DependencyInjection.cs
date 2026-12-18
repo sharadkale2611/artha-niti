@@ -179,6 +179,10 @@ public static class DependencyInjection
 
         services.AddScoped<IDocumentRequestService, DocumentRequestService>();
         services.AddScoped<IDocumentMovementService, DocumentMovementService>();
+
+        services.AddScoped<IFinancialYearService, FinancialYearService>();
+
+        services.AddScoped<IDocumentTypeService, DocumentTypeService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

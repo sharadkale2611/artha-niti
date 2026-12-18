@@ -93,6 +93,10 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<ClientOnboardingStep> ClientOnboardingSteps { get; set; }
 
     public DbSet<OnboardingStage> OnboardingStages { get; set; }
+
+    public DbSet<FinancialYear> FinancialYears { get; set; }
+
+    public DbSet<DocumentType> DocumentTypes { get; set; }
     // DbSet-End
 }
 
