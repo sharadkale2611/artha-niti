@@ -140,7 +140,7 @@ namespace ArthaNiti.Infrastructure.Services
                 UserName = email,
                 Email = email,
                 PhoneNumber = mobile,
-                FullName = dto.Email,
+                FullName = dto.FirstName+" "+dto.LastName,
                 TenantId = tenantId
             };
 
@@ -234,7 +234,11 @@ namespace ArthaNiti.Infrastructure.Services
                 throw new InvalidOperationException(
                     "Linked login account not found.");
             }
-
+            user.FullName = dto.FirstName + " " + dto.LastName;
+            user.Email = dto.Email;
+            user.UserName = dto.Email;
+            user.PhoneNumber = dto.Mobile;
+            
             var employeeCode = dto.EmployeeCode.Trim().ToUpperInvariant();
             var firstName = dto.FirstName.Trim();
             var lastName = dto.LastName.Trim();
