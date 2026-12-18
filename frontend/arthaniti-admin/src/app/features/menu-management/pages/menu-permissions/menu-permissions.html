@@ -1,0 +1,186 @@
+<section class="menu-page">
+
+  <header class="page-header">
+    <div>
+      <h2>Menu Permissions</h2>
+      <p>{{ menu()?.name || 'Manage menu permissions' }}</p>
+    </div>
+
+    <a routerLink="/menu-management" class="back-btn">
+      <i class="bi bi-arrow-left"></i>
+      Back to Menus
+    </a>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="message error-message" role="alert">
+      {{ errorMessage() }}
+      <button type="button" (click)="load()">Retry</button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="message success-message" role="status">
+      {{ successMessage() }}
+
+      <button type="button" (click)="successMessage.set('')">
+        ×
+      </button>
+    </div>
+  }
+
+  <section class="permission-card">
+
+    <h5>Assign Permission</h5>
+
+    <form
+      class="permission-form"
+      (ngSubmit)="assign()">
+
+      <div class="form-group">
+        <label for="permission-id">Permission ID</label>
+
+        <input
+          id="permission-id"
+          name="permissionId"
+          type="number"
+          min="1"
+          step="1"
+          placeholder="Enter permission ID"
+          [ngModel]="permissionId()"
+          (ngModelChange)="permissionId.set($event)"
+          [disabled]="loading() || saving()"
+          required />
+      </div>
+
+      <label class="active-toggle">
+        <input
+          type="checkbox"
+          name="isActive"
+          [ngModel]="isActive()"
+          (ngModelChange)="isActive.set($event)"
+          [disabled]="saving()" />
+        Active
+      </label>
+
+      <button
+        type="submit"
+        class="primary-btn"
+        [disabled]="!canAssign">
+        <i class="bi bi-plus-lg"></i>
+        Assign Permission
+      </button>
+
+    </form>
+
+  </section>
+
+  <section class="table-container">
+
+    <div class="toolbar">
+      <strong>Assigned Permissions</strong>
+
+      <span class="result-count">
+        {{ assignments().length }} permissions
+      </span>
+
+      <button
+        type="button"
+        class="refresh-btn"
+        title="Refresh permissions"
+        [disabled]="loading() || saving()"
+        (click)="load()">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+    </div>
+
+    @if (loading()) {
+
+      <div class="loading-message">
+        <span class="spinner"></span>
+        Loading permissions...
+      </div>
+
+    } @else {
+
+      <div class="table-scroll">
+        <table>
+
+          <thead>
+            <tr>
+              <th>ASSIGNMENT ID</th>
+              <th>MENU ID</th>
+              <th>PERMISSION ID</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              assignment of assignments();
+              track assignment.menuPermissionId
+            ) {
+
+              <tr>
+                <td>{{ assignment.menuPermissionId }}</td>
+                <td>{{ assignment.menuId }}</td>
+                <td>{{ assignment.permissionId }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="assignment.isActive"
+                    [class.inactive]="!assignment.isActive">
+
+                    {{ assignment.isActive ? 'Active' : 'Inactive' }}
+
+                  </span>
+                </td>
+
+                <td class="actions-cell">
+
+                  <button
+                    type="button"
+                    class="status-button"
+                    [disabled]="saving()"
+                    (click)="toggleStatus(assignment)">
+
+                    {{ assignment.isActive ? 'Deactivate' : 'Activate' }}
+
+                  </button>
+
+                  <button
+                    type="button"
+                    class="icon-button delete-action"
+                    title="Remove Permission"
+                    [disabled]="saving()"
+                    (click)="remove(assignment)">
+
+                    <i class="bi bi-trash3"></i>
+
+                  </button>
+
+                </td>
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="5" class="empty-state">
+                  No permissions assigned to this menu.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+        </table>
+      </div>
+
+    }
+
+  </section>
+
+</section>

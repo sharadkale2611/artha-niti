@@ -1,0 +1,307 @@
+<div class="menu-dialog">
+
+  <header class="dialog-header">
+    <div class="dialog-icon">
+      <i class="bi bi-list-nested"></i>
+    </div>
+
+    <div>
+      <h2 mat-dialog-title>{{ title }}</h2>
+      <p>Configure menu information and navigation hierarchy.</p>
+    </div>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="error-message" role="alert">
+      {{ errorMessage() }}
+    </div>
+  }
+
+  <form (ngSubmit)="save()" novalidate>
+
+    <mat-dialog-content class="form-content">
+
+      <fieldset [disabled]="saving()">
+
+        <div class="form-grid">
+
+          <!-- MENU NAME -->
+          <div class="form-group">
+            <label>Menu Name <span class="required">*</span></label>
+            <input
+              name="name"
+              type="text"
+              maxlength="150"
+              placeholder="Enter menu name"
+              [(ngModel)]="form.name"
+              required />
+          </div>
+
+          <!-- MENU CODE -->
+          <div class="form-group">
+            <label>Menu Code <span class="required">*</span></label>
+            <input
+              name="code"
+              type="text"
+              maxlength="150"
+              placeholder="DOCUMENT_MANAGEMENT"
+              [(ngModel)]="form.code"
+              required />
+          </div>
+
+          <!-- MENU SCOPE -->
+          <div class="form-group">
+            <label>Menu Scope</label>
+            <select
+              name="menuScope"
+              [disabled]="hasChildren"
+              [ngModel]="form.menuScope"
+              (ngModelChange)="onScopeChange($event)">
+
+              <option [ngValue]="MenuScope.Platform">
+                Platform
+              </option>
+
+              <option [ngValue]="MenuScope.Tenant">
+                Tenant
+              </option>
+            </select>
+          </div>
+
+          <!-- MENU LOCATION -->
+          <div class="form-group">
+            <label>Menu Location</label>
+
+            <select
+              name="menuLocation"
+              [disabled]="hasChildren"
+              [ngModel]="form.menuLocation"
+              (ngModelChange)="onLocationChange($event)">
+
+              <option [ngValue]="MenuLocation.Sidebar">
+                Sidebar
+              </option>
+
+              <option [ngValue]="MenuLocation.TopNavigation">
+                Top Navigation
+              </option>
+
+              <option [ngValue]="MenuLocation.ProfileMenu">
+                Profile Menu
+              </option>
+
+            </select>
+          </div>
+
+          <!-- MENU TYPE -->
+          <div class="form-group">
+            <label>Menu Type</label>
+
+            <select
+              name="menuType"
+              [disabled]="hasChildren"
+              [ngModel]="form.menuType"
+              (ngModelChange)="onTypeChange($event)">
+
+              <option [ngValue]="MenuType.Group">
+                Group
+              </option>
+
+              <option [ngValue]="MenuType.InternalLink">
+                Internal Link
+              </option>
+
+              <option [ngValue]="MenuType.ExternalLink">
+                External Link
+              </option>
+
+            </select>
+          </div>
+
+          <!-- PARENT MENU -->
+          <div class="form-group">
+            <label>Parent Menu</label>
+
+            <select
+              name="parentMenuId"
+              [(ngModel)]="form.parentMenuId">
+
+              <option [ngValue]="null">
+                Root Menu (No Parent)
+              </option>
+
+              @for (menu of parentMenus; track menu.menuId) {
+                <option [ngValue]="menu.menuId">
+                  {{ menu.name }} ({{ menu.code }})
+                </option>
+              }
+
+            </select>
+
+            <small class="field-hint">
+              Only active Group menus can be selected.
+            </small>
+          </div>
+
+          <!-- ROUTE -->
+          @if (form.menuType !== MenuType.Group) {
+
+            <div class="form-group full-width">
+              <label>Route <span class="required">*</span></label>
+
+              <input
+                type="text"
+                name="route"
+                maxlength="500"
+                [placeholder]="form.menuType === MenuType.ExternalLink
+                  ? 'https://example.com'
+                  : '/document-management/documents'"
+                [(ngModel)]="form.route" />
+            </div>
+
+          }
+
+          <!-- MODULE CODE -->
+          <div class="form-group">
+            <label>Module Code <span class="required">*</span></label>
+
+            <input
+              type="text"
+              name="moduleCode"
+              maxlength="100"
+              placeholder="Enter module code"
+              [(ngModel)]="form.moduleCode"
+              required />
+          </div>
+
+          <!-- PLUGIN CODE -->
+          <div class="form-group">
+            <label>Plugin Code</label>
+
+            <input
+              type="text"
+              name="pluginCode"
+              maxlength="100"
+              placeholder="Optional plugin code"
+              [(ngModel)]="form.pluginCode" />
+          </div>
+
+          <!-- ICON -->
+          <div class="form-group">
+            <label>Icon</label>
+
+            <div class="icon-input">
+              <i [class]="form.icon || 'bi bi-list-ul'"></i>
+
+              <input
+                type="text"
+                name="icon"
+                maxlength="100"
+                placeholder="bi bi-folder"
+                [(ngModel)]="form.icon" />
+            </div>
+          </div>
+
+          <!-- DISPLAY ORDER -->
+          <div class="form-group">
+            <label>Display Order</label>
+
+            <input
+              type="number"
+              name="displayOrder"
+              min="0"
+              step="1"
+              [(ngModel)]="form.displayOrder" />
+          </div>
+
+          <!-- DESCRIPTION -->
+          <div class="form-group full-width">
+            <label>Description</label>
+
+            <textarea
+              name="description"
+              rows="3"
+              maxlength="500"
+              placeholder="Enter menu description"
+              [(ngModel)]="form.description">
+            </textarea>
+          </div>
+
+          <!-- STATUS -->
+          <div class="toggle-group full-width">
+
+            <label class="active-toggle">
+              <input
+                type="checkbox"
+                name="isActive"
+                [(ngModel)]="form.isActive" />
+              Active
+            </label>
+
+            <label class="active-toggle">
+              <input
+                type="checkbox"
+                name="isVisible"
+                [(ngModel)]="form.isVisible" />
+              Visible
+            </label>
+
+            @if (!isEditing) {
+              <label class="active-toggle">
+                <input
+                  type="checkbox"
+                  name="isSystemMenu"
+                  [(ngModel)]="form.isSystemMenu" />
+                System Menu
+              </label>
+            }
+
+          </div>
+
+          @if (form.isSystemMenu && !isEditing) {
+            <small class="field-hint full-width">
+              System menus cannot be edited or deleted after creation.
+            </small>
+          }
+
+        </div>
+
+      </fieldset>
+
+      @if (validationError) {
+        <small class="validation-error">
+          {{ validationError }}
+        </small>
+      }
+
+    </mat-dialog-content>
+
+    <mat-dialog-actions class="dialog-actions">
+
+      <button
+        type="button"
+        class="secondary-btn"
+        [disabled]="saving()"
+        (click)="cancel()">
+        Cancel
+      </button>
+
+      <button
+        type="submit"
+        class="primary-btn"
+        [disabled]="!isValid || saving()">
+
+        @if (saving()) {
+          <span class="spinner"></span>
+          Saving...
+        } @else {
+          {{ isEditing ? 'Save Changes' : 'Create Menu' }}
+        }
+
+      </button>
+
+    </mat-dialog-actions>
+
+  </form>
+
+</div>

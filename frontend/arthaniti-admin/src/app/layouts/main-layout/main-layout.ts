@@ -91,6 +91,13 @@ export class MainLayout {
       route: '/user-roles',
       icon: 'bi-people'
     },
+    // MENU MANAGEMENT
+    {
+      type: 'item',
+      text: 'Menu Management',
+      route: '/menu-management',
+      icon: 'bi-list-nested',
+    },
     {
   type: 'item',
   text: 'Billing & Payments',

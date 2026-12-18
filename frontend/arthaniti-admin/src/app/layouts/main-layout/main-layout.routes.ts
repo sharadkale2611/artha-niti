@@ -185,6 +185,14 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/document-management/document-management.routes')
                 .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
           },
+          // MENU MANAGEMENT
+          {
+            path: 'menu-management',
+            title: 'Menu Management',
+            loadChildren: () =>
+              import('../../features/menu-management/menu-management.routes')
+                .then(m => m.MENU_MANAGEMENT_ROUTES),
+          },
 
         ],
       },

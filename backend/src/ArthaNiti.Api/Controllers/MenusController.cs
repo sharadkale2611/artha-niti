@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace ArthaNiti.Api.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = "SuperAdmin")]
 [Route("api/[controller]")]
 public class MenusController : ControllerBase
 {

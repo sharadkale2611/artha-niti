@@ -10,6 +10,6 @@ BEGIN
         CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
         CreatedBy VARCHAR(450) NULL,
         UpdatedAt DATETIME NULL,
-        UpdatedBy VARCHAR(450) NULL,
+        UpdatedBy VARCHAR(450) NULL
     );
 END;

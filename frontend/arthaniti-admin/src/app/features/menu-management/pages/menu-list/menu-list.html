@@ -1,0 +1,197 @@
+<section class="menu-page">
+
+  <header class="page-header">
+    <div>
+      <h2>Menu Management</h2>
+      <p>Manage parent menus, child menus and permissions.</p>
+    </div>
+
+    <button class="primary-btn" type="button" (click)="openCreate()">
+      <i class="bi bi-plus-lg"></i>
+      Add Menu
+    </button>
+  </header>
+
+  @if (errorMessage()) {
+    <div class="message error-message" role="alert">
+      {{ errorMessage() }}
+      <button type="button" (click)="load()">Retry</button>
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="message success-message" role="status">
+      {{ successMessage() }}
+      <button type="button" (click)="successMessage.set('')">×</button>
+    </div>
+  }
+
+  <section class="table-container">
+
+    <div class="toolbar">
+      <label class="search-box">
+        <i class="bi bi-search"></i>
+        <input
+          type="search"
+          placeholder="Search menu, code, module or parent..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)"
+        />
+      </label>
+
+      <span class="result-count">
+        {{ filteredMenus().length }} menus
+      </span>
+
+      <button
+        class="refresh-btn"
+        type="button"
+        title="Refresh"
+        [disabled]="loading()"
+        (click)="load()">
+        <i class="bi bi-arrow-clockwise"></i>
+      </button>
+    </div>
+
+    @if (loading()) {
+      <div class="loading-message">
+        <span class="spinner"></span>
+        Loading menus...
+      </div>
+    } @else {
+
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th>MENU NAME</th>
+              <th>CODE</th>
+              <th>PARENT MENU</th>
+              <th>MODULE</th>
+              <th>SCOPE</th>
+              <th>TYPE</th>
+              <th>LOCATION</th>
+              <th>ORDER</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (row of filteredMenus(); track row.menu.menuId) {
+
+              <tr>
+                <td>
+                  <div
+                    class="menu-name"
+                    [style.padding-left.px]="row.depth * 18">
+
+                    @if (row.depth > 0) {
+                      <i class="bi bi-arrow-return-right child-icon"></i>
+                    }
+
+                    <i [class]="row.menu.icon || 'bi bi-list-ul'"></i>
+
+                    <div>
+                      <strong>{{ row.menu.name }}</strong>
+
+                      @if (row.menu.isSystemMenu) {
+                        <small class="system-label">System Menu</small>
+                      }
+                    </div>
+                  </div>
+                </td>
+
+                <td>{{ row.menu.code }}</td>
+                <td>{{ parentName(row.menu) }}</td>
+                <td>{{ row.menu.moduleCode }}</td>
+                <td>{{ scopeName(row.menu.menuScope) }}</td>
+
+                <td>
+                  <span
+                    class="type-badge"
+                    [class.group]="row.menu.menuType === 1">
+                    {{ typeName(row.menu.menuType) }}
+                  </span>
+                </td>
+
+                <td>{{ locationName(row.menu.menuLocation) }}</td>
+                <td>{{ row.menu.displayOrder }}</td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="row.menu.isActive"
+                    [class.inactive]="!row.menu.isActive">
+                    {{ row.menu.isActive ? 'Active' : 'Inactive' }}
+                  </span>
+
+                  @if (!row.menu.isVisible) {
+                    <small class="system-label">Hidden</small>
+                  }
+                </td>
+
+                <td class="actions-cell">
+
+                  <button
+                    class="icon-button"
+                    type="button"
+                    title="Edit Menu"
+                    [disabled]="
+                      row.menu.isSystemMenu ||
+                      openingId() !== null ||
+                      pendingDeletes().has(row.menu.menuId)
+                    "
+                    (click)="openEdit(row.menu)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+
+                  <a
+                    class="icon-button permission-action"
+                    title="Manage Permissions"
+                    [routerLink]="['permissions', row.menu.menuId]">
+                    <i class="bi bi-shield-lock"></i>
+                  </a>
+
+                  <button
+                    class="icon-button delete-action"
+                    type="button"
+                    title="Delete Menu"
+                    [disabled]="
+                      row.menu.isSystemMenu ||
+                      pendingDeletes().has(row.menu.menuId)
+                    "
+                    (click)="remove(row.menu)">
+                    <i class="bi bi-trash3"></i>
+                  </button>
+
+                </td>
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="10" class="empty-state">
+                  {{ search()
+                    ? 'No menus match your search.'
+                    : 'No menus found. Add a menu to get started.' }}
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+        </table>
+      </div>
+
+      <footer class="table-footer">
+        Showing {{ filteredMenus().length }}
+        of {{ menus().length }} menus
+      </footer>
+
+    }
+
+  </section>
+
+</section>
