@@ -100,6 +100,29 @@
     </div>
   }
 
+  @if (attendanceError()) {
+    <div class="alert alert-danger" role="alert">
+      <div class="d-flex align-items-center
+                  justify-content-between flex-wrap gap-2">
+        <span>{{ attendanceError() }}</span>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-danger"
+          (click)="loadAttendance()"
+        >
+          <i class="bi bi-arrow-clockwise me-1"></i>
+          Retry Attendance
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (attendanceSuccessMessage()) {
+    <div class="alert alert-success" role="status">
+      {{ attendanceSuccessMessage() }}
+    </div>
+  }
+
   <!-- ATTENDANCE SUMMARY -->
   <div class="section-title">
     <h5>Attendance Overview</h5>
@@ -162,7 +185,7 @@
         <div class="summary-content">
           <p>Working Hours</p>
           <h3>
-            {{ attendanceSummary().workingHours ?? '—' }}
+            {{ attendanceSummary().totalWorkingHours ?? '—' }}
           </h3>
           <small>Total hours this month</small>
         </div>
@@ -184,7 +207,7 @@
           <p>Today's Status</p>
 
           <h3 class="status-text">
-            {{ attendanceSummary().status }}
+            {{ todayAttendanceStatus() }}
           </h3>
 
           <small>Daily attendance</small>
@@ -196,17 +219,10 @@
 
   </div>
 
-  <!-- ATTENDANCE API NOTICE -->
-  @if (!attendanceApiReady()) {
+  @if (attendanceLoading() && !todayAttendance()) {
     <div class="attendance-notice">
-
-      <i class="bi bi-info-circle"></i>
-
-      <span>
-        Attendance information will be available
-        after the attendance service is connected.
-      </span>
-
+      <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+      <span>Loading today's attendance...</span>
     </div>
   }
 
@@ -241,7 +257,10 @@
             <label>Check-In Time</label>
 
             <strong>
-              {{ todayAttendance().checkInTime ?? '—' }}
+              {{
+                (todayAttendance()?.checkInTime | date: 'hh:mm a')
+                ?? '—'
+              }}
             </strong>
 
           </div>
@@ -255,7 +274,10 @@
             <label>Check-Out Time</label>
 
             <strong>
-              {{ todayAttendance().checkOutTime ?? '—' }}
+              {{
+                (todayAttendance()?.checkOutTime | date: 'hh:mm a')
+                ?? '—'
+              }}
             </strong>
 
           </div>
@@ -269,7 +291,7 @@
             <label>Working Hours</label>
 
             <strong>
-              {{ todayAttendance().workingHours ?? '—' }}
+              {{ todayAttendance()?.workingHours ?? '—' }}
             </strong>
 
           </div>
@@ -281,19 +303,31 @@
           <button
             type="button"
             class="btn btn-success"
-            disabled
+            [disabled]="!canCheckIn()"
+            (click)="checkIn()"
           >
-            <i class="bi bi-box-arrow-in-right me-2"></i>
-            Check In
+            @if (attendanceAction() === 'check-in') {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              Checking In...
+            } @else {
+              <i class="bi bi-box-arrow-in-right me-2"></i>
+              Check In
+            }
           </button>
 
           <button
             type="button"
             class="btn btn-outline-danger"
-            disabled
+            [disabled]="!canCheckOut()"
+            (click)="openCheckOutConfirmation()"
           >
-            <i class="bi bi-box-arrow-right me-2"></i>
-            Check Out
+            @if (attendanceAction() === 'check-out') {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              Checking Out...
+            } @else {
+              <i class="bi bi-box-arrow-right me-2"></i>
+              Check Out
+            }
           </button>
 
         </div>
@@ -363,6 +397,45 @@
       </section>
 
     </div>
+
+    @if (showCheckOutConfirmation()) {
+      <div
+        class="attendance-confirmation-overlay"
+        (click)="closeCheckOutConfirmation()"
+        (keydown.escape)="closeCheckOutConfirmation()"
+      >
+        <section
+          class="attendance-confirmation-dialog"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="dashboard-checkout-title"
+          aria-describedby="dashboard-checkout-message"
+          tabindex="-1"
+          (click)="$event.stopPropagation()"
+        >
+          <h5 id="dashboard-checkout-title">Confirm Check-Out</h5>
+          <p id="dashboard-checkout-message">
+            Are you sure you want to check out for today?
+          </p>
+          <div class="attendance-confirmation-actions">
+            <button
+              type="button"
+              class="btn btn-outline-secondary"
+              (click)="closeCheckOutConfirmation()"
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              class="btn btn-danger"
+              (click)="confirmCheckOut()"
+            >
+              Confirm Check-Out
+            </button>
+          </div>
+        </section>
+      </div>
+    }
 
   </div>
 

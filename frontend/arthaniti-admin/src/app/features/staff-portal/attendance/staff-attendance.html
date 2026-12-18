@@ -29,6 +29,12 @@
     </div>
   }
 
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
   <!-- TODAY ATTENDANCE -->
 
   <section class="attendance-banner">
@@ -54,7 +60,7 @@
 
         {{
           todayAttendance()?.status
-          ?? 'Unavailable'
+          ?? (loading() ? 'Loading' : 'Not checked in')
         }}
       </div>
 
@@ -137,28 +143,39 @@
         type="button"
         class="btn btn-success"
         [disabled]="!canCheckIn()"
+        (click)="checkIn()"
       >
-        <i class="bi bi-box-arrow-in-right me-2"></i>
-        Check In
+        @if (attendanceAction() === 'check-in') {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Checking In...
+        } @else {
+          <i class="bi bi-box-arrow-in-right me-2"></i>
+          Check In
+        }
       </button>
 
       <button
         type="button"
         class="btn btn-danger"
         [disabled]="!canCheckOut()"
+        (click)="openCheckOutConfirmation()"
       >
-        <i class="bi bi-box-arrow-right me-2"></i>
-        Check Out
+        @if (attendanceAction() === 'check-out') {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Checking Out...
+        } @else {
+          <i class="bi bi-box-arrow-right me-2"></i>
+          Check Out
+        }
       </button>
 
     </div>
 
-    @if (!attendanceApiReady()) {
+    @if (loading() && !todayAttendance()) {
 
       <div class="api-notice">
-        <i class="bi bi-info-circle"></i>
-
-        Attendance service is not yet connected.
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Loading today's attendance...
       </div>
 
     }
@@ -169,7 +186,10 @@
 
   <div class="summary-heading">
     <h5>Monthly Attendance Summary</h5>
-    <p>Current month attendance overview.</p>
+    <p>
+      Attendance overview for
+      {{ selectedMonth() + '-01' | date: 'MMMM yyyy' }}.
+    </p>
   </div>
 
   <div class="row g-3 mb-4">
@@ -189,7 +209,7 @@
 
           <h3>{{ summary().presentDays ?? '—' }}</h3>
 
-          <small>This Month</small>
+          <small>Selected Month</small>
         </div>
 
       </div>
@@ -211,7 +231,7 @@
 
           <h3>{{ summary().absentDays ?? '—' }}</h3>
 
-          <small>This Month</small>
+          <small>Not calculated</small>
         </div>
 
       </div>
@@ -233,7 +253,7 @@
 
           <h3>{{ summary().halfDays ?? '—' }}</h3>
 
-          <small>This Month</small>
+          <small>Not calculated</small>
         </div>
 
       </div>
@@ -257,7 +277,7 @@
             {{ summary().totalWorkingHours ?? '—' }}
           </h3>
 
-          <small>This Month</small>
+          <small>Selected Month</small>
         </div>
 
       </div>
@@ -415,27 +435,12 @@
 
                     <i class="bi bi-calendar2-x"></i>
 
-                    @if (!attendanceApiReady()) {
+                    <h6>No Attendance Records</h6>
 
-                      <h6>
-                        Attendance Service Not Connected
-                      </h6>
-
-                      <p>
-                        Attendance records will appear
-                        after API integration.
-                      </p>
-
-                    } @else {
-
-                      <h6>No Attendance Records</h6>
-
-                      <p>
-                        No records found for the
-                        selected month.
-                      </p>
-
-                    }
+                    <p>
+                      No records found for the
+                      selected month.
+                    </p>
 
                   </div>
 
@@ -460,5 +465,44 @@
     </div>
 
   </section>
+
+  @if (showCheckOutConfirmation()) {
+    <div
+      class="attendance-confirmation-overlay"
+      (click)="closeCheckOutConfirmation()"
+      (keydown.escape)="closeCheckOutConfirmation()"
+    >
+      <section
+        class="attendance-confirmation-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="attendance-checkout-title"
+        aria-describedby="attendance-checkout-message"
+        tabindex="-1"
+        (click)="$event.stopPropagation()"
+      >
+        <h5 id="attendance-checkout-title">Confirm Check-Out</h5>
+        <p id="attendance-checkout-message">
+          Are you sure you want to check out for today?
+        </p>
+        <div class="attendance-confirmation-actions">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="closeCheckOutConfirmation()"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="confirmCheckOut()"
+          >
+            Confirm Check-Out
+          </button>
+        </div>
+      </section>
+    </div>
+  }
 
 </div>

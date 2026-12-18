@@ -39,6 +39,18 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
             .Property(x => x.DocumentId)
             .IsRequired(false);
 
+        builder.Entity<StaffAttendance>(entity =>
+        {
+            entity.HasIndex(x => new { x.StaffId, x.AttendanceDate })
+                .IsUnique()
+                .HasDatabaseName("UQ_StaffAttendance_StaffDate");
+            entity.Property(x => x.WorkingHours)
+                .HasPrecision(9, 2)
+                .HasComputedColumnSql(
+                    "CASE WHEN [CheckOutTime] IS NULL THEN NULL ELSE CAST(ROUND(DATEDIFF(SECOND, [CheckInTime], [CheckOutTime]) / 3600.0, 2) AS DECIMAL(9,2)) END",
+                    stored: true);
+        });
+
     }
 
     //public DbSet<Tenant> Tenants { get; set; } = null!;
@@ -81,6 +93,7 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<DocumentChecklist> DocumentChecklists { get; set; }
     public DbSet<DocumentChecklistItem> DocumentChecklistItems { get; set; }
     public DbSet<Staff> Staff { get; set; }
+    public DbSet<StaffAttendance> StaffAttendances { get; set; }
     public DbSet<DocumentRequest> DocumentRequests { get; set; }
     public DbSet<DocumentMovement> DocumentMovements { get; set; }
 
