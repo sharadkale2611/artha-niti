@@ -97,6 +97,8 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<FinancialYear> FinancialYears { get; set; }
 
     public DbSet<DocumentType> DocumentTypes { get; set; }
+
+    public DbSet<ClientGSTLocation> ClientGSTLocations { get; set; }
     // DbSet-End
 }
 

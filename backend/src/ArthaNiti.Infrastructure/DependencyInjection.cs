@@ -183,6 +183,8 @@ public static class DependencyInjection
         services.AddScoped<IFinancialYearService, FinancialYearService>();
 
         services.AddScoped<IDocumentTypeService, DocumentTypeService>();
+
+        services.AddScoped<IClientGSTLocationService, ClientGSTLocationService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================
