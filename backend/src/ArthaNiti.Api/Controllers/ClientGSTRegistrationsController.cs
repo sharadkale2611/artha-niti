@@ -1,0 +1,225 @@
+﻿using ArthaNiti.Application.DTOs;
+using ArthaNiti.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System.Security.Claims;
+
+namespace ArthaNiti.Api.Controllers
+{
+    [Authorize(Roles = "Admin,STAFF")]
+    [ApiController]
+    [Route("api/[controller]")]
+    public sealed class ClientGSTRegistrationsController : ControllerBase
+    {
+        private readonly IClientGSTRegistrationService _service;
+        private readonly ILogger<ClientGSTRegistrationsController> _logger;
+
+        public ClientGSTRegistrationsController(
+            IClientGSTRegistrationService service,
+            ILogger<ClientGSTRegistrationsController> logger)
+        {
+            _service = service;
+            _logger = logger;
+        }
+
+        [HttpPost]
+        public async Task<IActionResult> Create(
+            [FromBody] ClientGSTRegistrationCreateDto request)
+        {
+            try
+            {
+                var result = await _service.CreateAsync(
+                    request,
+                    GetTenantId(),
+                    GetUserId());
+
+                return Ok(Success(result, "GST registration created successfully."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(Failure(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(Failure(ex.Message));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(Failure(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Client GST registration creation failed.");
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    Failure("Unable to create GST registration."));
+            }
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> GetAll()
+        {
+            try
+            {
+                var result = await _service.GetAllAsync(GetTenantId());
+
+                return Ok(Success(result, "GST registrations retrieved successfully."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(Failure(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Client GST registrations retrieval failed.");
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    Failure("Unable to retrieve GST registrations."));
+            }
+        }
+
+        [HttpGet("{id:long}")]
+        public async Task<IActionResult> GetById(long id)
+        {
+            try
+            {
+                var result = await _service.GetByIdAsync(
+                    id,
+                    GetTenantId());
+
+                if (result == null)
+                {
+                    return NotFound(Failure("GST registration not found."));
+                }
+
+                return Ok(Success(result, "GST registration retrieved successfully."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(Failure(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "GST registration retrieval failed for ID {Id}.", id);
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    Failure("Unable to retrieve GST registration."));
+            }
+        }
+
+        [HttpPut("{id:long}")]
+        public async Task<IActionResult> Update(
+            long id,
+            [FromBody] ClientGSTRegistrationUpdateDto request)
+        {
+            try
+            {
+                var result = await _service.UpdateAsync(
+                    id,
+                    request,
+                    GetTenantId(),
+                    GetUserId());
+
+                if (result == null)
+                {
+                    return NotFound(Failure("GST registration not found."));
+                }
+
+                return Ok(Success(result, "GST registration updated successfully."));
+            }
+            catch (ArgumentException ex)
+            {
+                return BadRequest(Failure(ex.Message));
+            }
+            catch (InvalidOperationException ex)
+            {
+                return Conflict(Failure(ex.Message));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(Failure(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "GST registration update failed for ID {Id}.", id);
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    Failure("Unable to update GST registration."));
+            }
+        }
+
+        [HttpDelete("{id:long}")]
+        public async Task<IActionResult> Delete(long id)
+        {
+            try
+            {
+                var result = await _service.DeleteAsync(
+                    id,
+                    GetTenantId(),
+                    GetUserId());
+
+                if (!result)
+                {
+                    return NotFound(Failure("GST registration not found."));
+                }
+
+                return Ok(Success(
+                    result,
+                    "GST registration deleted successfully."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(Failure(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "GST registration deletion failed for ID {Id}.", id);
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    Failure("Unable to delete GST registration."));
+            }
+        }
+
+        private string GetUserId()
+        {
+            var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+            if (string.IsNullOrWhiteSpace(userId))
+            {
+                throw new UnauthorizedAccessException("Invalid user context.");
+            }
+
+            return userId;
+        }
+
+        private int GetTenantId()
+        {
+            var tenantClaim = User.FindFirst("TenantId")?.Value
+                ?? User.FindFirst("tenantId")?.Value;
+
+            if (!int.TryParse(tenantClaim, out var tenantId) || tenantId <= 0)
+            {
+                throw new UnauthorizedAccessException(
+                    "A valid tenant context is required.");
+            }
+
+            return tenantId;
+        }
+
+        private static ApiResponse<T> Success<T>(
+            T data,
+            string message) => new()
+            {
+                Success = true,
+                Message = message,
+                Data = data
+            };
+
+        private static ApiResponse<object> Failure(string message) => new()
+        {
+            Success = false,
+            Message = message
+        };
+    }
+}

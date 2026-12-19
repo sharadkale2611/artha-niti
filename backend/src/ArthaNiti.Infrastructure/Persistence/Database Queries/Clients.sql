@@ -94,6 +94,35 @@ BEGIN
         UpdatedBy VARCHAR(450) NULL
     );
 END;
+IF NOT EXISTS (
+    SELECT 1
+    FROM ClientGroups
+    WHERE TenantId = 1
+      AND Name = 'Default Group'
+      AND IsDeleted = 0
+)
+BEGIN
+    INSERT INTO ClientGroups
+    (
+        TenantId,
+        Name,
+        Description,
+        IsActive,
+        IsDeleted,
+        CreatedAt,
+        CreatedBy
+    )
+    VALUES
+    (
+        1,
+        'Default Group',
+        'Default client group',
+        1,
+        0,
+        GETDATE(),
+        'System'
+    );
+END;
 
 
 /* =====================================================
