@@ -288,3 +288,8 @@ BEGIN
 END;
 
 
+
+
+
+DROP INDEX UX_ClientOnboardingSteps_Tenant_Client_Step
+ON dbo.ClientOnboardingSteps;
