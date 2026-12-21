@@ -184,6 +184,7 @@ public static class DependencyInjection
 
         services.AddScoped<ITaxGroupDetailService, TaxGroupDetailService>();
 
+        services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

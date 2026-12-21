@@ -1,0 +1,172 @@
+
+<div class="modal-backdrop" *ngIf="isOpen" (click)="onBackdropClick($event)">
+  <section class="dialog" role="dialog" aria-modal="true">
+
+    <header class="dialog-header">
+      <div>
+        <p class="eyebrow">GST COMPLIANCE</p>
+        <h2>{{ isEdit ? 'Edit GST Registration' : 'Add New GST Registration' }}</h2>
+        <p class="subtitle">Enter the GST registration details for this client.</p>
+      </div>
+      <button type="button" class="icon-button" (click)="close()">×</button>
+    </header>
+
+    <form #gstForm="ngForm" (ngSubmit)="submit(gstForm)">
+
+      <div class="form-grid">
+
+        <label class="field">
+          <span>Client *</span>
+          <select
+            name="clientId"
+            [(ngModel)]="model.clientId"
+            required>
+            <option [ngValue]="0" disabled>Select client</option>
+            <option *ngFor="let client of clients" [ngValue]="client.id">
+              {{ client.fileNo }} - {{ client.name }}
+            </option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>GSTIN *</span>
+          <input
+            name="gstin"
+            [(ngModel)]="model.gstin"
+            required
+            minlength="15"
+            maxlength="15"
+            pattern="[0-9A-Za-z]{15}"
+            (input)="normalizeGstin()"
+            placeholder="15-character GSTIN">
+        </label>
+
+        <label class="field field-wide">
+          <span>Legal Name *</span>
+          <input
+            name="legalName"
+            [(ngModel)]="model.legalName"
+            required
+            maxlength="200">
+        </label>
+
+        <label class="field field-wide">
+          <span>Trade Name</span>
+          <input
+            name="tradeName"
+            [(ngModel)]="model.tradeName"
+            maxlength="200">
+        </label>
+
+        <label class="field">
+          <span>Registration Type *</span>
+          <select
+            name="registrationType"
+            [(ngModel)]="model.registrationType"
+            required>
+            <option value="">Select type</option>
+            <option value="Regular">Regular Taxpayer</option>
+            <option value="Composition">Composition</option>
+            <option value="SEZ Unit">SEZ Unit</option>
+            <option value="SEZ Developer">SEZ Developer</option>
+            <option value="Casual">Casual Taxable Person</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>State *</span>
+          <select
+            name="stateId"
+            [(ngModel)]="model.stateId"
+            required>
+            <option [ngValue]="0" disabled>Select state</option>
+            <option *ngFor="let state of states" [ngValue]="state.stateId">
+              {{ state.stateName }}
+            </option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Registration Date</span>
+          <input
+            type="date"
+            name="registrationDate"
+            [(ngModel)]="model.registrationDate">
+        </label>
+
+        <label class="field">
+          <span>Filing Frequency</span>
+          <select
+            name="filingFrequency"
+            [(ngModel)]="model.filingFrequency">
+            <option value="">Select frequency</option>
+            <option value="Monthly">Monthly</option>
+            <option value="Quarterly">Quarterly</option>
+          </select>
+        </label>
+
+        <label class="field">
+          <span>Status</span>
+          <select name="status" [(ngModel)]="model.status">
+            <option value="Active">Active</option>
+            <option value="Suspended">Suspended</option>
+            <option value="Cancelled">Cancelled</option>
+          </select>
+        </label>
+
+      </div>
+
+      <div class="toggles">
+
+        <label class="check-row">
+          <input
+            type="checkbox"
+            name="isComposition"
+            [(ngModel)]="model.isComposition">
+          Composition scheme
+        </label>
+
+        <label class="check-row">
+          <input
+            type="checkbox"
+            name="isReverseChargeApplicable"
+            [(ngModel)]="model.isReverseChargeApplicable">
+          Reverse charge applicable
+        </label>
+
+        <label class="check-row">
+          <input
+            type="checkbox"
+            name="isPrimary"
+            [(ngModel)]="model.isPrimary">
+          Set as primary GST registration
+        </label>
+
+      </div>
+
+      <p class="error" *ngIf="errorMessage">
+        {{ errorMessage }}
+      </p>
+
+      <footer class="dialog-actions">
+
+        <button
+          type="button"
+          class="btn btn-light"
+          (click)="close()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving">
+          {{ saving ? 'Saving...' :
+             (isEdit ? 'Save Changes' : 'Create Registration') }}
+        </button>
+
+      </footer>
+
+    </form>
+  </section>
+</div>
