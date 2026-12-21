@@ -263,19 +263,7 @@ export class MainLayout {
   route: '/tenantuser-role-list',
   icon: 'bi bi-person-lock',
 },
-{
-  type: 'group',
-  text: 'Client Management',
-  icon: 'bi-people-fill',
-  children: [
-    {
-      type: 'item',
-      text: 'ClientGST-Locations',
-      route: '/clientgst-location',
-      icon: 'bi-geo-alt',
-    },
-  ],
-},
+
 
   // Settings
   {
@@ -285,24 +273,60 @@ export class MainLayout {
     icon: 'bi-gear',
   },
 ];
-readonly menu: MenuNode[] =
-  this.storedUser?.roles?.includes('SuperAdmin')
-    ? this.superAdminMenu
-    : this.storedUser?.roles?.includes('Admin')
-      ? [
-          ...this.userMenu,
-          {
-            type: 'item',
-            text: 'Clients',
-            route: '/clients',
-            icon: 'bi-people',
-          },
-        ]
-      : this.userMenu;
-  readonly user: TopbarUser = {
-    name: this.storedUser?.fullName ?? 'Administrator',
+
+  // Staff 
+  private readonly staffMenu: MenuNode[] = [
+    {
+      type: 'item',
+      text: 'Dashboard',
+      route: '/staff/dashboard',
+      icon: 'bi-speedometer',
+    },
+    {
+      type: 'item',
+      text: 'My Profile',
+      route: '/staff/profile',
+      icon: 'bi-person-circle',
+    },
+    {
+      type: 'item',
+      text: 'My Attendance',
+      route: '/staff/attendance',
+      icon: 'bi-calendar-check',
+    },
+  ];
+  readonly menu: MenuNode[] =
+    this.authService.hasSuperAdminRole()
+      ? this.superAdminMenu
+      : this.authService.hasAdminRole()
+        ? [
+            ...this.userMenu,
+            {
+              type: 'item',
+              text: 'Clients',
+              route: '/clients',
+              icon: 'bi-people',
+            },
+            {
+              type: 'item',
+              text: 'Client GST Registration',
+              route: '/client-gst-registration',
+              icon: 'bi-file-earmark-medical',
+            },
+            {
+              type: 'item',
+              text: 'ClientGST-Locations',
+              route: '/clientgst-location',
+              icon: 'bi-geo-alt',
+             },
+          ]
+        : this.authService.hasStaffRole()
+          ? this.staffMenu
+          : [];
+    readonly user: TopbarUser = {
+    name: this.storedUser?.fullName ?? 'User',
     image: 'assets/images/admin-avatar.png',
-    role: this.storedUser?.roles?.join(', ') || 'SuperAdmin',
+    role: this.storedUser?.roles?.join(', ') || 'Unknown',
   };
   readonly currentPath = toSignal(
     this.router.events.pipe(

@@ -1,14 +1,17 @@
 ﻿
+using ArthaNiti.Application.DTOs.ClientGSTLocations;
+using ArthaNiti.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Logging;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
-using ArthaNiti.Application.DTOs.ClientGSTLocations;
-using ArthaNiti.Application.Interfaces;
-using Microsoft.AspNetCore.Mvc;
-using Microsoft.Extensions.Logging;
 
 namespace ArthaNiti.Api.Controllers
 {
+    [Authorize(Roles = "Admin")]
+
     [Route("api/[controller]")]
     [ApiController]
     public class ClientGSTLocationsController : ControllerBase

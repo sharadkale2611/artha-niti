@@ -66,7 +66,6 @@ namespace ArthaNiti.Infrastructure.Services
                         .FirstOrDefault(),
 
                     Pincode = x.Pincode,
-
                     IsPrimary = x.IsPrimary,
                     IsActive = x.IsActive,
 
@@ -114,7 +113,6 @@ namespace ArthaNiti.Infrastructure.Services
                         .FirstOrDefault(),
 
                     Pincode = x.Pincode,
-
                     IsPrimary = x.IsPrimary,
                     IsActive = x.IsActive,
 
@@ -165,7 +163,6 @@ namespace ArthaNiti.Infrastructure.Services
                         .FirstOrDefault(),
 
                     Pincode = x.Pincode,
-
                     IsPrimary = x.IsPrimary,
                     IsActive = x.IsActive,
 
@@ -192,17 +189,21 @@ namespace ArthaNiti.Infrastructure.Services
 
             // Temporary TenantId
             // Replace with authenticated user's TenantId.
-            int tenantId = 1;
+            int tenantId = GetCurrentTenantId();
 
-            await ValidateClientAsync(
+            // Validate Client and GST Registration
+            await ValidateRegistrationAsync(
                 dto.ClientId,
+                dto.GSTRegistrationId,
                 tenantId,
                 cancellationToken);
 
+            // Unset existing primary location
             if (dto.IsPrimary)
             {
                 await UnsetExistingPrimaryAsync(
                     dto.ClientId,
+                    dto.GSTRegistrationId,
                     tenantId,
                     cancellationToken);
             }
@@ -212,7 +213,6 @@ namespace ArthaNiti.Infrastructure.Services
                 TenantId = tenantId,
                 ClientId = dto.ClientId,
 
-                // Nullable until GST Registration module is implemented.
                 GSTRegistrationId = dto.GSTRegistrationId,
 
                 LocationName = dto.LocationName.Trim(),
@@ -282,7 +282,8 @@ namespace ArthaNiti.Infrastructure.Services
                 dto.AddressLine1,
                 dto.Pincode);
 
-            int tenantId = 1; // Temporary TenantId.
+            int tenantId = GetCurrentTenantId();
+            // Temporary TenantId.
 
             var entity = await _context.ClientGSTLocations
                 .FirstOrDefaultAsync(
@@ -294,8 +295,10 @@ namespace ArthaNiti.Infrastructure.Services
             if (entity == null)
                 return null;
 
-            await ValidateClientAsync(
+            // Validate Client and GST Registration
+            await ValidateRegistrationAsync(
                 dto.ClientId,
+                dto.GSTRegistrationId,
                 tenantId,
                 cancellationToken);
 
@@ -303,6 +306,7 @@ namespace ArthaNiti.Infrastructure.Services
             {
                 await UnsetExistingPrimaryAsync(
                     dto.ClientId,
+                    dto.GSTRegistrationId,
                     tenantId,
                     cancellationToken,
                     id);
@@ -357,7 +361,8 @@ namespace ArthaNiti.Infrastructure.Services
             int id,
             CancellationToken cancellationToken = default)
         {
-            int tenantId = 1; // Temporary TenantId.
+            int tenantId = GetCurrentTenantId();
+            // Temporary TenantId.
 
             var entity = await _context.ClientGSTLocations
                 .FirstOrDefaultAsync(
@@ -381,12 +386,14 @@ namespace ArthaNiti.Infrastructure.Services
             return true;
         }
 
-        // VALIDATE CLIENT
-        private async Task ValidateClientAsync(
+        // VALIDATE CLIENT AND GST REGISTRATION
+        private async Task ValidateRegistrationAsync(
             int clientId,
+            int? registrationId,
             int tenantId,
             CancellationToken cancellationToken)
         {
+            // Validate Client
             bool clientExists = await _context.Clients.AnyAsync(
                 x => x.Id == clientId &&
                      x.TenantId == tenantId &&
@@ -398,6 +405,25 @@ namespace ArthaNiti.Infrastructure.Services
                 throw new InvalidOperationException(
                     "Client not found for this tenant.");
             }
+
+            // GST Registration is optional
+            if (!registrationId.HasValue)
+                return;
+
+            // Validate GST Registration belongs to selected Client
+            bool registrationExists =
+                await _context.ClientGSTRegistrations.AnyAsync(
+                    x => x.GSTRegistrationId == registrationId.Value &&
+                         x.ClientId == clientId &&
+                         x.TenantId == tenantId &&
+                         !x.IsDeleted,
+                    cancellationToken);
+
+            if (!registrationExists)
+            {
+                throw new InvalidOperationException(
+                    "GST Registration not found for this client.");
+            }
         }
 
         // VALIDATE LOCATION DETAILS
@@ -407,10 +433,12 @@ namespace ArthaNiti.Infrastructure.Services
             string pincode)
         {
             if (string.IsNullOrWhiteSpace(locationName))
-                throw new ArgumentException("Location name is required.");
+                throw new ArgumentException(
+                    "Location name is required.");
 
             if (string.IsNullOrWhiteSpace(addressLine1))
-                throw new ArgumentException("Address Line 1 is required.");
+                throw new ArgumentException(
+                    "Address Line 1 is required.");
 
             if (string.IsNullOrWhiteSpace(pincode) ||
                 !Regex.IsMatch(pincode, @"^[0-9]{6}$"))
@@ -423,6 +451,7 @@ namespace ArthaNiti.Infrastructure.Services
         // UNSET EXISTING PRIMARY LOCATION
         private async Task UnsetExistingPrimaryAsync(
             int clientId,
+            int? registrationId,
             int tenantId,
             CancellationToken cancellationToken,
             int? excludeLocationId = null)
@@ -431,6 +460,7 @@ namespace ArthaNiti.Infrastructure.Services
                 await _context.ClientGSTLocations
                     .Where(x =>
                         x.ClientId == clientId &&
+                        x.GSTRegistrationId == registrationId &&
                         x.TenantId == tenantId &&
                         x.IsPrimary &&
                         !x.IsDeleted &&
@@ -444,6 +474,22 @@ namespace ArthaNiti.Infrastructure.Services
                 location.UpdatedAt = DateTime.Now;
                 location.UpdatedBy = GetCurrentUserId();
             }
+        }
+
+        private int GetCurrentTenantId()
+        {
+            var tenantIdClaim = _httpContextAccessor.HttpContext?
+                .User?
+                .FindFirst("TenantId")?.Value;
+
+            if (string.IsNullOrWhiteSpace(tenantIdClaim) ||
+                !int.TryParse(tenantIdClaim, out int tenantId))
+            {
+                throw new UnauthorizedAccessException(
+                    "TenantId not found in logged-in user claims.");
+            }
+
+            return tenantId;
         }
 
         // GET CURRENT USER ID

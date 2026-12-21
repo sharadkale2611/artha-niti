@@ -12,7 +12,9 @@ namespace ArthaNiti.Application.Interfaces
         Task<IEnumerable<StaffResponseDto>> GetByTenantIdAsync(int tenantId);
 
         Task<StaffResponseDto?> GetByIdAsync(int id, int tenantId);
-
+        Task<StaffResponseDto?> GetMyProfileAsync(
+           string userId,
+           int tenantId);
         Task<StaffResponseDto> CreateAsync(
             StaffCreateDto dto,
             int tenantId,

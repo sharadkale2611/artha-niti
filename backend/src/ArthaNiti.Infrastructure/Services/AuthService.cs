@@ -123,7 +123,7 @@ public class AuthService : IAuthService
         if (!passwordValid.Succeeded)
             throw new UnauthorizedAccessException("Invalid email or password.");
 
-        var roles = await _userManager.GetRolesAsync(user);
+        var roles = await GetValidatedRolesAsync(user);
 
         var token = await _jwtTokenService.GenerateTokenAsync(
             user.Id,
@@ -150,6 +150,68 @@ public class AuthService : IAuthService
             Roles = roles
         };
     }
+    
+    private async Task<IList<string>> GetValidatedRolesAsync(
+    AppUser user)
+    {
+        var roles = await _userManager.GetRolesAsync(user);
+
+        // Check whether the user is linked to a Staff profile
+        var staff = await _context.Staff
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.UserId == user.Id &&
+                x.TenantId == user.TenantId);
+
+        // Preserve existing non-staff authentication
+        if (staff == null)
+            return roles;
+
+        // Validate staff status
+        if (staff.IsActive != true || staff.IsDeleted != false)
+        {
+            throw new UnauthorizedAccessException(
+                "Staff account is inactive.");
+        }
+
+        // Validate tenant membership and STAFF role
+        var hasStaffRole = await (
+            from tu in _context.TenantUsers
+
+            join tur in _context.TenantUser_Roles
+                on tu.TenantUserId equals tur.TenantUserId
+
+            join tr in _context.TenantRoles
+                on tur.TenantRoleId equals tr.TenantRoleId
+
+            where tu.UserId == user.Id
+                && tu.TenantId == user.TenantId
+                && tur.TenantId == user.TenantId
+                && tr.TenantId == user.TenantId
+
+                && tu.IsActive == true
+                && tu.IsDeleted == false
+                && tu.Status == 1
+
+                && tur.IsActive == true
+                && tur.IsDeleted == false
+
+                && tr.IsActive == true
+                && tr.IsDeleted == false
+                && tr.Code == "STAFF"
+
+            select tur.TenantUserRoleId
+        ).AnyAsync();
+
+        if (!hasStaffRole)
+        {
+            throw new UnauthorizedAccessException(
+                "Staff role is not assigned.");
+        }
+
+        // Return only the staff role for staff accounts
+        return new List<string> { "STAFF" };
+    }
 
     // REFRESH TOKEN
     public async Task<AuthResponse> RefreshTokenAsync(
@@ -167,7 +229,7 @@ public class AuthService : IAuthService
             throw new InvalidRefreshTokenException();
         }
 
-        var roles = await _userManager.GetRolesAsync(user);
+        var roles = await GetValidatedRolesAsync(user);
 
         var newAccessToken = await _jwtTokenService.GenerateTokenAsync(
             user.Id,

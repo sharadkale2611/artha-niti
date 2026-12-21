@@ -87,6 +87,7 @@ namespace ArthaNiti.Infrastructure.Services
             var employeeCode = string.IsNullOrWhiteSpace(dto.EmployeeCode)
                 ? await GenerateEmployeeCodeAsync(tenantId)
                 : dto.EmployeeCode.Trim().ToUpperInvariant();
+
             var firstName = dto.FirstName.Trim();
             var lastName = dto.LastName.Trim();
             var email = dto.Email.Trim().ToLowerInvariant();
@@ -102,6 +103,7 @@ namespace ArthaNiti.Infrastructure.Services
                 dto.DateOfBirth,
                 dto.EmploymentType);
 
+            // Check duplicate employee code
             var employeeCodeExists = await _context.Staff
                 .AnyAsync(x =>
                     x.TenantId == tenantId &&
@@ -114,6 +116,7 @@ namespace ArthaNiti.Infrastructure.Services
                     $"Employee code '{employeeCode}' already exists.");
             }
 
+            // Check duplicate staff email
             var emailExists = await _context.Staff
                 .AnyAsync(x =>
                     x.TenantId == tenantId &&
@@ -125,7 +128,8 @@ namespace ArthaNiti.Infrastructure.Services
                 throw new InvalidOperationException(
                     $"Staff email '{email}' already exists.");
             }
-            // Check Email in ASP.NET Identity
+
+            // Check existing Identity account
             var existingUser = await _userManager.FindByEmailAsync(email);
 
             if (existingUser != null)
@@ -134,81 +138,136 @@ namespace ArthaNiti.Infrastructure.Services
                     $"Email '{email}' is already registered.");
             }
 
-            // Create ASP.NET Identity User
-            var user = new AppUser
-            {
-                UserName = email,
-                Email = email,
-                PhoneNumber = mobile,
-                FullName = dto.FirstName+" "+dto.LastName,
-                TenantId = tenantId
-            };
+            // NEW: Validate tenant-specific STAFF role
+            var staffRole = await _context.TenantRoles
+                .FirstOrDefaultAsync(x =>
+                    x.TenantId == tenantId &&
+                    x.Code == "STAFF" &&
+                    x.IsActive == true &&
+                    x.IsDeleted == false);
 
-            var identityResult = await _userManager.CreateAsync(
-                user,
-                DefaultPassword
-            );
-
-            if (!identityResult.Succeeded)
+            if (staffRole == null)
             {
                 throw new InvalidOperationException(
-                    string.Join(", ",
-                        identityResult.Errors.Select(x => x.Description))
-                );
+                    "STAFF role is not configured for this tenant.");
             }
 
-            var staff = new Staff
-            {
-                UserId = user.Id,
+            // Begin database transaction
+            await using var transaction =
+                await _context.Database.BeginTransactionAsync();
 
-                TenantId = tenantId,
-
-                EmployeeCode = employeeCode,
-
-                FirstName = firstName,
-                LastName = lastName,
-
-                Email = email,
-
-                Mobile = mobile,
-
-                Gender = dto.Gender?.Trim(),
-
-                DateOfBirth = dto.DateOfBirth,
-                DateOfJoining = dto.DateOfJoining,
-
-                EmploymentType = dto.EmploymentType?.Trim(),
-
-                Address = dto.Address?.Trim(),
-                ProfilePhoto = dto.ProfilePhoto?.Trim(),
-
-                IsActive = true,
-                IsDeleted = false,
-
-                CreatedAt = DateTime.Now,
-                CreatedBy = createdBy
-            };
             try
             {
+                // STEP 1: Create ASP.NET Identity User
+                var user = new AppUser
+                {
+                    UserName = email,
+                    Email = email,
+                    PhoneNumber = mobile,
+                    FullName = firstName + " " + lastName,
+                    TenantId = tenantId
+                };
+
+                var identityResult = await _userManager.CreateAsync(
+                    user,
+                    DefaultPassword);
+
+                if (!identityResult.Succeeded)
+                {
+                    throw new InvalidOperationException(
+                        string.Join(", ",
+                            identityResult.Errors.Select(x => x.Description)));
+                }
+
+                // STEP 2: Create TenantUser membership
+                var tenantUser = new TenantUser
+                {
+                    TenantId = tenantId,
+                    UserId = user.Id,
+                    IsPrimary = false,
+                    Status = 1,
+                    JoinedAt = DateTime.UtcNow,
+                    IsActive = true,
+                    IsDeleted = false,
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = createdBy
+                };
+
+                _context.TenantUsers.Add(tenantUser);
+
+                // STEP 3: Create Staff profile
+                var staff = new Staff
+                {
+                    UserId = user.Id,
+                    TenantId = tenantId,
+
+                    EmployeeCode = employeeCode,
+
+                    FirstName = firstName,
+                    LastName = lastName,
+
+                    Email = email,
+                    Mobile = mobile,
+
+                    Gender = dto.Gender?.Trim(),
+
+                    DateOfBirth = dto.DateOfBirth,
+                    DateOfJoining = dto.DateOfJoining,
+
+                    EmploymentType = dto.EmploymentType?.Trim(),
+
+                    Address = dto.Address?.Trim(),
+                    ProfilePhoto = dto.ProfilePhoto?.Trim(),
+
+                    IsActive = true,
+                    IsDeleted = false,
+
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = createdBy
+                };
+
                 _context.Staff.Add(staff);
+
+                // Save records and generate TenantUserId
                 await _context.SaveChangesAsync();
+
+                // STEP 4: Assign STAFF tenant role
+                var tenantUserRole = new TenantUser_Roles
+                {
+                    TenantId = tenantId,
+                    TenantUserId = tenantUser.TenantUserId,
+                    TenantRoleId = staffRole.TenantRoleId,
+
+                    IsActive = true,
+                    IsDeleted = false,
+
+                    CreatedAt = DateTime.UtcNow,
+                    CreatedBy = createdBy
+                };
+
+                _context.TenantUser_Roles.Add(tenantUserRole);
+
+                await _context.SaveChangesAsync();
+
+                // STEP 5: Commit transaction
+                await transaction.CommitAsync();
+
+                _logger.LogInformation(
+                    "Staff {EmployeeCode} created successfully.",
+                    staff.EmployeeCode);
+
+                return MapToResponse(staff);
             }
             catch (Exception ex)
             {
-                
+                await transaction.RollbackAsync();
 
-                _logger.LogError(ex, "Error occurred while creating staff.");
-                await _userManager.DeleteAsync(user);
+                _logger.LogError(ex,
+                    "Error occurred while creating staff.");
+
                 throw;
             }
-
-            _logger.LogInformation(
-                "Staff {EmployeeCode} created successfully.",
-                staff.EmployeeCode);
-
-            return MapToResponse(staff);
         }
-
         // =========================================================
         // UPDATE
         // =========================================================
@@ -526,6 +585,38 @@ namespace ArthaNiti.Infrastructure.Services
                 UpdatedAt = staff.UpdatedAt,
                 UpdatedBy = staff.UpdatedBy
             };
+        }
+        // =========================================================
+        // GET LOGGED-IN STAFF PROFILE
+        // =========================================================
+        public async Task<StaffResponseDto?> GetMyProfileAsync(
+            string userId,
+            int tenantId)
+        {
+            try
+            {
+                var staff = await _context.Staff
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x =>
+                        x.UserId == userId &&
+                        x.TenantId == tenantId &&
+                        x.IsActive &&
+                        !x.IsDeleted);
+
+                return staff == null
+                    ? null
+                    : MapToResponse(staff);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error fetching staff profile for UserId {UserId}, TenantId {TenantId}.",
+                    userId,
+                    tenantId);
+
+                throw;
+            }
         }
     }
 }

@@ -24,7 +24,6 @@ namespace ArthaNiti.Api.Controllers
 
         // GET: api/States
         [HttpGet]
-        [Authorize(Roles = "SuperAdmin")]
         public async Task<IActionResult> GetAll(
             CancellationToken cancellationToken)
         {
@@ -54,7 +53,6 @@ namespace ArthaNiti.Api.Controllers
 
         // GET: api/States/1
         [HttpGet("{stateId:int}")]
-        [Authorize(Roles = "SuperAdmin")]
         public async Task<IActionResult> GetById(
             int stateId,
             CancellationToken cancellationToken)
@@ -129,7 +127,7 @@ namespace ArthaNiti.Api.Controllers
 
         // POST: api/States
         [HttpPost]
-        [Authorize(Roles = "SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
         public async Task<IActionResult> Create(
             [FromBody] StateCreateDto dto,
             CancellationToken cancellationToken)
@@ -184,7 +182,7 @@ namespace ArthaNiti.Api.Controllers
 
         // PUT: api/States/1
         [HttpPut("{stateId:int}")]
-        [Authorize(Roles = "SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
         public async Task<IActionResult> Update(
             int stateId,
             [FromBody] StateUpdateDto dto,
@@ -258,7 +256,7 @@ namespace ArthaNiti.Api.Controllers
 
         // DELETE: api/States/1
         [HttpDelete("{stateId:int}")]
-        [Authorize(Roles = "SuperAdmin")]
+        [Authorize(Roles = "SuperAdmin,Admin")]
         public async Task<IActionResult> Delete(
             int stateId,
             CancellationToken cancellationToken)

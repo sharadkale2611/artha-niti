@@ -1,0 +1,440 @@
+
+<div class="main-content">
+
+  <section class="page-heading">
+    <div>
+      <h1>My GST Registrations</h1>
+      <p>
+        Overview of all active and registered GSTIN entities
+        across states.
+      </p>
+    </div>
+
+    <button class="primary-btn" (click)="openCreate()">
+      ＋ Add New Registration Request
+    </button>
+  </section>
+
+  <!-- STATISTICS -->
+  <section class="stats-grid">
+
+    <article class="stat-card">
+      <div class="stat-label">Total GSTINs</div>
+      <strong>{{ registrations.length | number:'2.0' }}</strong>
+      <small>Across {{ stateCount }} States / UTs</small>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-label">Active Registrations</div>
+      <strong>{{ activeCount | number:'2.0' }}</strong>
+      <small>{{ activePercent }}% of total registrations</small>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-label">Primary Registrations</div>
+      <strong>{{ primaryCount | number:'2.0' }}</strong>
+      <small>Marked as primary GST registrations</small>
+    </article>
+
+    <article class="stat-card">
+      <div class="stat-label">Inactive Registrations</div>
+      <strong>{{ inactiveCount | number:'2.0' }}</strong>
+      <small>Registrations not currently active</small>
+    </article>
+
+  </section>
+
+  <!-- TOOLBAR -->
+  <section class="toolbar">
+
+    <input
+      class="search"
+      [(ngModel)]="searchText"
+      (ngModelChange)="applyFilters()"
+      placeholder="Search by GSTIN, State, or Trade Name...">
+
+    <select
+      [(ngModel)]="stateFilter"
+      (ngModelChange)="applyFilters()">
+      <option value="">All States</option>
+      <option *ngFor="let state of states" [value]="state">
+        {{ state }}
+      </option>
+    </select>
+
+    <select
+      [(ngModel)]="typeFilter"
+      (ngModelChange)="applyFilters()">
+      <option value="">All Registration Types</option>
+      <option value="Regular">Regular</option>
+      <option value="Composition">Composition</option>
+      <option value="SEZ Unit">SEZ Unit</option>
+    </select>
+
+    <select
+      [(ngModel)]="statusFilter"
+      (ngModelChange)="applyFilters()">
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="Suspended">Suspended</option>
+      <option value="Cancelled">Cancelled</option>
+    </select>
+
+    <button class="link-btn" (click)="clearFilters()">
+      Clear Filters
+    </button>
+
+    <span class="toolbar-spacer"></span>
+
+    <button class="outline-btn" (click)="exportCsv()">
+      ⇩ Export CSV
+    </button>
+
+  </section>
+
+  <!-- GST REGISTRATION TABLE -->
+  <section class="table-card">
+
+    <header>GST Registrations</header>
+
+    <div class="table-wrap">
+      <table>
+
+        <thead>
+          <tr>
+            <th>
+              <input
+                type="checkbox"
+                [checked]="allVisibleSelected"
+                (change)="toggleAll($any($event.target).checked)">
+            </th>
+            <th>GSTIN</th>
+            <th>LEGAL NAME</th>
+            <th>TRADE NAME</th>
+            <th>REGISTRATION TYPE</th>
+            <th>STATE</th>
+            <th>REGISTRATION DATE</th>
+            <th>REGISTRATION STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngIf="loading">
+            <td colspan="9" class="empty">
+              Loading GST registrations...
+            </td>
+          </tr>
+
+          <ng-container *ngIf="!loading">
+
+            <tr *ngFor="let item of filteredRegistrations">
+
+              <td>
+                <input
+                  type="checkbox"
+                  [checked]="selectedIds.has(item.gstRegistrationId || 0)"
+                  (change)="toggleOne(
+                    item.gstRegistrationId,
+                    $any($event.target).checked
+                  )">
+              </td>
+
+              <td class="gstin">{{ item.gstin }}</td>
+
+              <td>{{ item.legalName }}</td>
+
+              <td>{{ item.tradeName || '—' }}</td>
+
+              <td>
+                {{ item.registrationType === 'Regular'
+                  ? 'Regular Taxpayer'
+                  : item.registrationType }}
+              </td>
+
+              <td>{{ stateLabel(item.stateId) }}</td>
+
+              <td>
+                {{ item.registrationDate
+                  ? (item.registrationDate | date:'dd MMM yyyy')
+                  : '—' }}
+              </td>
+
+              <td>
+                <span
+                  class="status"
+                  [class.inactive]="item.status !== 'Active'">
+                  {{ item.status }}
+                </span>
+              </td>
+
+              <!-- ACTIONS -->
+              <td class="action-buttons">
+
+                <!-- VIEW DETAILS -->
+                <button
+                  type="button"
+                  class="view-details-btn"
+                  title="View details"
+                  (click)="viewDetails(item)">
+                  View Details
+                </button>
+
+                <!-- THREE DOT MENU -->
+                <div class="action-menu">
+
+                  <button
+                    type="button"
+                    class="icon-button menu-trigger"
+                    title="More actions"
+                    aria-label="More actions"
+                    (click)="toggleActionMenu(item)">
+
+                    <svg width="20" height="20"
+                         viewBox="0 0 24 24"
+                         fill="currentColor"
+                         aria-hidden="true">
+                      <circle cx="5" cy="12" r="2"/>
+                      <circle cx="12" cy="12" r="2"/>
+                      <circle cx="19" cy="12" r="2"/>
+                    </svg>
+
+                  </button>
+
+                  <!-- DROPDOWN -->
+                  <div
+                    class="action-dropdown"
+                    *ngIf="openMenuId === item.gstRegistrationId">
+
+                    <!-- EDIT -->
+                    <button
+                      type="button"
+                      (click)="closeActionMenu(); openEdit(item)">
+
+                      <svg viewBox="0 0 24 24"
+                           width="16" height="16"
+                           fill="none"
+                           stroke="currentColor"
+                           stroke-width="2"
+                           stroke-linecap="round"
+                           stroke-linejoin="round">
+                        <path d="M12 20h9"/>
+                        <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/>
+                      </svg>
+
+                      Edit
+                    </button>
+
+                    <!-- ACTIVATE / DEACTIVATE -->
+                    <button
+                      type="button"
+                      (click)="closeActionMenu(); toggleStatus(item)">
+
+                      <svg viewBox="0 0 24 24"
+                           width="16" height="16"
+                           fill="none"
+                           stroke="currentColor"
+                           stroke-width="2">
+                        <rect x="2" y="6" width="20" height="12" rx="6"/>
+                        <circle
+                          [attr.cx]="item.status?.toLowerCase() === 'active' ? 16 : 8"
+                          cy="12"
+                          r="3"
+                          fill="currentColor"
+                          stroke="none"/>
+                      </svg>
+
+                      {{ item.status?.toLowerCase() === 'active'
+                        ? 'Deactivate'
+                        : 'Activate' }}
+
+                    </button>
+
+                    <div class="dropdown-divider"></div>
+
+                    <!-- DELETE -->
+                    <button
+                      type="button"
+                      class="delete-option"
+                      (click)="closeActionMenu(); deleteRegistration(item)">
+
+                      <svg viewBox="0 0 24 24"
+                           width="16" height="16"
+                           fill="none"
+                           stroke="currentColor"
+                           stroke-width="2"
+                           stroke-linecap="round"
+                           stroke-linejoin="round">
+                        <path d="M3 6h18"/>
+                        <path d="M8 6V4h8v2"/>
+                        <path d="m19 6-1 14H6L5 6"/>
+                        <path d="M10 11v5M14 11v5"/>
+                      </svg>
+
+                      Delete
+                    </button>
+
+                  </div>
+                </div>
+
+              </td>
+
+            </tr>
+
+            <tr *ngIf="!filteredRegistrations.length">
+              <td colspan="9" class="empty">
+                No GST registrations found.
+              </td>
+            </tr>
+
+          </ng-container>
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- TABLE FOOTER -->
+    <footer class="table-footer">
+      <span>
+        Showing {{ filteredRegistrations.length }}
+        of {{ registrations.length }} registrations
+      </span>
+
+      <div>
+        <select
+          [(ngModel)]="pageSize"
+          (ngModelChange)="applyFilters()">
+          <option [ngValue]="10">Show 10 per page</option>
+          <option [ngValue]="25">Show 25 per page</option>
+          <option [ngValue]="50">Show 50 per page</option>
+        </select>
+      </div>
+    </footer>
+
+  </section>
+
+  <p class="page-error" *ngIf="errorMessage">
+    {{ errorMessage }}
+  </p>
+
+</div>
+
+<!-- VIEW DETAILS MODAL -->
+<div
+  class="details-backdrop"
+  *ngIf="detailsOpen && selectedRegistration"
+  (click)="closeDetails()"
+  role="presentation">
+
+  <div
+    class="details-modal"
+    (click)="$event.stopPropagation()"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gst-registration-details-title">
+
+    <div class="details-header">
+
+      <div>
+        <h3 id="gst-registration-details-title">GST Registration Details</h3>
+        <p>Registration information</p>
+      </div>
+
+      <button
+        type="button"
+        aria-label="Close details"
+        (click)="closeDetails()">
+        ×
+      </button>
+
+    </div>
+
+    <div class="details-body">
+
+      <div class="detail-item">
+        <label>GSTIN</label>
+        <strong>{{ selectedRegistration.gstin }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Legal Name</label>
+        <strong>{{ selectedRegistration.legalName }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Trade Name</label>
+        <strong>{{ selectedRegistration.tradeName || '—' }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Registration Type</label>
+        <strong>{{ selectedRegistration.registrationType }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>State</label>
+        <strong>{{ stateLabel(selectedRegistration.stateId) }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Registration Date</label>
+        <strong>
+          {{ selectedRegistration.registrationDate
+            ? (selectedRegistration.registrationDate | date:'dd MMM yyyy')
+            : '—' }}
+        </strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Filing Frequency</label>
+        <strong>{{ selectedRegistration.filingFrequency || '—' }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Status</label>
+        <strong>{{ selectedRegistration.status }}</strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Primary Registration</label>
+        <strong>
+          {{ selectedRegistration.isPrimary ? 'Yes' : 'No' }}
+        </strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Composition Scheme</label>
+        <strong>
+          {{ selectedRegistration.isComposition ? 'Yes' : 'No' }}
+        </strong>
+      </div>
+
+      <div class="detail-item">
+        <label>Reverse Charge Applicable</label>
+        <strong>
+          {{ selectedRegistration.isReverseChargeApplicable ? 'Yes' : 'No' }}
+        </strong>
+      </div>
+
+    </div>
+
+    <div class="details-footer">
+      <button type="button" (click)="closeDetails()">
+        Close
+      </button>
+    </div>
+
+  </div>
+</div>
+
+<!-- CREATE / EDIT DIALOG -->
+<app-gst-registration-dialog
+  [isOpen]="dialogOpen"
+  [isEdit]="editing"
+  [registration]="selectedRegistration"
+  [saving]="saving"
+  [errorMessage]="dialogError"
+  (dismissed)="closeDialog()"
+  (saved)="saveRegistration($event)">
+</app-gst-registration-dialog>

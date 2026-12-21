@@ -50,12 +50,24 @@ export class AuthService {
   // hasAdminRole(): boolean {
   //   return this.getStoredUser()?.roles?.includes('SuperAdmin') ?? false;
   // }
-  hasAdminRole(): boolean {
-  const roles = this.getStoredUser()?.roles ?? [];
+  hasSuperAdminRole(): boolean {
+    const roles = this.getStoredUser()?.roles ?? [];
 
-  return roles.includes('Admin') &&
-         !roles.includes('SuperAdmin');
-}
+    return roles.includes('SuperAdmin');
+  }
+
+  hasAdminRole(): boolean {
+    const roles = this.getStoredUser()?.roles ?? [];
+
+    return roles.includes('Admin') &&
+          !roles.includes('SuperAdmin');
+  }
+
+  hasStaffRole(): boolean {
+    const roles = this.getStoredUser()?.roles ?? [];
+
+    return roles.includes('STAFF');
+  }
 
   refreshSession(failedAccessToken: string): Observable<string> {
     return from(

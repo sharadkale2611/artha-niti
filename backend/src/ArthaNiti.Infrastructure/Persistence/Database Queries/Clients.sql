@@ -94,6 +94,35 @@ BEGIN
         UpdatedBy VARCHAR(450) NULL
     );
 END;
+IF NOT EXISTS (
+    SELECT 1
+    FROM ClientGroups
+    WHERE TenantId = 1
+      AND Name = 'Default Group'
+      AND IsDeleted = 0
+)
+BEGIN
+    INSERT INTO ClientGroups
+    (
+        TenantId,
+        Name,
+        Description,
+        IsActive,
+        IsDeleted,
+        CreatedAt,
+        CreatedBy
+    )
+    VALUES
+    (
+        2,
+        'Default Group',
+        'Default client group',
+        0,
+        0,
+        GETDATE(),
+        'System'
+    );
+END;
 
 
 /* =====================================================
@@ -286,5 +315,3 @@ BEGIN
         CHECK (Status IN ('Planned', 'Active', 'Completed'))
     );
 END;
-
-

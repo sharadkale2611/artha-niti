@@ -183,6 +183,13 @@ namespace ArthaNiti.Infrastructure.Services
                 cancellationToken);
 
             var tenantId = tenant.TenantId;
+            // CREATE DEFAULT STAFF ROLE
+
+            await EnsureDefaultStaffRoleAsync(
+                tenantId,
+                createdBy ?? throw new UnauthorizedAccessException(
+                    "Authenticated user ID is missing."),
+                cancellationToken);
 
             // ================================================
             // 6. CREATE TENANT DOMAIN
@@ -1309,6 +1316,47 @@ namespace ArthaNiti.Infrastructure.Services
                     IsActive = true
                 },
                 currentUserId);
+        }
+
+        private async Task EnsureDefaultStaffRoleAsync(
+    int tenantId,
+    string currentUserId,
+    CancellationToken cancellationToken = default)
+        {
+            var existingRole = await _context.TenantRoles
+                .FirstOrDefaultAsync(
+                    x => x.TenantId == tenantId &&
+                         x.Code == "STAFF",
+                    cancellationToken);
+
+            if (existingRole != null)
+            {
+                if (existingRole.IsActive != true ||
+                    existingRole.IsDeleted != false)
+                {
+                    throw new ValidationException(
+                        "Default STAFF role is inactive.");
+                }
+
+                return;
+            }
+
+            var staffRole = new TenantRole
+            {
+                TenantId = tenantId,
+                Code = "STAFF",
+                Name = "Staff",
+                Description = "Default staff role",
+                IsSystemRole = false,
+                IsActive = true,
+                IsDeleted = false,
+                CreatedAt = DateTime.UtcNow,
+                CreatedBy = currentUserId
+            };
+
+            _context.TenantRoles.Add(staffRole);
+
+            await _context.SaveChangesAsync(cancellationToken);
         }
     }
 }

@@ -1,0 +1,508 @@
+<div class="staff-attendance container-fluid">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div>
+      <h2>My Attendance</h2>
+      <p>
+        Track your daily attendance and working hours.
+      </p>
+    </div>
+
+    <a
+      routerLink="/staff/dashboard"
+      class="btn btn-outline-primary back-button"
+    >
+      <i class="bi bi-arrow-left me-2"></i>
+      Dashboard
+    </a>
+
+  </div>
+
+  <!-- ERROR MESSAGE -->
+
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">
+      {{ error() }}
+    </div>
+  }
+
+  @if (successMessage()) {
+    <div class="alert alert-success" role="status">
+      {{ successMessage() }}
+    </div>
+  }
+
+  <!-- TODAY ATTENDANCE -->
+
+  <section class="attendance-banner">
+
+    <div class="banner-header">
+
+      <div>
+        <span class="banner-label">
+          DAILY ATTENDANCE
+        </span>
+
+        <h2>Today's Attendance</h2>
+
+        <p>
+          <i class="bi bi-calendar-event me-2"></i>
+
+          {{ today | date: 'EEEE, dd MMMM yyyy' }}
+        </p>
+      </div>
+
+      <div class="banner-status">
+        <i class="bi bi-activity"></i>
+
+        {{
+          todayAttendance()?.status
+          ?? (loading() ? 'Loading' : 'Not checked in')
+        }}
+      </div>
+
+    </div>
+
+    <div class="row g-3">
+
+      <!-- CHECK IN -->
+
+      <div class="col-12 col-md-4">
+
+        <div class="time-card">
+
+          <i class="bi bi-box-arrow-in-right"></i>
+
+          <span>Check-in Time</span>
+
+          <strong>
+            {{
+              (todayAttendance()?.checkInTime
+                | date: 'hh:mm a')
+              ?? '--:--'
+            }}
+          </strong>
+
+        </div>
+
+      </div>
+
+      <!-- CHECK OUT -->
+
+      <div class="col-12 col-md-4">
+
+        <div class="time-card">
+
+          <i class="bi bi-box-arrow-right"></i>
+
+          <span>Check-out Time</span>
+
+          <strong>
+            {{
+              (todayAttendance()?.checkOutTime
+                | date: 'hh:mm a')
+              ?? '--:--'
+            }}
+          </strong>
+
+        </div>
+
+      </div>
+
+      <!-- WORKING HOURS -->
+
+      <div class="col-12 col-md-4">
+
+        <div class="time-card">
+
+          <i class="bi bi-clock-history"></i>
+
+          <span>Working Hours</span>
+
+          <strong>
+            {{
+              todayAttendance()?.workingHours
+              ?? '—'
+            }}
+          </strong>
+
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ATTENDANCE ACTIONS -->
+
+    <div class="attendance-actions">
+
+      <button
+        type="button"
+        class="btn btn-success"
+        [disabled]="!canCheckIn()"
+        (click)="checkIn()"
+      >
+        @if (attendanceAction() === 'check-in') {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Checking In...
+        } @else {
+          <i class="bi bi-box-arrow-in-right me-2"></i>
+          Check In
+        }
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-danger"
+        [disabled]="!canCheckOut()"
+        (click)="openCheckOutConfirmation()"
+      >
+        @if (attendanceAction() === 'check-out') {
+          <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          Checking Out...
+        } @else {
+          <i class="bi bi-box-arrow-right me-2"></i>
+          Check Out
+        }
+      </button>
+
+    </div>
+
+    @if (loading() && !todayAttendance()) {
+
+      <div class="api-notice">
+        <span class="spinner-border spinner-border-sm" aria-hidden="true"></span>
+        Loading today's attendance...
+      </div>
+
+    }
+
+  </section>
+
+  <!-- MONTHLY SUMMARY -->
+
+  <div class="summary-heading">
+    <h5>Monthly Attendance Summary</h5>
+    <p>
+      Attendance overview for
+      {{ selectedMonth() + '-01' | date: 'MMMM yyyy' }}.
+    </p>
+  </div>
+
+  <div class="row g-3 mb-4">
+
+    <!-- PRESENT DAYS -->
+
+    <div class="col-12 col-sm-6 col-xl-3">
+
+      <div class="summary-card">
+
+        <div class="summary-icon icon-green">
+          <i class="bi bi-calendar-check"></i>
+        </div>
+
+        <div>
+          <p>Present Days</p>
+
+          <h3>{{ summary().presentDays ?? '—' }}</h3>
+
+          <small>Selected Month</small>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- ABSENT DAYS -->
+
+    <div class="col-12 col-sm-6 col-xl-3">
+
+      <div class="summary-card">
+
+        <div class="summary-icon icon-red">
+          <i class="bi bi-calendar-x"></i>
+        </div>
+
+        <div>
+          <p>Absent Days</p>
+
+          <h3>{{ summary().absentDays ?? '—' }}</h3>
+
+          <small>Not calculated</small>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- HALF DAYS -->
+
+    <div class="col-12 col-sm-6 col-xl-3">
+
+      <div class="summary-card">
+
+        <div class="summary-icon icon-orange">
+          <i class="bi bi-clock"></i>
+        </div>
+
+        <div>
+          <p>Half Days</p>
+
+          <h3>{{ summary().halfDays ?? '—' }}</h3>
+
+          <small>Not calculated</small>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- TOTAL WORKING HOURS -->
+
+    <div class="col-12 col-sm-6 col-xl-3">
+
+      <div class="summary-card">
+
+        <div class="summary-icon icon-blue">
+          <i class="bi bi-hourglass-split"></i>
+        </div>
+
+        <div>
+          <p>Total Working Hours</p>
+
+          <h3>
+            {{ summary().totalWorkingHours ?? '—' }}
+          </h3>
+
+          <small>Selected Month</small>
+        </div>
+
+      </div>
+
+    </div>
+
+  </div>
+
+  <!-- ATTENDANCE HISTORY -->
+
+  <section class="history-card">
+
+    <div class="history-header">
+
+      <div>
+        <h5>Attendance History</h5>
+
+        <p>
+          View your previous attendance records.
+        </p>
+      </div>
+
+      <!-- MONTH FILTER -->
+
+      <div class="filter-actions">
+
+        <input
+          type="month"
+          class="form-control month-filter"
+          aria-label="Attendance month"
+          [ngModel]="selectedMonth()"
+          (ngModelChange)="onMonthChange($event)"
+          [max]="currentMonth"
+        />
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="resetFilter()"
+        >
+          <i class="bi bi-arrow-clockwise me-1"></i>
+          Reset
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- LOADING -->
+
+    @if (loading()) {
+
+      <div class="empty-state">
+
+        <div
+          class="spinner-border text-primary"
+          role="status"
+        >
+          <span class="visually-hidden">
+            Loading...
+          </span>
+        </div>
+
+        <p>Loading attendance records...</p>
+
+      </div>
+
+    } @else {
+
+      <div class="table-responsive">
+
+        <table class="table attendance-table">
+
+          <thead>
+            <tr>
+              <th scope="col">Sr. No.</th>
+              <th scope="col">Date</th>
+              <th scope="col">Day</th>
+              <th scope="col">Check In</th>
+              <th scope="col">Check Out</th>
+              <th scope="col">Working Hours</th>
+              <th scope="col">Status</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              record of filteredRecords();
+              track record.attendanceId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  {{
+                    record.attendanceDate
+                    | date: 'dd MMM yyyy'
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    record.attendanceDate
+                    | date: 'EEEE'
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    (record.checkInTime
+                      | date: 'hh:mm a')
+                    ?? '—'
+                  }}
+                </td>
+
+                <td>
+                  {{
+                    (record.checkOutTime
+                      | date: 'hh:mm a')
+                    ?? '—'
+                  }}
+                </td>
+
+                <td>
+                  {{ record.workingHours ?? '—' }}
+                </td>
+
+                <td>
+
+                  <span
+                    class="attendance-status"
+                    [class]="
+                      'attendance-status ' +
+                      getStatusClass(record.status)
+                    "
+                  >
+                    {{ record.status }}
+                  </span>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="7">
+
+                  <div class="empty-state">
+
+                    <i class="bi bi-calendar2-x"></i>
+
+                    <h6>No Attendance Records</h6>
+
+                    <p>
+                      No records found for the
+                      selected month.
+                    </p>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="history-footer">
+
+      Total Records: {{ filteredRecords().length }}
+
+    </div>
+
+  </section>
+
+  @if (showCheckOutConfirmation()) {
+    <div
+      class="attendance-confirmation-overlay"
+      (click)="closeCheckOutConfirmation()"
+      (keydown.escape)="closeCheckOutConfirmation()"
+    >
+      <section
+        class="attendance-confirmation-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="attendance-checkout-title"
+        aria-describedby="attendance-checkout-message"
+        tabindex="-1"
+        (click)="$event.stopPropagation()"
+      >
+        <h5 id="attendance-checkout-title">Confirm Check-Out</h5>
+        <p id="attendance-checkout-message">
+          Are you sure you want to check out for today?
+        </p>
+        <div class="attendance-confirmation-actions">
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="closeCheckOutConfirmation()"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            class="btn btn-danger"
+            (click)="confirmCheckOut()"
+          >
+            Confirm Check-Out
+          </button>
+        </div>
+      </section>
+    </div>
+  }
+
+</div>
