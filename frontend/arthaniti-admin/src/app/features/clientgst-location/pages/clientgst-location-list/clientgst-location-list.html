@@ -1,0 +1,413 @@
+
+<div class="container-fluid gst-location-page">
+
+  <!-- Page Header -->
+  <div class="page-header d-flex justify-content-between align-items-center flex-wrap gap-3">
+
+    <div>
+      <h4 class="page-title">
+        <i class="bi bi-geo-alt-fill me-2"></i>
+        Client GST Locations
+      </h4>
+
+      <p class="page-subtitle">
+        Manage client GST registration locations and branch addresses.
+      </p>
+    </div>
+
+    <div class="header-actions">
+
+      <!-- Refresh Button -->
+      <button
+        class="btn btn-outline-secondary me-2"
+        type="button"
+        (click)="refresh()">
+
+        <i class="bi bi-arrow-clockwise me-1"></i>
+        Refresh
+      </button>
+
+      <!-- Add GST Location Button -->
+      <button
+        class="btn btn-primary"
+        type="button"
+        (click)="openAddDialog()">
+
+        <i class="bi bi-plus-lg me-1"></i>
+        Add GST Location
+      </button>
+
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="row g-3 summary-section">
+
+    <!-- Total Locations -->
+    <div class="col-md-4">
+      <div class="summary-card">
+
+        <div class="summary-icon total-icon">
+          <i class="bi bi-geo-alt"></i>
+        </div>
+
+        <div>
+          <h6>Total Locations</h6>
+          <h3>{{ totalCount }}</h3>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Active Locations -->
+    <div class="col-md-4">
+      <div class="summary-card">
+
+        <div class="summary-icon active-icon">
+          <i class="bi bi-check-circle"></i>
+        </div>
+
+        <div>
+          <h6>Active Locations</h6>
+          <h3>{{ activeCount }}</h3>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Primary Locations -->
+    <div class="col-md-4">
+      <div class="summary-card">
+
+        <div class="summary-icon primary-icon">
+          <i class="bi bi-star"></i>
+        </div>
+
+        <div>
+          <h6>Primary Locations</h6>
+          <h3>{{ primaryCount }}</h3>
+        </div>
+
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Main Content Card -->
+  <div class="content-card">
+
+    <!-- Search Section -->
+    <div class="search-section">
+
+      <div class="search-box">
+
+        <i class="bi bi-search"></i>
+
+        <input
+          type="text"
+          class="form-control"
+          placeholder="Search location, client, city, state or pincode..."
+          [(ngModel)]="searchText"
+          (input)="applySearch()">
+
+        <button
+          *ngIf="searchText"
+          type="button"
+          class="clear-search"
+          (click)="clearSearch()">
+
+          <i class="bi bi-x-circle"></i>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- Error Message -->
+    <div
+      *ngIf="errorMessage"
+      class="alert alert-danger">
+
+      <i class="bi bi-exclamation-triangle me-2"></i>
+      {{ errorMessage }}
+
+    </div>
+
+    <!-- Loading -->
+    <div
+      *ngIf="isLoading"
+      class="loading-container">
+
+      <div class="spinner-border text-primary" role="status">
+        <span class="visually-hidden">Loading...</span>
+      </div>
+
+      <p>Loading GST locations...</p>
+
+    </div>
+
+    <!-- GST Locations Table -->
+    <div
+      *ngIf="!isLoading"
+      class="table-responsive">
+
+      <table class="table gst-location-table align-middle">
+
+        <thead>
+          <tr>
+            <th>Sr. No.</th>
+            <th>Client ID</th>
+            <th>Location Name</th>
+            <th>Location Code</th>
+            <th>Address</th>
+            <th>State</th>
+            <th>City</th>
+            <th>Pincode</th>
+            <th>Primary</th>
+            <th>Status</th>
+            <th class="text-center">Action</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr
+            *ngFor="
+              let location of paginatedLocations;
+              let i = index;
+              trackBy: trackByLocationId
+            ">
+
+            <!-- Sr No -->
+            <td>
+              {{ (currentPage - 1) * pageSize + i + 1 }}
+            </td>
+
+            <!-- Client ID -->
+            <td>
+              <span class="client-id">
+                {{ location.clientId }}
+              </span>
+            </td>
+
+            <!-- Location Name -->
+            <td>
+              <div class="location-name">
+                {{ location.locationName }}
+              </div>
+            </td>
+
+            <!-- Location Code -->
+            <td>
+              {{ location.locationCode || '-' }}
+            </td>
+
+            <!-- Address -->
+            <td>
+              <div class="address-cell">
+                {{ location.addressLine1 }}
+
+                <span *ngIf="location.addressLine2">
+                  , {{ location.addressLine2 }}
+                </span>
+              </div>
+            </td>
+            <!-- State Name -->
+            <td>
+                {{ location.stateName || '-' }}
+            </td>
+           
+            <!-- City Name -->
+            <td>
+                {{ location.cityName || '-' }}
+            </td>
+
+            
+
+            <!-- Pincode -->
+            <td>
+              {{ location.pincode }}
+            </td>
+
+            <!-- Primary -->
+            <td>
+
+              <span
+                *ngIf="location.isPrimary"
+                class="primary-badge">
+
+                <i class="bi bi-star-fill me-1"></i>
+                Primary
+
+              </span>
+
+              <span
+                *ngIf="!location.isPrimary"
+                class="text-muted">
+                -
+              </span>
+
+            </td>
+
+            <!-- Status -->
+            <td>
+
+              <span
+                class="status-badge"
+                [ngClass]="
+                  location.isActive
+                    ? 'status-active'
+                    : 'status-inactive'
+                ">
+
+                {{ location.isActive ? 'Active' : 'Inactive' }}
+
+              </span>
+
+            </td>
+
+            <!-- Action -->
+            <td class="text-center">
+
+              <div class="action-buttons">
+
+                <!-- Edit Button -->
+                <button
+                  type="button"
+                  class="action-btn edit-btn"
+                  title="Edit"
+                  (click)="openEditDialog(location)">
+
+                  <i class="bi bi-pencil-square"></i>
+
+                </button>
+
+                <!-- Delete Button -->
+                <button
+                  type="button"
+                  class="action-btn delete-btn"
+                  title="Delete"
+                  (click)="deleteLocation(location.gstLocationId)">
+
+                  <i class="bi bi-trash3"></i>
+
+                </button>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+          <!-- Empty State -->
+          <tr *ngIf="paginatedLocations.length === 0">
+
+            <td colspan="11">
+
+              <div class="empty-state">
+
+                <i class="bi bi-folder2-open"></i>
+
+                <h6>No GST Locations Found</h6>
+
+                <p>
+                  {{ searchText
+                    ? 'No records match your search.'
+                    : 'Add your first client GST location.' }}
+                </p>
+
+              </div>
+
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <!-- Pagination -->
+    <div
+      *ngIf="!isLoading && filteredLocations.length > 0"
+      class="pagination-section">
+
+      <div class="pagination-info">
+        Showing {{ startRecord }} to {{ endRecord }}
+        of {{ filteredLocations.length }} records
+      </div>
+
+      <nav aria-label="GST location pagination">
+
+        <ul class="pagination mb-0">
+
+          <!-- Previous -->
+          <li
+            class="page-item"
+            [class.disabled]="currentPage === 1">
+
+            <button
+              class="page-link"
+              type="button"
+              [disabled]="currentPage === 1"
+              (click)="changePage(currentPage - 1)">
+
+              Previous
+
+            </button>
+
+          </li>
+
+          <!-- Page Numbers -->
+          <li
+            class="page-item"
+            *ngFor="let page of pages"
+            [class.active]="currentPage === page">
+
+            <button
+              class="page-link"
+              type="button"
+              (click)="changePage(page)">
+
+              {{ page }}
+
+            </button>
+
+          </li>
+
+          <!-- Next -->
+          <li
+            class="page-item"
+            [class.disabled]="currentPage === totalPages">
+
+            <button
+              class="page-link"
+              type="button"
+              [disabled]="currentPage === totalPages"
+              (click)="changePage(currentPage + 1)">
+
+              Next
+
+            </button>
+
+          </li>
+
+        </ul>
+
+      </nav>
+
+    </div>
+
+  </div>
+
+  <!-- Add / Edit GST Location Dialog -->
+  
+<!-- Add / Edit GST Location Dialog -->
+<app-client-gst-location-dialog
+  *ngIf="showDialog"
+  [location]="selectedLocation"
+  (saved)="loadGSTLocations()"
+  (closed)="closeDialog()">
+</app-client-gst-location-dialog>
+
+</div>

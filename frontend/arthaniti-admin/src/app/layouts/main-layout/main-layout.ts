@@ -263,6 +263,19 @@ export class MainLayout {
   route: '/tenantuser-role-list',
   icon: 'bi bi-person-lock',
 },
+{
+  type: 'group',
+  text: 'Client Management',
+  icon: 'bi-people-fill',
+  children: [
+    {
+      type: 'item',
+      text: 'ClientGST-Locations',
+      route: '/clientgst-location',
+      icon: 'bi-geo-alt',
+    },
+  ],
+},
 
   // Settings
   {

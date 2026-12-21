@@ -176,6 +176,13 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/document-management/document-management.routes')
       .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
 },
+{
+  path: 'clientgst-location',
+  loadChildren: () =>
+    import('../../features/clientgst-location/clientgst-location.routes')
+      .then(m => m.CLIENTGST_LOCATIONLIST_COMPONENT_ROUTES),
+},
+
       // DEFAULT ROUTE
       {
         path: '',

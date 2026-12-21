@@ -46,15 +46,30 @@ namespace ArthaNiti.Infrastructure.Services
                     TenantId = x.TenantId,
                     ClientId = x.ClientId,
                     GSTRegistrationId = x.GSTRegistrationId,
+
                     LocationName = x.LocationName,
                     LocationCode = x.LocationCode,
+
                     AddressLine1 = x.AddressLine1,
                     AddressLine2 = x.AddressLine2,
+
                     CityId = x.CityId,
+                    CityName = _context.Cities
+                        .Where(c => c.CityId == x.CityId)
+                        .Select(c => c.CityName)
+                        .FirstOrDefault(),
+
                     StateId = x.StateId,
+                    StateName = _context.States
+                        .Where(s => s.StateId == x.StateId)
+                        .Select(s => s.StateName)
+                        .FirstOrDefault(),
+
                     Pincode = x.Pincode,
+
                     IsPrimary = x.IsPrimary,
                     IsActive = x.IsActive,
+
                     CreatedAt = x.CreatedAt,
                     CreatedBy = x.CreatedBy,
                     UpdatedAt = x.UpdatedAt,
@@ -79,15 +94,30 @@ namespace ArthaNiti.Infrastructure.Services
                     TenantId = x.TenantId,
                     ClientId = x.ClientId,
                     GSTRegistrationId = x.GSTRegistrationId,
+
                     LocationName = x.LocationName,
                     LocationCode = x.LocationCode,
+
                     AddressLine1 = x.AddressLine1,
                     AddressLine2 = x.AddressLine2,
+
                     CityId = x.CityId,
+                    CityName = _context.Cities
+                        .Where(c => c.CityId == x.CityId)
+                        .Select(c => c.CityName)
+                        .FirstOrDefault(),
+
                     StateId = x.StateId,
+                    StateName = _context.States
+                        .Where(s => s.StateId == x.StateId)
+                        .Select(s => s.StateName)
+                        .FirstOrDefault(),
+
                     Pincode = x.Pincode,
+
                     IsPrimary = x.IsPrimary,
                     IsActive = x.IsActive,
+
                     CreatedAt = x.CreatedAt,
                     CreatedBy = x.CreatedBy,
                     UpdatedAt = x.UpdatedAt,
@@ -115,15 +145,30 @@ namespace ArthaNiti.Infrastructure.Services
                     TenantId = x.TenantId,
                     ClientId = x.ClientId,
                     GSTRegistrationId = x.GSTRegistrationId,
+
                     LocationName = x.LocationName,
                     LocationCode = x.LocationCode,
+
                     AddressLine1 = x.AddressLine1,
                     AddressLine2 = x.AddressLine2,
+
                     CityId = x.CityId,
+                    CityName = _context.Cities
+                        .Where(c => c.CityId == x.CityId)
+                        .Select(c => c.CityName)
+                        .FirstOrDefault(),
+
                     StateId = x.StateId,
+                    StateName = _context.States
+                        .Where(s => s.StateId == x.StateId)
+                        .Select(s => s.StateName)
+                        .FirstOrDefault(),
+
                     Pincode = x.Pincode,
+
                     IsPrimary = x.IsPrimary,
                     IsActive = x.IsActive,
+
                     CreatedAt = x.CreatedAt,
                     CreatedBy = x.CreatedBy,
                     UpdatedAt = x.UpdatedAt,
@@ -140,7 +185,10 @@ namespace ArthaNiti.Infrastructure.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            ValidateLocation(dto.LocationName, dto.AddressLine1, dto.Pincode);
+            ValidateLocation(
+                dto.LocationName,
+                dto.AddressLine1,
+                dto.Pincode);
 
             // Temporary TenantId
             // Replace with authenticated user's TenantId.
@@ -169,16 +217,22 @@ namespace ArthaNiti.Infrastructure.Services
 
                 LocationName = dto.LocationName.Trim(),
                 LocationCode = dto.LocationCode?.Trim(),
+
                 AddressLine1 = dto.AddressLine1.Trim(),
                 AddressLine2 = dto.AddressLine2?.Trim(),
+
                 CityId = dto.CityId,
                 StateId = dto.StateId,
+
                 Pincode = dto.Pincode.Trim(),
+
                 IsPrimary = dto.IsPrimary,
                 IsActive = dto.IsActive,
                 IsDeleted = false,
+
                 CreatedAt = DateTime.Now,
                 CreatedBy = GetCurrentUserId(),
+
                 UpdatedAt = null,
                 UpdatedBy = null
             };
@@ -223,7 +277,10 @@ namespace ArthaNiti.Infrastructure.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
-            ValidateLocation(dto.LocationName, dto.AddressLine1, dto.Pincode);
+            ValidateLocation(
+                dto.LocationName,
+                dto.AddressLine1,
+                dto.Pincode);
 
             int tenantId = 1; // Temporary TenantId.
 
@@ -253,15 +310,21 @@ namespace ArthaNiti.Infrastructure.Services
 
             entity.ClientId = dto.ClientId;
             entity.GSTRegistrationId = dto.GSTRegistrationId;
+
             entity.LocationName = dto.LocationName.Trim();
             entity.LocationCode = dto.LocationCode?.Trim();
+
             entity.AddressLine1 = dto.AddressLine1.Trim();
             entity.AddressLine2 = dto.AddressLine2?.Trim();
+
             entity.CityId = dto.CityId;
             entity.StateId = dto.StateId;
+
             entity.Pincode = dto.Pincode.Trim();
+
             entity.IsPrimary = dto.IsPrimary;
             entity.IsActive = dto.IsActive;
+
             entity.UpdatedAt = DateTime.Now;
             entity.UpdatedBy = GetCurrentUserId();
 
@@ -309,6 +372,7 @@ namespace ArthaNiti.Infrastructure.Services
             entity.IsDeleted = true;
             entity.IsActive = false;
             entity.IsPrimary = false;
+
             entity.UpdatedAt = DateTime.Now;
             entity.UpdatedBy = GetCurrentUserId();
 
