@@ -182,6 +182,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentRequestService, DocumentRequestService>();
         services.AddScoped<IDocumentMovementService, DocumentMovementService>();
         services.AddScoped<ITaxRateService, TaxRateService>();
+        services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

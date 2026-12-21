@@ -1125,16 +1125,16 @@ namespace ArthaNiti.Infrastructure.Services
                 }
             }
 
-            if (groupId.HasValue &&
-                !await _context.ClientGroups.AnyAsync(x =>
-                    x.Id == groupId.Value &&
-                    x.TenantId == tenantId &&
-                    x.IsActive &&
-                    !x.IsDeleted))
-            {
-                throw new ArgumentException(
-                    "Select an active client group for this tenant.");
-            }
+            //if (groupId.HasValue &&
+            //    !await _context.ClientGroups.AnyAsync(x =>
+            //        x.Id == groupId.Value &&
+            //        x.TenantId == tenantId &&
+            //        x.IsActive &&
+            //        !x.IsDeleted))
+            //{
+            //    throw new ArgumentException(
+            //        "Select an active client group for this tenant.");
+            //}
 
             if (assignedTo.HasValue &&
      !await _context.Staff.AnyAsync(x =>

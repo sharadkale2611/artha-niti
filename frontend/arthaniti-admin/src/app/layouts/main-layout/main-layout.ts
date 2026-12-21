@@ -313,6 +313,12 @@ export class MainLayout {
               route: '/clients',
               icon: 'bi-people',
             },
+            {
+              type: 'item',
+              text: 'Client GST Registration',
+              route: '/client-gst-registration',
+              icon: 'bi-file-earmark-medical',
+            }
           ]
         : this.authService.hasStaffRole()
           ? this.staffMenu
