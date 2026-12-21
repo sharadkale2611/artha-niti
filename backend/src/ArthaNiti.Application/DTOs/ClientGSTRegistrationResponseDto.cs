@@ -6,10 +6,10 @@ namespace ArthaNiti.Application.DTOs
 {
     public class ClientGSTRegistrationResponseDto
     {
-        public long GSTRegistrationId { get; set; }
+        public int GSTRegistrationId { get; set; }
 
-        public long TenantId { get; set; }
-        public long ClientId { get; set; }
+        public int TenantId { get; set; }
+        public int ClientId { get; set; }
 
         public string GSTIN { get; set; } = string.Empty;
         public string LegalName { get; set; } = string.Empty;
@@ -18,7 +18,7 @@ namespace ArthaNiti.Application.DTOs
         public string RegistrationType { get; set; } = string.Empty;
         public DateTime? RegistrationDate { get; set; }
 
-        public long StateId { get; set; }
+        public int StateId { get; set; }
 
         public bool IsComposition { get; set; }
         public bool IsReverseChargeApplicable { get; set; }

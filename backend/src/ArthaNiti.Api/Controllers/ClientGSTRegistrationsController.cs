@@ -79,8 +79,8 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        [HttpGet("{id:long}")]
-        public async Task<IActionResult> GetById(long id)
+        [HttpGet("{id:int}")]
+        public async Task<IActionResult> GetById(int id)
         {
             try
             {
@@ -108,9 +108,9 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        [HttpPut("{id:long}")]
+        [HttpPut("{id:int}")]
         public async Task<IActionResult> Update(
-            long id,
+            int id,
             [FromBody] ClientGSTRegistrationUpdateDto request)
         {
             try
@@ -149,8 +149,8 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        [HttpDelete("{id:long}")]
-        public async Task<IActionResult> Delete(long id)
+        [HttpDelete("{id:int}")]
+        public async Task<IActionResult> Delete(int id)
         {
             try
             {

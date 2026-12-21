@@ -9,25 +9,25 @@ namespace ArthaNiti.Application.Interfaces
     {
         Task<ClientGSTRegistrationResponseDto> CreateAsync(
             ClientGSTRegistrationCreateDto dto,
-            long tenantId,
+            int tenantId,
             string? userId);
 
         Task<IEnumerable<ClientGSTRegistrationResponseDto>> GetAllAsync(
-            long tenantId);
+            int tenantId);
 
         Task<ClientGSTRegistrationResponseDto?> GetByIdAsync(
-            long id,
-            long tenantId);
+            int id,
+            int tenantId);
 
         Task<ClientGSTRegistrationResponseDto?> UpdateAsync(
-            long id,
+            int id,
             ClientGSTRegistrationUpdateDto dto,
-            long tenantId,
+            int tenantId,
             string? userId);
 
         Task<bool> DeleteAsync(
-            long id,
-            long tenantId,
+            int id,
+            int tenantId,
             string? userId);
     }
 }

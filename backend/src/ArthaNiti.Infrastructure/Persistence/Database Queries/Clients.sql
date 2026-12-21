@@ -114,10 +114,10 @@ BEGIN
     )
     VALUES
     (
-        1,
+        2,
         'Default Group',
         'Default client group',
-        1,
+        0,
         0,
         GETDATE(),
         'System'
@@ -315,10 +315,3 @@ BEGIN
         CHECK (Status IN ('Planned', 'Active', 'Completed'))
     );
 END;
-
-
-
-
-
-DROP INDEX UX_ClientOnboardingSteps_Tenant_Client_Step
-ON dbo.ClientOnboardingSteps;

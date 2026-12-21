@@ -3,46 +3,41 @@ using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Domain.Entities;
 using ArthaNiti.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
-using System;
-using System.Collections.Generic;
-using System.Text;
+using Microsoft.Extensions.Logging;
 
 namespace ArthaNiti.Infrastructure.Services
 {
     public class ClientGSTRegistrationService : IClientGSTRegistrationService
     {
         private readonly ArthaNitiDbContext _context;
+        private readonly ILogger<ClientGSTRegistrationService> _logger;
 
-        public ClientGSTRegistrationService(ArthaNitiDbContext context)
+        public ClientGSTRegistrationService(
+            ArthaNitiDbContext context,
+            ILogger<ClientGSTRegistrationService> logger)
         {
             _context = context;
+            _logger = logger;
         }
 
-        // ==========================================
         // GET ALL GST REGISTRATIONS
-        // ==========================================
-
-        public async Task<IEnumerable<ClientGSTRegistrationResponseDto>> GetAllAsync(
-            long tenantId)
+        public async Task<IEnumerable<ClientGSTRegistrationResponseDto>>
+            GetAllAsync(int tenantId)
         {
-            var registrations = await _context.ClientGSTRegistrations
+            return await _context.ClientGSTRegistrations
                 .AsNoTracking()
                 .Where(x =>
                     x.TenantId == tenantId &&
                     !x.IsDeleted)
                 .OrderByDescending(x => x.CreatedAt)
+                .Select(x => MapToResponse(x))
                 .ToListAsync();
-
-            return registrations.Select(MapToResponse).ToList();
         }
 
-        // ==========================================
         // GET GST REGISTRATION BY ID
-        // ==========================================
-
         public async Task<ClientGSTRegistrationResponseDto?> GetByIdAsync(
-            long id,
-            long tenantId)
+            int id,
+            int tenantId)
         {
             var registration = await _context.ClientGSTRegistrations
                 .AsNoTracking()
@@ -51,23 +46,32 @@ namespace ArthaNiti.Infrastructure.Services
                     x.TenantId == tenantId &&
                     !x.IsDeleted);
 
-            if (registration == null)
-                return null;
-
-            return MapToResponse(registration);
+            return registration == null
+                ? null
+                : MapToResponse(registration);
         }
 
-        // ==========================================
         // CREATE GST REGISTRATION
-        // ==========================================
-
         public async Task<ClientGSTRegistrationResponseDto> CreateAsync(
             ClientGSTRegistrationCreateDto dto,
-            long tenantId,
+            int tenantId,
             string? userId)
         {
-            var gstin = dto.GSTIN?.Trim().ToUpperInvariant() ?? string.Empty;
-            var legalName = dto.LegalName?.Trim() ?? string.Empty;
+            if (dto == null)
+                throw new ArgumentException("Invalid request.");
+
+            var gstin = dto.GSTIN?.Trim().ToUpperInvariant()
+                ?? string.Empty;
+
+            var legalName = dto.LegalName?.Trim()
+                ?? string.Empty;
+
+            var registrationType = dto.RegistrationType?.Trim()
+                ?? string.Empty;
+
+            var status = string.IsNullOrWhiteSpace(dto.Status)
+                ? "Active"
+                : dto.Status.Trim();
 
             if (string.IsNullOrWhiteSpace(gstin))
                 throw new ArgumentException("GSTIN is required.");
@@ -79,33 +83,29 @@ namespace ArthaNiti.Infrastructure.Services
             if (string.IsNullOrWhiteSpace(legalName))
                 throw new ArgumentException("Legal name is required.");
 
-            // Check duplicate GSTIN
+            if (string.IsNullOrWhiteSpace(registrationType))
+                throw new ArgumentException(
+                    "Registration type is required.");
+
             var gstinExists = await _context.ClientGSTRegistrations
                 .AnyAsync(x =>
                     x.TenantId == tenantId &&
                     x.GSTIN == gstin);
 
             if (gstinExists)
-            {
                 throw new InvalidOperationException(
                     "This GSTIN is already registered for this tenant.");
-            }
 
-            // Validate client
             var clientExists = await _context.Clients
                 .AnyAsync(x =>
                     x.Id == dto.ClientId &&
                     x.TenantId == tenantId &&
-                    //x.IsActive &&
                     !x.IsDeleted);
 
             if (!clientExists)
-            {
                 throw new ArgumentException(
                     "Select a valid active client.");
-            }
 
-            // Validate state
             var stateExists = await _context.States
                 .AnyAsync(x =>
                     x.StateId == dto.StateId &&
@@ -113,10 +113,8 @@ namespace ArthaNiti.Infrastructure.Services
                     !x.IsDeleted);
 
             if (!stateExists)
-            {
                 throw new ArgumentException(
                     "Select a valid active state.");
-            }
 
             var registration = new ClientGSTRegistration
             {
@@ -125,9 +123,12 @@ namespace ArthaNiti.Infrastructure.Services
 
                 GSTIN = gstin,
                 LegalName = legalName,
-                TradeName = dto.TradeName?.Trim(),
 
-                RegistrationType = dto.RegistrationType.Trim(),
+                TradeName = string.IsNullOrWhiteSpace(dto.TradeName)
+                    ? null
+                    : dto.TradeName.Trim(),
+
+                RegistrationType = registrationType,
                 RegistrationDate = dto.RegistrationDate,
                 StateId = dto.StateId,
 
@@ -135,10 +136,13 @@ namespace ArthaNiti.Infrastructure.Services
                 IsReverseChargeApplicable =
                     dto.IsReverseChargeApplicable,
 
-                FilingFrequency = dto.FilingFrequency?.Trim(),
+                FilingFrequency =
+                    string.IsNullOrWhiteSpace(dto.FilingFrequency)
+                        ? null
+                        : dto.FilingFrequency.Trim(),
 
                 IsPrimary = dto.IsPrimary,
-                Status = dto.Status.Trim(),
+                Status = status,
 
                 IsActive = true,
                 IsDeleted = false,
@@ -148,21 +152,37 @@ namespace ArthaNiti.Infrastructure.Services
             };
 
             await _context.ClientGSTRegistrations.AddAsync(registration);
-            await _context.SaveChangesAsync();
+
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Database error while creating GST registration for GSTIN {GSTIN}",
+                    gstin);
+
+                throw new InvalidOperationException(
+                    "Database error while saving GST registration: " +
+                    (ex.InnerException?.Message ?? ex.Message),
+                    ex);
+            }
 
             return MapToResponse(registration);
         }
 
-        // ==========================================
         // UPDATE GST REGISTRATION
-        // ==========================================
-
         public async Task<ClientGSTRegistrationResponseDto?> UpdateAsync(
-            long id,
+            int id,
             ClientGSTRegistrationUpdateDto dto,
-            long tenantId,
+            int tenantId,
             string? userId)
         {
+            if (dto == null)
+                throw new ArgumentException("Invalid request.");
+
             var registration = await _context.ClientGSTRegistrations
                 .FirstOrDefaultAsync(x =>
                     x.GSTRegistrationId == id &&
@@ -172,8 +192,18 @@ namespace ArthaNiti.Infrastructure.Services
             if (registration == null)
                 return null;
 
-            var gstin = dto.GSTIN?.Trim().ToUpperInvariant() ?? string.Empty;
-            var legalName = dto.LegalName?.Trim() ?? string.Empty;
+            var gstin = dto.GSTIN?.Trim().ToUpperInvariant()
+                ?? string.Empty;
+
+            var legalName = dto.LegalName?.Trim()
+                ?? string.Empty;
+
+            var registrationType = dto.RegistrationType?.Trim()
+                ?? string.Empty;
+
+            var status = string.IsNullOrWhiteSpace(dto.Status)
+                ? "Active"
+                : dto.Status.Trim();
 
             if (string.IsNullOrWhiteSpace(gstin) || gstin.Length != 15)
                 throw new ArgumentException(
@@ -182,7 +212,10 @@ namespace ArthaNiti.Infrastructure.Services
             if (string.IsNullOrWhiteSpace(legalName))
                 throw new ArgumentException("Legal name is required.");
 
-            // Check duplicate GSTIN excluding current record
+            if (string.IsNullOrWhiteSpace(registrationType))
+                throw new ArgumentException(
+                    "Registration type is required.");
+
             var gstinExists = await _context.ClientGSTRegistrations
                 .AnyAsync(x =>
                     x.TenantId == tenantId &&
@@ -190,23 +223,19 @@ namespace ArthaNiti.Infrastructure.Services
                     x.GSTRegistrationId != id);
 
             if (gstinExists)
-            {
                 throw new InvalidOperationException(
                     "This GSTIN is already registered for this tenant.");
-            }
 
-            // Validate client
             var clientExists = await _context.Clients
                 .AnyAsync(x =>
                     x.Id == dto.ClientId &&
                     x.TenantId == tenantId &&
-                    //x.IsActive &&
                     !x.IsDeleted);
 
             if (!clientExists)
-                throw new ArgumentException("Select a valid active client.");
+                throw new ArgumentException(
+                    "Select a valid active client.");
 
-            // Validate state
             var stateExists = await _context.States
                 .AnyAsync(x =>
                     x.StateId == dto.StateId &&
@@ -214,41 +243,63 @@ namespace ArthaNiti.Infrastructure.Services
                     !x.IsDeleted);
 
             if (!stateExists)
-                throw new ArgumentException("Select a valid active state.");
+                throw new ArgumentException(
+                    "Select a valid active state.");
 
             registration.ClientId = dto.ClientId;
+
             registration.GSTIN = gstin;
             registration.LegalName = legalName;
-            registration.TradeName = dto.TradeName?.Trim();
 
-            registration.RegistrationType = dto.RegistrationType.Trim();
+            registration.TradeName =
+                string.IsNullOrWhiteSpace(dto.TradeName)
+                    ? null
+                    : dto.TradeName.Trim();
+
+            registration.RegistrationType = registrationType;
             registration.RegistrationDate = dto.RegistrationDate;
             registration.StateId = dto.StateId;
 
             registration.IsComposition = dto.IsComposition;
+
             registration.IsReverseChargeApplicable =
                 dto.IsReverseChargeApplicable;
 
-            registration.FilingFrequency = dto.FilingFrequency?.Trim();
+            registration.FilingFrequency =
+                string.IsNullOrWhiteSpace(dto.FilingFrequency)
+                    ? null
+                    : dto.FilingFrequency.Trim();
 
             registration.IsPrimary = dto.IsPrimary;
-            registration.Status = dto.Status.Trim();
+            registration.Status = status;
 
             registration.UpdatedAt = DateTime.Now;
             registration.UpdatedBy = userId;
 
-            await _context.SaveChangesAsync();
+            try
+            {
+                await _context.SaveChangesAsync();
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Database error while updating GST registration ID {Id}",
+                    id);
+
+                throw new InvalidOperationException(
+                    "Database error while updating GST registration: " +
+                    (ex.InnerException?.Message ?? ex.Message),
+                    ex);
+            }
 
             return MapToResponse(registration);
         }
 
-        // ==========================================
         // SOFT DELETE GST REGISTRATION
-        // ==========================================
-
         public async Task<bool> DeleteAsync(
-            long id,
-            long tenantId,
+            int id,
+            int tenantId,
             string? userId)
         {
             var registration = await _context.ClientGSTRegistrations
@@ -271,10 +322,7 @@ namespace ArthaNiti.Infrastructure.Services
             return true;
         }
 
-        // ==========================================
         // PRIVATE: RESPONSE MAPPING
-        // ==========================================
-
         private static ClientGSTRegistrationResponseDto MapToResponse(
             ClientGSTRegistration registration)
         {
@@ -294,6 +342,7 @@ namespace ArthaNiti.Infrastructure.Services
                 StateId = registration.StateId,
 
                 IsComposition = registration.IsComposition,
+
                 IsReverseChargeApplicable =
                     registration.IsReverseChargeApplicable,
 
