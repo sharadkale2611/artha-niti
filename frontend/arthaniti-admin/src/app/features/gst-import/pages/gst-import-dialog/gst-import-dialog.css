@@ -1,0 +1,550 @@
+
+/* ==============================
+   HOST
+============================== */
+:host {
+  display: block;
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100%;
+  height: 100%;
+  z-index: 2147483647 !important;
+  pointer-events: none;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* ==============================
+   OVERLAY
+============================== */
+.dialog-overlay {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100%;
+  height: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+
+  display: grid;
+  place-items: center;
+
+  padding: 30px;
+
+  background: rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(3px);
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  z-index: 2147483647 !important;
+  pointer-events: auto;
+}
+
+/* ==============================
+   MAIN DIALOG
+============================== */
+.dialog-container {
+  position: relative;
+
+  width: min(1080px, 100%);
+  max-width: 1080px;
+
+  max-height: calc(100vh - 60px);
+  max-height: calc(100dvh - 60px);
+
+  display: flex;
+  flex-direction: column;
+
+  overflow: hidden;
+
+  border: 1px solid #e1e7f0;
+  border-radius: 20px;
+
+  background: #ffffff;
+  color: #10213b;
+
+  box-shadow: 0 20px 60px rgba(15, 23, 42, 0.20);
+
+  animation: dialogSlideIn 0.2s ease-out;
+}
+
+/* ==============================
+   HEADER
+============================== */
+.dialog-header {
+  flex-shrink: 0;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+
+  gap: 20px;
+
+  padding: 35px 40px 20px;
+
+  background: #ffffff;
+}
+
+.dialog-header h3 {
+  margin: 0 0 10px;
+
+  font-size: 34px;
+  font-weight: 500;
+  line-height: 1.25;
+
+  color: #10213b;
+}
+
+.dialog-header p {
+  margin: 0;
+
+  font-size: 18px;
+  line-height: 1.5;
+
+  color: #718096;
+}
+
+/* CLOSE BUTTON */
+.close-button {
+  flex-shrink: 0;
+
+  width: 50px;
+  height: 50px;
+
+  display: flex;
+  justify-content: center;
+  align-items: center;
+
+  border: none;
+  border-radius: 12px;
+
+  background: #f5f6f8;
+  color: #111827;
+
+  font-size: 32px;
+  line-height: 1;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.close-button:hover {
+  background: #e8edf5;
+}
+
+.close-button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* ==============================
+   FORM
+============================== */
+.dialog-container form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* ==============================
+   DIALOG BODY
+============================== */
+.dialog-body {
+  flex: 1;
+  min-height: 0;
+
+  padding: 20px 40px 30px;
+
+  overflow-y: auto;
+  overflow-x: hidden;
+
+  overscroll-behavior: contain;
+}
+
+/* ==============================
+   TWO COLUMN GRID
+============================== */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+
+  column-gap: 24px;
+  row-gap: 24px;
+}
+
+/* FULL WIDTH */
+.form-group.full-width {
+  grid-column: 1 / -1;
+}
+
+/* ==============================
+   FORM GROUP
+============================== */
+.form-group {
+  display: flex;
+  flex-direction: column;
+
+  gap: 9px;
+  min-width: 0;
+}
+
+.form-group label {
+  font-size: 16px;
+  font-weight: 600;
+
+  color: #26364a;
+}
+
+.form-group label span,
+.required-note span {
+  color: #e53935;
+}
+
+/* ==============================
+   INPUT / SELECT / TEXTAREA
+============================== */
+.form-control {
+  width: 100%;
+  min-width: 0;
+
+  min-height: 56px;
+  padding: 14px 17px;
+
+  border: 1px solid #d5dce8;
+  border-radius: 11px;
+
+  background: #ffffff;
+  color: #10213b;
+
+  font-family: inherit;
+  font-size: 16px;
+
+  outline: none;
+
+  transition: border-color 0.2s ease,
+              box-shadow 0.2s ease;
+}
+
+.form-control:focus {
+  border-color: #3159b7;
+  box-shadow: 0 0 0 3px rgba(49, 89, 183, 0.10);
+}
+
+.form-control:read-only {
+  background: #f8fafc;
+  cursor: default;
+}
+
+textarea.form-control {
+  min-height: 100px;
+  resize: vertical;
+}
+
+/* ==============================
+   FILE UPLOAD
+============================== */
+.file-upload-box {
+  position: relative;
+
+  min-height: 120px;
+
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+
+  gap: 10px;
+
+  padding: 18px;
+
+  border: 2px dashed #cbd5e1;
+  border-radius: 11px;
+
+  background: #f8fafc;
+  text-align: center;
+}
+
+.file-upload-box input[type="file"] {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+  overflow: hidden;
+}
+
+.browse-btn {
+  display: inline-flex !important;
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  padding: 11px 20px;
+
+  border: 1px solid #3159b7;
+  border-radius: 8px;
+
+  background: #3159b7;
+  color: #ffffff !important;
+
+  font-size: 14px !important;
+  cursor: pointer;
+}
+
+.browse-btn:hover {
+  background: #244797;
+}
+
+.file-upload-box small,
+.helper-text {
+  font-size: 12px;
+  color: #718096;
+}
+
+/* SELECTED FILE */
+.selected-file {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 10px;
+
+  margin-top: 10px;
+  padding: 11px 13px;
+
+  border: 1px solid #dbe4f0;
+  border-radius: 8px;
+
+  background: #f8fafc;
+  font-size: 13px;
+
+  overflow-wrap: anywhere;
+}
+
+.remove-file-btn {
+  flex-shrink: 0;
+
+  border: none;
+  background: transparent;
+
+  color: #dc3545;
+  font-weight: 600;
+
+  cursor: pointer;
+}
+
+/* ==============================
+   CHECKBOX
+============================== */
+.checkbox-group {
+  padding: 12px 0;
+}
+
+.checkbox-group label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+
+  font-size: 15px;
+  cursor: pointer;
+}
+
+.checkbox-group input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+
+  accent-color: #3159b7;
+  cursor: pointer;
+}
+
+/* ==============================
+   FOOTER
+============================== */
+.dialog-footer {
+  flex-shrink: 0;
+
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+
+  gap: 15px;
+
+  padding: 20px 40px;
+
+  border-top: 1px solid #e8edf3;
+  background: #ffffff;
+}
+
+.required-note {
+  font-size: 13px;
+  color: #718096;
+}
+
+.footer-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+}
+
+/* FOOTER BUTTONS */
+.cancel-btn,
+.save-btn {
+  min-height: 46px;
+  padding: 11px 24px;
+
+  border-radius: 9px;
+
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.cancel-btn {
+  border: 1px solid #d5dce8;
+  background: #ffffff;
+  color: #334155;
+}
+
+.cancel-btn:hover {
+  background: #f1f5f9;
+}
+
+.save-btn {
+  border: 1px solid #3159b7;
+  background: #3159b7;
+  color: #ffffff;
+}
+
+.save-btn:hover {
+  background: #244797;
+}
+
+.cancel-btn:disabled,
+.save-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* ==============================
+   SCROLLBAR
+============================== */
+.dialog-body::-webkit-scrollbar {
+  width: 8px;
+}
+
+.dialog-body::-webkit-scrollbar-thumb {
+  background: #a0a0a0;
+  border-radius: 10px;
+}
+
+.dialog-body::-webkit-scrollbar-track {
+  background: #f1f1f1;
+}
+
+/* ==============================
+   ANIMATION
+============================== */
+@keyframes dialogSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* ==============================
+   TABLET RESPONSIVE
+============================== */
+@media (max-width: 768px) {
+  .dialog-overlay {
+    padding: 15px;
+  }
+
+  .dialog-container {
+    width: 100%;
+    max-height: calc(100dvh - 30px);
+  }
+
+  .dialog-header {
+    padding: 25px 22px 15px;
+  }
+
+  .dialog-header h3 {
+    font-size: 26px;
+  }
+
+  .dialog-body {
+    padding: 20px 22px;
+  }
+
+  .dialog-footer {
+    padding: 15px 22px;
+  }
+
+  .form-grid {
+    column-gap: 15px;
+    row-gap: 18px;
+  }
+}
+
+/* ==============================
+   MOBILE RESPONSIVE
+============================== */
+@media (max-width: 550px) {
+  .dialog-overlay {
+    padding: 10px;
+  }
+
+  .dialog-container {
+    max-height: calc(100dvh - 20px);
+  }
+
+  .dialog-header {
+    padding: 20px 16px 12px;
+  }
+
+  .dialog-header h3 {
+    font-size: 22px;
+  }
+
+  .dialog-header p {
+    font-size: 14px;
+  }
+
+  .dialog-body {
+    padding: 16px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .dialog-footer {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 14px 16px;
+  }
+
+  .required-note {
+    text-align: left;
+  }
+
+  .footer-actions {
+    width: 100%;
+  }
+
+  .footer-actions button {
+    flex: 1;
+  }
+}

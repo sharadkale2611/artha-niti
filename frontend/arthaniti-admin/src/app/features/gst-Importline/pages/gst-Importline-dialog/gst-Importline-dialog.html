@@ -1,5 +1,5 @@
 
-<div class="dialog-overlay" (click)="closeDialog()">
+<div class="dialog-overlay" >
 
   <div
     class="dialog-container"
@@ -60,7 +60,7 @@
 
         <div class="form-grid">
 
-          <div class="form-group">
+          <!-- <div class="form-group">
 
             <label>
               GST Import ID <span class="required">*</span>
@@ -75,7 +75,39 @@
               min="1"
               [readonly]="mode === 'view'">
 
-          </div>
+          </div> -->
+          <div class="form-group">
+    <label>
+    GST Import ID <span class="required">*</span>
+  </label>
+
+  <select
+    name="gstImportId"
+    class="form-control"
+    [(ngModel)]="formData.gstImportId"
+    required
+    [disabled]="mode === 'view' || isLoadingImports">
+
+    <option [ngValue]="0" disabled>
+      {{ isLoadingImports ? 'Loading...' : 'Select GST Import ID' }}
+    </option>
+
+    <option
+      *ngFor="let item of gstImports"
+      [ngValue]="item.gstImportId">
+
+      {{ item.gstImportId }}
+
+    </option>
+
+  </select>
+
+  <small class="text-danger"
+    *ngIf="!isLoadingImports && gstImports.length === 0">
+    No GST Imports available.
+  </small>
+
+</div>
 
           <div class="form-group">
 

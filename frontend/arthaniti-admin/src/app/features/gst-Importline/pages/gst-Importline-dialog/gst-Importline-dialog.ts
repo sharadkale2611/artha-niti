@@ -4,7 +4,8 @@ import {
   EventEmitter,
   Input,
   Output,
-  OnChanges
+  OnChanges,
+  OnInit
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
@@ -19,6 +20,14 @@ import {
   GSTImportLineService
 } from '../../../../core/services/gst-Importline.service';
 
+import {
+  GSTImportResponseDto
+} from '../../../../core/models/gst-import.model';
+
+import {
+  GSTImportService
+} from '../../../../core/services/gst-import.service';
+
 @Component({
   selector: 'app-gst-import-line-dialog',
   standalone: true,
@@ -26,7 +35,7 @@ import {
   templateUrl: './gst-Importline-dialog.html',
   styleUrls: ['./gst-Importline-dialog.css']
 })
-export class GSTImportLineDialogComponent implements OnChanges {
+export class GSTImportLineDialogComponent implements OnChanges, OnInit {
 
   @Input() mode: 'add' | 'edit' | 'view' = 'add';
   @Input() line: GSTImportLine | null = null;
@@ -34,14 +43,68 @@ export class GSTImportLineDialogComponent implements OnChanges {
   @Output() closed = new EventEmitter<void>();
   @Output() saved = new EventEmitter<void>();
 
+  // GST Imports dropdown
+  gstImports: GSTImportResponseDto[] = [];
+
+  isLoadingImports = false;
   isSaving = false;
   errorMessage = '';
 
   formData: GSTImportLineCreate = this.getEmptyForm();
 
   constructor(
-    private gstImportLineService: GSTImportLineService
+    private gstImportLineService: GSTImportLineService,
+    private gstImportService: GSTImportService
   ) {}
+
+  ngOnInit(): void {
+    this.loadGSTImports();
+  }
+
+  // LOAD GST IMPORTS
+  loadGSTImports(): void {
+
+    this.isLoadingImports = true;
+
+    this.gstImportService.getAll().subscribe({
+
+      next: response => {
+
+        this.gstImports = response || [];
+
+        console.log('GST Imports Loaded:', this.gstImports);
+
+        // Ensure currently selected ID is available in edit/view
+        if (
+          this.formData.gstImportId > 0 &&
+          !this.gstImports.some(
+            item => item.gstImportId === this.formData.gstImportId
+          )
+        ) {
+          console.warn(
+            'Selected GST Import ID is not present in the dropdown:',
+            this.formData.gstImportId
+          );
+        }
+
+        this.isLoadingImports = false;
+      },
+
+      error: error => {
+
+        console.error('Error loading GST Imports:', error);
+
+        this.gstImports = [];
+        this.isLoadingImports = false;
+
+        this.errorMessage =
+          error?.error?.message ||
+          error?.message ||
+          'Unable to load GST Imports.';
+      }
+
+    });
+  }
 
   ngOnChanges(): void {
 
@@ -73,7 +136,9 @@ export class GSTImportLineDialogComponent implements OnChanges {
       };
 
     } else {
+
       this.formData = this.getEmptyForm();
+
     }
 
     this.calculateTotal();
@@ -81,6 +146,7 @@ export class GSTImportLineDialogComponent implements OnChanges {
     this.isSaving = false;
   }
 
+  // EMPTY FORM
   getEmptyForm(): GSTImportLineCreate {
 
     return {
@@ -105,6 +171,7 @@ export class GSTImportLineDialogComponent implements OnChanges {
     };
   }
 
+  // CALCULATE TOTAL
   calculateTotal(): void {
 
     const taxable = Number(this.formData.taxableValue || 0);
@@ -118,12 +185,16 @@ export class GSTImportLineDialogComponent implements OnChanges {
     );
   }
 
+  // CLOSE DIALOG
   closeDialog(): void {
+
     if (!this.isSaving) {
       this.closed.emit();
     }
+
   }
 
+  // SAVE GST IMPORT LINE
   save(): void {
 
     if (this.mode === 'view' || this.isSaving) {
@@ -133,7 +204,7 @@ export class GSTImportLineDialogComponent implements OnChanges {
     this.errorMessage = '';
 
     if (this.formData.gstImportId <= 0) {
-      this.errorMessage = 'Please enter a valid GST Import ID.';
+      this.errorMessage = 'Please select a GST Import ID.';
       return;
     }
 
@@ -155,7 +226,13 @@ export class GSTImportLineDialogComponent implements OnChanges {
       this.formData.cessAmount
     ];
 
-    if (amounts.some(amount => !Number.isFinite(Number(amount)) || Number(amount) < 0)) {
+    if (
+      amounts.some(
+        amount =>
+          !Number.isFinite(Number(amount)) ||
+          Number(amount) < 0
+      )
+    ) {
       this.errorMessage = 'Please enter valid non-negative amounts.';
       return;
     }
@@ -185,7 +262,7 @@ export class GSTImportLineDialogComponent implements OnChanges {
 
     request.subscribe({
 
-      next: (response) => {
+      next: response => {
 
         this.isSaving = false;
 
@@ -195,9 +272,10 @@ export class GSTImportLineDialogComponent implements OnChanges {
           this.errorMessage =
             response.message || 'Unable to save GST Import Line.';
         }
+
       },
 
-      error: (error) => {
+      error: error => {
 
         this.isSaving = false;
 
@@ -207,8 +285,10 @@ export class GSTImportLineDialogComponent implements OnChanges {
           error?.error?.message ||
           error?.error?.title ||
           'Something went wrong while saving GST Import Line.';
+
       }
 
     });
+
   }
 }

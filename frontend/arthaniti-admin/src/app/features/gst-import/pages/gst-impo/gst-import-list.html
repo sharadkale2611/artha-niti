@@ -1,0 +1,632 @@
+
+<div class="gst-import-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <h2>GST Import Management</h2>
+      <p>Manage GST data imports and track import records</p>
+    </div>
+    <div class="breadcrumb">
+      <span>⌂</span> / GST Import
+    </div>
+  </div>
+
+  <!-- LOADING -->
+  <div *ngIf="isLoading" class="loading">
+    Loading GST Import records...
+  </div>
+
+  <ng-container *ngIf="!isLoading">
+
+    <!-- SUMMARY CARDS -->
+    <div class="gst-summary">
+      <div class="summary-card">
+        <div class="summary-icon">▤</div>
+        <div>
+          <small>Total Imports</small>
+          <h3>{{ totalImports }}</h3>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-icon success">✓</div>
+        <div>
+          <small>Successful Imports</small>
+          <h3>{{ successfulImports }}</h3>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-icon warning">◷</div>
+        <div>
+          <small>Pending Imports</small>
+          <h3>{{ pendingImports }}</h3>
+        </div>
+      </div>
+
+      <div class="summary-card">
+        <div class="summary-icon danger">✕</div>
+        <div>
+          <small>Failed Imports</small>
+          <h3>{{ failedImports }}</h3>
+        </div>
+      </div>
+    </div>
+
+    <!-- REGISTRATION LIST -->
+    <div class="content-card">
+
+      <div class="section-heading">
+        <span></span>
+        <h3>GST Import Registration List</h3>
+      </div>
+
+      <!-- TOOLBAR -->
+      <div class="table-toolbar">
+        <div class="search-box">
+          <input
+            type="text"
+            placeholder="Search file name, import type, status..."
+            [(ngModel)]="searchText"
+            (input)="searchGSTImport()">
+        </div>
+
+        <button
+          type="button"
+          class="add-btn"
+          (click)="openAddDialog()">
+          + Add GST Import
+        </button>
+      </div>
+
+      <!-- TABLE -->
+      <div class="table-responsive">
+        <table class="data-table">
+
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>File Name</th>
+              <th>Client Name</th>
+              <th>Import Type</th>
+              <th>Return Period</th>
+              <th>Total Records</th>
+              <th>Success</th>
+              <th>Failed</th>
+              <th>Import Status</th>
+              <th>Imported At</th>
+              <th>Status</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            <tr *ngFor="let item of filteredGSTImports; let i = index">
+              <td>{{ i + 1 }}</td>
+              <td><strong>{{ item.fileName }}</strong></td>
+              <td>{{ getClientName(item.clientId) }}</td>
+              <td>{{ item.importType }}</td>
+              <td>{{ item.returnPeriod || '-' }}</td>
+              <td>{{ item.totalRecords }}</td>
+              <td class="success-text">{{ item.successRecords }}</td>
+              <td class="danger-text">{{ item.failedRecords }}</td>
+
+              <td>
+                <span
+                  class="status-badge"
+                  [ngClass]="{
+                    'success':
+                      (item.importStatus || '').toLowerCase() === 'completed' ||
+                      (item.importStatus || '').toLowerCase() === 'success',
+                    'pending':
+                      (item.importStatus || '').toLowerCase() === 'pending',
+                    'failed':
+                      (item.importStatus || '').toLowerCase() === 'failed'
+                  }">
+                  {{ item.importStatus }}
+                </span>
+              </td>
+
+              <td>
+                {{
+                  item.importedAt
+                    ? (item.importedAt | date:'dd MMM yyyy')
+                    : '-'
+                }}
+              </td>
+
+              <td>
+                <span
+                  class="status-badge"
+                  [class.inactive]="!item.isActive">
+                  {{ item.isActive ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+
+              <td>
+                <div class="action-buttons">
+                  <button
+                    type="button"
+                    class="view-btn"
+                    title="View Details"
+                    (click)="viewDetails(item)">
+                    👁
+                  </button>
+
+                  <button
+                    type="button"
+                    class="edit-btn"
+                    title="Edit"
+                    (click)="openEditDialog(item)">
+                    ✎
+                  </button>
+
+                  <button
+                    type="button"
+                    class="delete-btn"
+                    title="Delete"
+                    (click)="deleteGSTImport(item)">
+                    🗑
+                  </button>
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="filteredGSTImports.length === 0">
+              <td colspan="12" class="empty-table">
+                No GST Import records found.
+              </td>
+            </tr>
+          </tbody>
+
+        </table>
+      </div>
+
+      <div class="table-footer">
+        Showing {{ filteredGSTImports.length }} of
+        {{ gstImports.length }} records
+      </div>
+
+    </div>
+  </ng-container>
+
+  <!-- ADD / EDIT DIALOG -->
+  <div
+    class="modal-overlay"
+    *ngIf="showDialog"
+    (click)="closeDialog()">
+
+    <div
+      class="modal-container"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>
+            {{ selectedGSTImport ? 'Edit GST Import' : 'Import GST Data' }}
+          </h2>
+          <p>Import GST data and maintain import records</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-btn"
+          [disabled]="isSaving"
+          (click)="closeDialog()">
+          ×
+        </button>
+      </div>
+
+      <form #gstForm="ngForm" (ngSubmit)="saveGSTImport()">
+
+        <div class="modal-body">
+
+          <!-- CLIENT DROPDOWN -->
+          <div class="form-group">
+            <label>Client Name <span>*</span></label>
+
+            <select
+              name="clientId"
+              [(ngModel)]="gstImportForm.clientId"
+              (ngModelChange)="onClientChange($event)"
+              required>
+
+              <option [ngValue]="0" disabled>
+                {{ loadingClients ? 'Loading clients...' : 'Select Client' }}
+              </option>
+
+              <option
+                *ngFor="let client of clients"
+                [ngValue]="client.id">
+                {{ client.fileNo }} - {{ client.name }}
+              </option>
+            </select>
+
+            <small class="error-text" *ngIf="clientError">
+              {{ clientError }}
+            </small>
+          </div>
+
+          <!-- GST REGISTRATION DROPDOWN -->
+          <div class="form-group">
+            <label>GST Registration <span>*</span></label>
+
+            <select
+              name="gstRegistrationId"
+              [(ngModel)]="gstImportForm.gstRegistrationId"
+              required
+              [disabled]="!gstImportForm.clientId || loadingRegistrations">
+
+              <option [ngValue]="0" disabled>
+                {{
+                  loadingRegistrations
+                    ? 'Loading registrations...'
+                    : 'Select GST Registration'
+                }}
+              </option>
+
+              <option
+                *ngFor="let registration of gstRegistrations"
+                [ngValue]="registration.gstRegistrationId">
+
+                {{ registration.gstin }} - {{ registration.legalName }}
+                {{ registration.isPrimary ? '(Primary)' : '' }}
+
+              </option>
+            </select>
+
+            <small class="error-text" *ngIf="registrationError">
+              {{ registrationError }}
+            </small>
+          </div>
+
+          <!-- IMPORT TYPE -->
+          <div class="form-group">
+            <label>Import Type <span>*</span></label>
+
+            <select
+              name="importType"
+              [(ngModel)]="gstImportForm.importType"
+              required>
+
+              <option value="">Select Import Type</option>
+              <option value="GSTR1">GSTR-1</option>
+              <option value="GSTR2A">GSTR-2A</option>
+              <option value="GSTR2B">GSTR-2B</option>
+              <option value="GSTR3B">GSTR-3B</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+
+          <!-- RETURN PERIOD -->
+          <div class="form-group">
+            <label>Return Period</label>
+            <input
+              type="text"
+              name="returnPeriod"
+              [(ngModel)]="gstImportForm.returnPeriod"
+              placeholder="Example: 2026-12">
+          </div>
+
+          <!-- FILE NAME -->
+          <div class="form-group">
+            <label>File Name <span>*</span></label>
+            <input
+              type="text"
+              name="fileName"
+              [(ngModel)]="gstImportForm.fileName"
+              readonly
+              required
+              placeholder="Choose GST file">
+          </div>
+
+          <!-- FILE PICKER -->
+          <div class="form-group">
+            <label>Select GST File <span>*</span></label>
+
+            <div class="file-upload-box">
+              <input
+                type="file"
+                id="gstFile"
+                accept=".json,.xls,.xlsx"
+                (change)="onFileSelected($event)">
+
+              <label for="gstFile" class="browse-btn">
+                <span>☁</span>
+                Browse Files
+              </label>
+
+              <small>Supported: JSON, XLS, XLSX (Max 15 MB)</small>
+            </div>
+
+            <div class="selected-file" *ngIf="selectedFile">
+              <div class="file-info">
+                <span class="file-icon">📄</span>
+                <div>
+                  <strong>{{ selectedFile.name }}</strong>
+                  <small>{{ selectedFileSize }}</small>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                class="remove-file-btn"
+                title="Remove file"
+                (click)="removeSelectedFile()">
+                ×
+              </button>
+            </div>
+
+            <small
+              class="existing-file-note"
+              *ngIf="selectedGSTImport && !selectedFile">
+              Existing file: {{ gstImportForm.fileName }}
+              (Choose another file to replace it)
+            </small>
+          </div>
+
+          <!-- FILE HASH -->
+          <div class="form-group">
+            <label>File Hash</label>
+            <input
+              type="text"
+              name="fileHash"
+              [(ngModel)]="gstImportForm.fileHash"
+              placeholder="Enter file hash">
+          </div>
+
+          <!-- IMPORTED BY -->
+          <div class="form-group">
+            <label>Imported By</label>
+            <input
+              type="text"
+              name="importedBy"
+              [(ngModel)]="gstImportForm.importedBy"
+              placeholder="Enter user name">
+          </div>
+
+          <!-- TOTAL RECORDS -->
+          <div class="form-group">
+            <label>Total Records</label>
+            <input
+              type="number"
+              name="totalRecords"
+              [(ngModel)]="gstImportForm.totalRecords"
+              readonly
+              placeholder="Automatically calculated">
+          </div>
+
+          <!-- SUCCESS RECORDS -->
+          <div class="form-group">
+            <label>Success Records</label>
+            <input
+              type="number"
+              name="successRecords"
+              [(ngModel)]="gstImportForm.successRecords"
+              (ngModelChange)="calculateTotalRecords()"
+              min="0"
+              step="1"
+              placeholder="Enter success records">
+          </div>
+
+          <!-- FAILED RECORDS -->
+          <div class="form-group">
+            <label>Failed Records</label>
+            <input
+              type="number"
+              name="failedRecords"
+              [(ngModel)]="gstImportForm.failedRecords"
+              (ngModelChange)="calculateTotalRecords()"
+              min="0"
+              step="1"
+              placeholder="Enter failed records">
+          </div>
+
+          <!-- IMPORT STATUS -->
+          <div class="form-group">
+            <label>Import Status</label>
+            <select
+              name="importStatus"
+              [(ngModel)]="gstImportForm.importStatus"
+              required>
+              <option value="Pending">Pending</option>
+              <option value="Success">Success</option>
+              <option value="Completed">Completed</option>
+              <option value="Failed">Failed</option>
+            </select>
+          </div>
+
+          <!-- ERROR MESSAGE -->
+          <div class="form-group full-width">
+            <label>Error Message</label>
+            <textarea
+              name="errorMessage"
+              [(ngModel)]="gstImportForm.errorMessage"
+              rows="3"
+              placeholder="Enter error message if any">
+            </textarea>
+          </div>
+
+          <!-- ACTIVE -->
+          <div class="form-group full-width checkbox-group">
+            <label class="checkbox-label">
+              <input
+                type="checkbox"
+                name="isActive"
+                [(ngModel)]="gstImportForm.isActive">
+              Active
+            </label>
+          </div>
+
+        </div>
+
+        <!-- FOOTER -->
+        <div class="modal-footer">
+          <div class="required-note">
+            <span>*</span> Required fields
+          </div>
+
+          <div class="footer-actions">
+            <button
+              type="button"
+              class="cancel-btn"
+              [disabled]="isSaving"
+              (click)="closeDialog()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="save-btn"
+              [disabled]="gstForm.invalid || isSaving">
+              {{
+                isSaving
+                  ? 'Saving...'
+                  : (selectedGSTImport
+                      ? 'Update GST Import'
+                      : 'Save GST Import')
+              }}
+            </button>
+          </div>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <!-- VIEW DETAILS DIALOG -->
+  <div
+    class="modal-overlay"
+    *ngIf="showDetailsDialog && selectedGSTImport"
+    (click)="closeDetailsDialog()">
+
+    <div
+      class="modal-container details-container"
+      (click)="$event.stopPropagation()">
+
+      <div class="modal-header">
+        <div>
+          <h2>GST Import Details</h2>
+          <p>Complete GST import information</p>
+        </div>
+
+        <button
+          type="button"
+          class="close-btn"
+          (click)="closeDetailsDialog()">
+          ×
+        </button>
+      </div>
+
+      <div class="details-body">
+
+        <div class="detail-item">
+          <label>GST Import ID</label>
+          <strong>{{ selectedGSTImport.gstImportId }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Tenant ID</label>
+          <strong>{{ selectedGSTImport.tenantId }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Client Name</label>
+          <strong>
+            {{ getClientName(selectedGSTImport.clientId) }}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <label>GST Registration ID</label>
+          <strong>{{ selectedGSTImport.gstRegistrationId }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>File Name</label>
+          <strong>{{ selectedGSTImport.fileName }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>File Path</label>
+          <strong>{{ selectedGSTImport.filePath || '-' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Import Type</label>
+          <strong>{{ selectedGSTImport.importType }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Return Period</label>
+          <strong>{{ selectedGSTImport.returnPeriod || '-' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Imported By</label>
+          <strong>{{ selectedGSTImport.importedBy || '-' }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Total Records</label>
+          <strong>{{ selectedGSTImport.totalRecords }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Success Records</label>
+          <strong class="success-text">
+            {{ selectedGSTImport.successRecords }}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Failed Records</label>
+          <strong class="danger-text">
+            {{ selectedGSTImport.failedRecords }}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Import Status</label>
+          <strong>{{ selectedGSTImport.importStatus }}</strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Imported At</label>
+          <strong>
+            {{
+              selectedGSTImport.importedAt
+                ? (selectedGSTImport.importedAt | date:'dd MMM yyyy, h:mm a')
+                : '-'
+            }}
+          </strong>
+        </div>
+
+        <div class="detail-item">
+          <label>Active Status</label>
+          <strong>
+            {{ selectedGSTImport.isActive ? 'Active' : 'Inactive' }}
+          </strong>
+        </div>
+
+        <div class="detail-item full-width">
+          <label>Error Message</label>
+          <strong>{{ selectedGSTImport.errorMessage || '-' }}</strong>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+        <button
+          type="button"
+          class="cancel-btn"
+          (click)="closeDetailsDialog()">
+          Close
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+</div>

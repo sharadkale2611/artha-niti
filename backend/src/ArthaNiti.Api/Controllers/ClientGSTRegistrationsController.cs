@@ -180,7 +180,45 @@ namespace ArthaNiti.Api.Controllers
                     Failure("Unable to delete GST registration."));
             }
         }
+        // GET: api/ClientGSTRegistrations/client/3
+        [HttpGet("client/{clientId:int}")]
+        public async Task<IActionResult> GetByClientId(int clientId)
+        {
+            try
+            {
+                if (clientId <= 0)
+                {
+                    return BadRequest(Failure("Invalid Client ID."));
+                }
 
+                var registrations = await _service.GetAllAsync(GetTenantId());
+
+                var result = registrations
+                    .Where(x => x.ClientId == clientId
+                             && !x.IsDeleted
+                             && x.IsActive)
+                    .ToList();
+
+                return Ok(Success(
+                    result,
+                    "GST registrations retrieved successfully."));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(Failure(ex.Message));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "GST registrations retrieval failed for Client ID {ClientId}.",
+                    clientId);
+
+                return StatusCode(
+                    StatusCodes.Status500InternalServerError,
+                    Failure("Unable to retrieve GST registrations."));
+            }
+        }
         private string GetUserId()
         {
             var userId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;

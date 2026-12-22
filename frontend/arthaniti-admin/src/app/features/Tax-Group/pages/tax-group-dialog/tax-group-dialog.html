@@ -1,0 +1,278 @@
+
+<div class="dialog-backdrop" (click)="close()">
+
+  <section
+    class="tax-dialog"
+    role="dialog"
+    aria-modal="true"
+    [attr.aria-label]="dialogTitle"
+    (click)="$event.stopPropagation()">
+
+    <!-- Header -->
+    <header class="dialog-header">
+      <div>
+        <span class="module-label">GST MANAGEMENT</span>
+        <h2>{{ dialogTitle }}</h2>
+        <p>{{ dialogSubtitle }}</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close dialog"
+        [disabled]="loading"
+        (click)="close()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </header>
+
+    <!-- Breadcrumb -->
+    <div class="dialog-breadcrumb">
+      <i class="bi bi-house-door"></i>
+      GST Management
+      <i class="bi bi-chevron-right"></i>
+      Tax Rates & Tax Groups
+      <i class="bi bi-chevron-right"></i>
+      <strong>{{ dialogTitle }}</strong>
+    </div>
+
+    <!-- Form Content -->
+    <div class="dialog-body">
+
+      @if (error) {
+        <div class="alert alert-danger" role="alert">
+          <i class="bi bi-exclamation-circle"></i>
+          {{ error }}
+        </div>
+      }
+
+      <form #taxGroupForm="ngForm" (ngSubmit)="save()">
+
+        <!-- Basic Information -->
+        <section class="form-section">
+
+          <div class="section-heading">
+            <div>
+              <h3>Basic Group Information</h3>
+              <p>Enter the basic details of your tax group.</p>
+            </div>
+            <i class="bi bi-card-text section-icon"></i>
+          </div>
+
+          <div class="form-grid">
+
+            <!-- Group Name -->
+            <div class="form-field">
+              <label for="groupName">
+                Tax Group Name <span class="required">*</span>
+              </label>
+
+              <input
+                type="text"
+                id="groupName"
+                name="groupName"
+                class="form-control"
+                placeholder="e.g. Residential Tax"
+                [(ngModel)]="form.groupName"
+                maxlength="150"
+                required
+                [disabled]="isViewMode || loading"
+                #groupName="ngModel" />
+
+              @if (groupName.invalid && groupName.touched) {
+                <small class="field-error">
+                  Tax Group Name is required.
+                </small>
+              }
+            </div>
+
+            <!-- Description -->
+            <div class="form-field full-width">
+              <label for="description">Description</label>
+
+              <textarea
+                id="description"
+                name="description"
+                class="form-control description-input"
+                placeholder="Enter tax group description..."
+                [(ngModel)]="form.description"
+                maxlength="500"
+                [disabled]="isViewMode || loading"
+                rows="3">
+              </textarea>
+
+              <small class="field-hint">
+                Maximum 500 characters.
+              </small>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- Effective Dates and Settings -->
+        <section class="form-section">
+
+          <div class="section-heading">
+            <div>
+              <h3>Effective Dates & Settings</h3>
+              <p>Configure the validity period and status.</p>
+            </div>
+
+            <i class="bi bi-calendar-range section-icon"></i>
+          </div>
+
+          <div class="form-grid">
+
+            <!-- Effective From -->
+            <div class="form-field">
+              <label for="effectiveFrom">
+                Effective From
+              </label>
+
+              <input
+                type="date"
+                id="effectiveFrom"
+                name="effectiveFrom"
+                class="form-control"
+                [(ngModel)]="form.effectiveFrom"
+                [disabled]="isViewMode || loading" />
+            </div>
+
+            <!-- Effective To -->
+            <div class="form-field">
+              <label for="effectiveTo">Effective To</label>
+
+              <input
+                type="date"
+                id="effectiveTo"
+                name="effectiveTo"
+                class="form-control"
+                [(ngModel)]="form.effectiveTo"
+                [disabled]="isViewMode || loading" />
+
+              <small class="field-hint">
+                Leave blank for ongoing validity.
+              </small>
+            </div>
+
+            <!-- Status -->
+            <div class="form-field">
+              <label for="isActive">Status</label>
+
+              <select
+                id="isActive"
+                name="isActive"
+                class="form-select"
+                [(ngModel)]="form.isActive"
+                [disabled]="isViewMode || loading">
+
+                <option [ngValue]="true">Active (Enabled)</option>
+                <option [ngValue]="false">Inactive (Disabled)</option>
+
+              </select>
+            </div>
+
+          </div>
+
+        </section>
+
+        <!-- View Mode Audit Information -->
+        @if (isViewMode && group) {
+          <section class="form-section">
+
+            <div class="section-heading">
+              <div>
+                <h3>Audit Information</h3>
+                <p>Record creation and modification details.</p>
+              </div>
+              <i class="bi bi-clock-history section-icon"></i>
+            </div>
+
+            <div class="form-grid">
+
+              <div class="detail-item">
+                <span>Tax Group ID</span>
+                <strong>{{ group.taxGroupId }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Tenant ID</span>
+                <strong>{{ group.tenantId }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Created At</span>
+                <strong>{{ group.createdAt | date:'dd MMM yyyy, hh:mm a' }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Created By</span>
+                <strong>{{ group.createdBy || '—' }}</strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Updated At</span>
+                <strong>
+                  {{ group.updatedAt
+                    ? (group.updatedAt | date:'dd MMM yyyy, hh:mm a')
+                    : 'Not updated' }}
+                </strong>
+              </div>
+
+              <div class="detail-item">
+                <span>Updated By</span>
+                <strong>{{ group.updatedBy || '—' }}</strong>
+              </div>
+
+            </div>
+
+          </section>
+        }
+
+      </form>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="dialog-footer">
+
+      <div class="required-note">
+        <span>*</span> Required fields
+      </div>
+
+      <div class="footer-actions">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary cancel-button"
+          [disabled]="loading"
+          (click)="close()">
+          {{ isViewMode ? 'Close' : 'Cancel' }}
+        </button>
+
+        @if (!isViewMode) {
+          <button
+            type="button"
+            class="btn btn-primary save-button"
+            [disabled]="loading || !taxGroupForm.valid"
+            (click)="save()">
+
+            @if (loading) {
+              <span class="spinner-border spinner-border-sm"></span>
+              Saving...
+            } @else {
+              <i class="bi bi-check-lg"></i>
+              {{ mode === 'edit' ? 'Update Tax Group' : 'Save Tax Group' }}
+            }
+
+          </button>
+        }
+
+      </div>
+
+    </footer>
+
+  </section>
+
+</div>

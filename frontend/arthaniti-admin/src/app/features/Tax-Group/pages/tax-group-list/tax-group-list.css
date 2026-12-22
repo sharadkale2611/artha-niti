@@ -1,0 +1,546 @@
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+}
+
+.tax-groups-page {
+  padding: 20px;
+  color: #17243b;
+  background: #f8fafc;
+  min-height: 100%;
+}
+
+/* Header */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 20px;
+}
+
+.module-label {
+  display: block;
+  color: #64748b;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  margin-bottom: 7px;
+}
+
+.header-content h2 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: #17243b;
+  font-size: 25px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.header-content h2 i {
+  color: #475569;
+  font-size: 28px;
+}
+
+.header-content p {
+  color: #64748b;
+  font-size: 13px;
+  margin: 5px 0 0;
+}
+
+.add-button {
+  background: #3478ed;
+  border-color: #3478ed;
+  border-radius: 7px;
+  padding: 10px 17px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.add-button:hover {
+  background: #2563cf;
+  border-color: #2563cf;
+}
+
+/* Tabs */
+
+.module-tabs {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+  border-bottom: 1px solid #dce2ea;
+  margin-bottom: 19px;
+}
+
+.module-tab {
+  background: transparent;
+  border: none;
+  color: #475569;
+  padding: 12px 5px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  position: relative;
+}
+
+.module-tab.active {
+  color: #2563eb;
+  font-weight: 600;
+}
+
+.module-tab.active::after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: #3478ed;
+  border-radius: 3px 3px 0 0;
+}
+
+.tab-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 6px;
+  padding: 2px 7px;
+  background: #e8efff;
+  color: #2563eb;
+  border-radius: 20px;
+  font-size: 11px;
+}
+
+/* Summary Cards */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 13px;
+  margin-bottom: 19px;
+}
+
+.summary-card {
+  background: #fff;
+  border: 1px solid #dce2ea;
+  border-radius: 10px;
+  padding: 17px;
+  min-height: 95px;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.summary-card span {
+  font-size: 13px;
+  color: #475569;
+}
+
+.summary-card strong {
+  font-size: 19px;
+  font-weight: 700;
+  color: #111827;
+}
+
+.summary-card small {
+  color: #64748b;
+  font-size: 11px;
+}
+
+.text-success {
+  color: #15945c !important;
+}
+
+.text-warning {
+  color: #d18b17 !important;
+}
+
+/* Alerts */
+
+.alert {
+  border-radius: 8px;
+  font-size: 13px;
+  margin-bottom: 15px;
+}
+
+/* Table Card */
+
+.table-card {
+  background: #fff;
+  border: 1px solid #dce2ea;
+  border-radius: 11px;
+  padding: 13px;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+}
+
+/* Filters */
+
+.filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 14px;
+}
+
+.search-wrapper {
+  position: relative;
+  flex: 1 1 250px;
+  min-width: 180px;
+}
+
+.search-wrapper > i {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: #64748b;
+  font-size: 14px;
+  z-index: 1;
+}
+
+.search-input {
+  padding-left: 35px;
+  height: 37px;
+  font-size: 12px;
+  border-color: #cbd5e1;
+  border-radius: 7px;
+}
+
+.status-filter {
+  width: 155px;
+  height: 37px;
+  font-size: 12px;
+  border-color: #cbd5e1;
+  border-radius: 7px;
+}
+
+.clear-filter {
+  color: #2563eb;
+  font-size: 12px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.clear-filter:hover {
+  text-decoration: underline;
+}
+
+.filter-actions {
+  display: flex;
+  gap: 8px;
+  margin-left: auto;
+}
+
+.filter-actions .btn {
+  height: 37px;
+  font-size: 12px;
+  border-radius: 7px;
+}
+
+/* Table */
+
+.table-responsive {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.tax-groups-table {
+  width: 100%;
+  min-width: 720px;
+  margin-bottom: 0;
+  border-collapse: collapse;
+}
+
+.tax-groups-table thead th {
+  background: #f1f4f8;
+  color: #17243b;
+  font-size: 12px;
+  font-weight: 650;
+  padding: 12px 10px;
+  white-space: nowrap;
+  border-bottom: 1px solid #dce2ea;
+}
+
+.tax-groups-table tbody td {
+  padding: 12px 10px;
+  font-size: 12px;
+  color: #263449;
+  vertical-align: middle;
+  border-bottom: 1px solid #e5e9ef;
+}
+
+.tax-groups-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.tax-groups-table tbody tr:hover {
+  background: #f8faff;
+}
+
+.group-name {
+  color: #17243b;
+  font-weight: 600;
+}
+
+.description-cell {
+  max-width: 250px;
+}
+
+/* Status */
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.status-badge.active {
+  background: #d9f5e8;
+  color: #087443;
+}
+
+.status-badge.inactive {
+  background: #f1f3f5;
+  color: #64748b;
+}
+
+/* Action Buttons */
+
+.action-buttons {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+}
+
+.action-btn {
+  border: none;
+  background: transparent;
+  padding: 4px;
+  font-size: 15px;
+  color: #475569;
+  cursor: pointer;
+  transition: color 0.2s ease;
+}
+
+.view-btn:hover {
+  color: #2563eb;
+}
+
+.edit-btn:hover {
+  color: #0d9488;
+}
+
+.delete-btn {
+  color: #64748b;
+}
+
+.delete-btn:hover {
+  color: #dc2626;
+}
+
+.action-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* Empty State */
+
+.empty-state {
+  text-align: center;
+  padding: 35px 15px !important;
+  color: #64748b !important;
+  font-size: 13px;
+}
+
+.empty-state i {
+  display: block;
+  font-size: 28px;
+  margin-bottom: 8px;
+}
+
+.empty-state p {
+  margin: 0;
+}
+
+/* Footer and Pagination */
+
+.table-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  padding-top: 14px;
+  margin-top: 4px;
+  flex-wrap: wrap;
+}
+
+.pagination-info {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.pagination-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pagination-btn {
+  background: #fff;
+  border: 1px solid #dce2ea;
+  border-radius: 6px;
+  padding: 6px 11px;
+  font-size: 12px;
+  color: #475569;
+  cursor: pointer;
+}
+
+.pagination-btn:hover:not(:disabled) {
+  border-color: #3478ed;
+  color: #2563eb;
+}
+
+.pagination-btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.page-number {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 29px;
+  border: 1px solid #3478ed;
+  border-radius: 6px;
+  background: #eff5ff;
+  color: #2563eb;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.page-size {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.page-size label {
+  color: #64748b;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+.page-size select {
+  width: 70px;
+  font-size: 12px;
+  border-color: #dce2ea;
+}
+
+/* Responsive */
+
+@media (max-width: 1100px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .filter-actions {
+    margin-left: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .tax-groups-page {
+    padding: 14px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .header-content h2 {
+    font-size: 21px;
+  }
+
+  .add-button {
+    width: 100%;
+  }
+
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .summary-card {
+    padding: 13px;
+  }
+
+  .summary-card strong {
+    font-size: 16px;
+  }
+
+  .filter-bar {
+    align-items: stretch;
+  }
+
+  .search-wrapper {
+    flex-basis: 100%;
+  }
+
+  .status-filter {
+    flex: 1;
+    width: auto;
+  }
+
+  .filter-actions {
+    width: 100%;
+  }
+
+  .filter-actions .btn {
+    flex: 1;
+  }
+
+  .table-footer {
+    justify-content: center;
+  }
+
+  .pagination-info {
+    width: 100%;
+    text-align: center;
+  }
+}
+
+@media (max-width: 480px) {
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .module-tabs {
+    gap: 15px;
+  }
+
+  .table-card {
+    padding: 9px;
+  }
+
+  .table-footer {
+    gap: 12px;
+  }
+
+  .page-size {
+    width: 100%;
+    justify-content: center;
+  }
+}
