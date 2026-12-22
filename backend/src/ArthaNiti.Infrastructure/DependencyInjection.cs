@@ -182,7 +182,7 @@ public static class DependencyInjection
         services.AddScoped<IDocumentRequestService, DocumentRequestService>();
         services.AddScoped<IDocumentMovementService, DocumentMovementService>();
 
-        services.AddScoped<ITaxGroupDetailService, TaxGroupDetailService>();
+       // services.AddScoped<ITaxGroupDetailService, TaxGroupDetailService>();
 
         services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         // ==========================================
