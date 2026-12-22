@@ -106,6 +106,7 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<ClientOnboardingStep> ClientOnboardingSteps { get; set; }
 
     public DbSet<OnboardingStage> OnboardingStages { get; set; }
+    public DbSet<TaxRate> TaxRates { get; set; }
 
     //public DbSet<TaxGroupDetail> TaxGroupDetails { get; set; }
 

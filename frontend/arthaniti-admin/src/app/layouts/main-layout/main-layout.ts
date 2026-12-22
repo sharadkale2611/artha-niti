@@ -209,6 +209,13 @@ export class MainLayout {
     route: '/tenant-staff',
     icon: 'bi-people',
   },
+  // GST Tax Rates & Tax Groups
+{
+  type: 'item',
+  text: 'Tax Rates & Tax Groups',
+  route: '/tax-rates',
+  icon: 'bi-percent',
+},
 
   // Roles & Permissions
   {
