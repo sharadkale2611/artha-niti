@@ -185,6 +185,13 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/document-management/document-management.routes')
                 .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
           },
+          // TAX RATE MANAGEMENT
+          {
+  path: 'tax-rates',
+  loadChildren: () =>
+    import('../../features/Tax-Rate/tax-rate.routes')
+      .then(m => m.TAX_RATE_ROUTES)
+}
           // Client GST Registration
           {
             path: 'client-gst-registration',

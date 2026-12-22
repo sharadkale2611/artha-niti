@@ -1,0 +1,206 @@
+<div class="dialog-overlay" (click)="onOverlayClick($event)">
+
+  <div class="dialog-container">
+
+    <div class="dialog-header">
+
+      <div>
+        <h2>{{ dialogTitle }}</h2>
+        <p>
+          Configure GST tax component and applicable rate.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        (click)="closeDialog()"
+      >
+        ×
+      </button>
+
+    </div>
+
+    <form
+      #taxRateForm="ngForm"
+      (ngSubmit)="saveTaxRate(taxRateForm)"
+    >
+
+      <div class="dialog-body">
+
+        <div class="form-section-title">
+          Tax Configuration
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group full-width">
+            <label>Tax Name <span>*</span></label>
+
+            <input
+              type="text"
+              name="taxName"
+              [(ngModel)]="formData.taxName"
+              placeholder="Example: GST 9% - CGST"
+              required
+              maxlength="100"
+              [readonly]="isReadOnly"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Tax Component <span>*</span></label>
+
+            <select
+              name="taxComponent"
+              [(ngModel)]="formData.taxComponent"
+              required
+              [disabled]="isReadOnly"
+            >
+              <option
+                *ngFor="let component of taxComponents"
+                [value]="component"
+              >
+                {{ component }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Tax Type</label>
+
+            <select
+              name="taxType"
+              [(ngModel)]="formData.taxType"
+              [disabled]="isReadOnly"
+            >
+              <option [ngValue]="null">Select Tax Type</option>
+
+              <option
+                *ngFor="let type of taxTypes"
+                [value]="type"
+              >
+                {{ type }}
+              </option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label>Rate Percentage (%) <span>*</span></label>
+
+            <div class="rate-input">
+              <input
+                type="number"
+                name="rate"
+                [(ngModel)]="formData.rate"
+                min="0"
+                max="100"
+                step="0.01"
+                required
+                [readonly]="isReadOnly"
+              />
+              <span>%</span>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label>Effective From <span>*</span></label>
+
+            <input
+              type="date"
+              name="effectiveFrom"
+              [(ngModel)]="formData.effectiveFrom"
+              required
+              [readonly]="isReadOnly"
+            />
+          </div>
+
+          <div class="form-group">
+            <label>Effective To</label>
+
+            <input
+              type="date"
+              name="effectiveTo"
+              [(ngModel)]="formData.effectiveTo"
+              [readonly]="isReadOnly"
+            />
+          </div>
+
+          <div class="form-group full-width">
+            <label>Description</label>
+
+            <textarea
+              name="description"
+              [(ngModel)]="formData.description"
+              rows="3"
+              maxlength="500"
+              placeholder="Enter tax rate description..."
+              [readonly]="isReadOnly"
+            ></textarea>
+          </div>
+
+        </div>
+
+        <div class="form-options">
+
+          <label class="checkbox-row">
+            <input
+              type="checkbox"
+              name="isSystemDefault"
+              [(ngModel)]="formData.isSystemDefault"
+              [disabled]="isReadOnly"
+            />
+            <span>System Default Tax Rate</span>
+          </label>
+
+          <label
+            class="checkbox-row"
+            *ngIf="mode === 'edit'"
+          >
+            <input
+              type="checkbox"
+              name="isActive"
+              [(ngModel)]="formData.isActive"
+              [disabled]="isReadOnly"
+            />
+            <span>Active</span>
+          </label>
+
+        </div>
+
+        <div class="dialog-error" *ngIf="saveErrorMessage">
+          {{ saveErrorMessage }}
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="cancel-button"
+          (click)="closeDialog()"
+          [disabled]="isSaving"
+        >
+          {{ isReadOnly ? 'Close' : 'Cancel' }}
+        </button>
+
+        <button
+          *ngIf="!isReadOnly"
+          type="submit"
+          class="save-button"
+          [disabled]="isSaving"
+        >
+          {{ isSaving
+            ? 'Saving...'
+            : (mode === 'edit' ? 'Update Tax Rate' : 'Save Tax Rate')
+          }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

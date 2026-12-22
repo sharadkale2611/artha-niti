@@ -1,0 +1,206 @@
+<div class="details-page">
+
+  <div class="breadcrumb">
+    <span>⌂</span>
+    <span>Clients</span>
+    <span>›</span>
+    <span>GST Management</span>
+    <span>›</span>
+    <span>Tax Rates & Tax Groups</span>
+    <span>›</span>
+    <strong>Tax Rate Details</strong>
+  </div>
+
+  <div class="back-link" (click)="goBack()">
+    ← Back to Tax Rates & Tax Groups
+  </div>
+
+  <div *ngIf="loading" class="loading">
+    Loading tax rate details...
+  </div>
+
+  <div *ngIf="errorMessage" class="error-message">
+    {{ errorMessage }}
+  </div>
+
+  <ng-container *ngIf="taxRate as item">
+
+    <div class="details-header">
+
+      <div>
+        <div class="title-row">
+          <h1>Tax Rate Details: {{ item.taxName }}</h1>
+
+          <span
+            class="badge standard"
+            *ngIf="item.isSystemDefault"
+          >
+            System Default
+          </span>
+
+          <span
+            class="badge active"
+            *ngIf="item.isActive"
+          >
+            Active
+          </span>
+
+          <span
+            class="badge inactive"
+            *ngIf="!item.isActive"
+          >
+            Inactive
+          </span>
+        </div>
+
+        <p>
+          {{ item.taxComponent }}
+          <span *ngIf="item.taxType"> · {{ item.taxType }}</span>
+        </p>
+      </div>
+
+      <button class="edit-button" (click)="editTaxRate()">
+        ✎ Edit Tax Rate
+      </button>
+
+    </div>
+
+    <div class="summary-grid">
+
+      <div class="summary-card">
+        <span>Tax Component</span>
+        <h2>{{ item.taxComponent }}</h2>
+        <small>GST component</small>
+      </div>
+
+      <div class="summary-card">
+        <span>Rate Percentage</span>
+        <h2>{{ item.rate | number:'1.2-2' }}%</h2>
+        <small>Configured tax rate</small>
+      </div>
+
+      <div class="summary-card">
+        <span>Effective Period</span>
+        <h2>{{ item.effectiveFrom | date:'dd-MMM-yyyy' }}</h2>
+        <small>
+          {{ item.effectiveTo
+            ? ('To ' + (item.effectiveTo | date:'dd-MMM-yyyy'))
+            : 'Ongoing / Open-ended'
+          }}
+        </small>
+      </div>
+
+      <div class="summary-card">
+        <span>Tax Type</span>
+        <h2>{{ item.taxType || 'Not specified' }}</h2>
+        <small>Tax classification</small>
+      </div>
+
+    </div>
+
+    <div class="details-grid">
+
+      <section class="detail-card">
+
+        <h2>Configuration Details</h2>
+
+        <div class="configuration-grid">
+
+          <div>
+            <label>Tax Name</label>
+            <p>{{ item.taxName }}</p>
+          </div>
+
+          <div>
+            <label>Tax Component</label>
+            <p>{{ item.taxComponent }}</p>
+          </div>
+
+          <div>
+            <label>Tax Rate ID</label>
+            <p>{{ item.taxRateId }}</p>
+          </div>
+
+          <div>
+            <label>Rate</label>
+            <p>{{ item.rate | number:'1.2-2' }}%</p>
+          </div>
+
+          <div>
+            <label>Effective From</label>
+            <p>{{ item.effectiveFrom | date:'dd-MMM-yyyy' }}</p>
+          </div>
+
+          <div>
+            <label>Effective To</label>
+            <p>
+              {{ item.effectiveTo
+                ? (item.effectiveTo | date:'dd-MMM-yyyy')
+                : 'Ongoing'
+              }}
+            </p>
+          </div>
+
+          <div>
+            <label>Tax Type</label>
+            <p>{{ item.taxType || '—' }}</p>
+          </div>
+
+          <div>
+            <label>System Default</label>
+            <p>{{ item.isSystemDefault ? 'Yes' : 'No' }}</p>
+          </div>
+
+          <div class="description">
+            <label>Description</label>
+            <p>{{ item.description || 'No description available.' }}</p>
+          </div>
+
+        </div>
+
+      </section>
+
+      <section class="detail-card">
+
+        <h2>Audit & History Log</h2>
+
+        <div class="audit-item">
+          <label>Created On</label>
+          <p>{{ item.createdAt | date:'dd-MMM-yyyy, hh:mm a' }}</p>
+        </div>
+
+        <div class="audit-item">
+          <label>Created By</label>
+          <p>{{ item.createdBy || 'System' }}</p>
+        </div>
+
+        <div class="audit-item">
+          <label>Last Updated</label>
+          <p>
+            {{ item.updatedAt
+              ? (item.updatedAt | date:'dd-MMM-yyyy, hh:mm a')
+              : 'Not updated'
+            }}
+          </p>
+        </div>
+
+        <div class="audit-item">
+          <label>Updated By</label>
+          <p>{{ item.updatedBy || '—' }}</p>
+        </div>
+
+        <div class="audit-status">
+          <label>Current Status</label>
+          <p>
+            <span class="status-dot"></span>
+            {{ status }}
+          </p>
+        </div>
+
+      </section>
+
+    </div>
+
+  </ng-container>
+
+</div>
