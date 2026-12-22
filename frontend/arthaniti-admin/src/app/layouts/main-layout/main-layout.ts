@@ -311,6 +311,12 @@ export class MainLayout {
               text: 'Client GST Registration',
               route: '/client-gst-registration',
               icon: 'bi-file-earmark-medical',
+            },
+            {
+              type: 'item',
+              text: 'GST Import Lines',
+              route: '/gst-Importline',
+              icon: 'bi-table',
             }
           ]
         : this.authService.hasStaffRole()

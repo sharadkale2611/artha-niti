@@ -1,0 +1,396 @@
+
+<div class="dialog-overlay" (click)="closeDialog()">
+
+  <div
+    class="dialog-container"
+    (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <div class="dialog-header">
+
+      <div>
+        <h4>
+          <i class="bi bi-receipt-cutoff"></i>
+
+          {{ mode === 'add' ? 'Add GST Import Line' :
+             mode === 'edit' ? 'Edit GST Import Line' :
+             'GST Import Line Details' }}
+        </h4>
+
+        <p>
+          {{ mode === 'view'
+              ? 'View transaction information'
+              : 'Enter GST invoice and supplier information' }}
+        </p>
+      </div>
+
+      <button
+        class="close-btn"
+        type="button"
+        (click)="closeDialog()">
+
+        <i class="bi bi-x-lg"></i>
+
+      </button>
+
+    </div>
+
+    <!-- FORM -->
+    <form
+      #gstForm="ngForm"
+      (ngSubmit)="save()"
+      class="dialog-form">
+
+      <!-- SCROLLABLE BODY -->
+      <div class="dialog-body">
+
+        <div
+          class="alert alert-danger py-2"
+          *ngIf="errorMessage">
+
+          {{ errorMessage }}
+
+        </div>
+
+        <!-- IMPORT DETAILS -->
+        <div class="form-section-title">
+          <i class="bi bi-file-earmark-text"></i>
+          Import & Supplier Details
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+
+            <label>
+              GST Import ID <span class="required">*</span>
+            </label>
+
+            <input
+              type="number"
+              name="gstImportId"
+              class="form-control"
+              [(ngModel)]="formData.gstImportId"
+              required
+              min="1"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>Supplier GSTIN</label>
+
+            <input
+              type="text"
+              name="supplierGSTIN"
+              class="form-control"
+              placeholder="Enter GSTIN"
+              [(ngModel)]="formData.supplierGSTIN"
+              maxlength="15"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group full-width">
+
+            <label>
+              Supplier Name <span class="required">*</span>
+            </label>
+
+            <input
+              type="text"
+              name="supplierName"
+              class="form-control"
+              placeholder="Enter supplier name"
+              [(ngModel)]="formData.supplierName"
+              required
+              [readonly]="mode === 'view'">
+
+          </div>
+
+        </div>
+
+        <!-- DOCUMENT DETAILS -->
+        <div class="form-section-title">
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          Document Details
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+
+            <label>
+              Document Number <span class="required">*</span>
+            </label>
+
+            <input
+              type="text"
+              name="documentNumber"
+              class="form-control"
+              placeholder="Enter invoice number"
+              [(ngModel)]="formData.documentNumber"
+              required
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>Document Date</label>
+
+            <input
+              type="date"
+              name="documentDate"
+              class="form-control"
+              [(ngModel)]="formData.documentDate"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>Document Type</label>
+
+            <select
+              name="documentType"
+              class="form-select"
+              [(ngModel)]="formData.documentType"
+              [disabled]="mode === 'view'">
+
+              <option value="Invoice">Invoice</option>
+              <option value="Debit Note">Debit Note</option>
+              <option value="Credit Note">Credit Note</option>
+              <option value="Bill of Supply">Bill of Supply</option>
+              <option value="Other">Other</option>
+
+            </select>
+
+          </div>
+
+        </div>
+
+        <!-- TAX DETAILS -->
+        <div class="form-section-title">
+          <i class="bi bi-calculator"></i>
+          Tax & Amount Details
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+
+            <label>Taxable Value (₹)</label>
+
+            <input
+              type="number"
+              name="taxableValue"
+              class="form-control"
+              [(ngModel)]="formData.taxableValue"
+              (ngModelChange)="calculateTotal()"
+              min="0"
+              step="0.01"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>IGST Amount (₹)</label>
+
+            <input
+              type="number"
+              name="igstAmount"
+              class="form-control"
+              [(ngModel)]="formData.igstAmount"
+              (ngModelChange)="calculateTotal()"
+              min="0"
+              step="0.01"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>CGST Amount (₹)</label>
+
+            <input
+              type="number"
+              name="cgstAmount"
+              class="form-control"
+              [(ngModel)]="formData.cgstAmount"
+              (ngModelChange)="calculateTotal()"
+              min="0"
+              step="0.01"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>SGST Amount (₹)</label>
+
+            <input
+              type="number"
+              name="sgstAmount"
+              class="form-control"
+              [(ngModel)]="formData.sgstAmount"
+              (ngModelChange)="calculateTotal()"
+              min="0"
+              step="0.01"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>CESS Amount (₹)</label>
+
+            <input
+              type="number"
+              name="cessAmount"
+              class="form-control"
+              [(ngModel)]="formData.cessAmount"
+              (ngModelChange)="calculateTotal()"
+              min="0"
+              step="0.01"
+              [readonly]="mode === 'view'">
+
+          </div>
+
+          <div class="form-group">
+
+            <label>Total Amount (₹)</label>
+
+            <input
+              type="number"
+              name="totalAmount"
+              class="form-control total-input"
+              [(ngModel)]="formData.totalAmount"
+              readonly>
+
+          </div>
+
+        </div>
+
+        <!-- VALIDATION DETAILS -->
+        <div class="form-section-title">
+          <i class="bi bi-shield-check"></i>
+          Validation Details
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+
+            <label>Validation Status</label>
+
+            <select
+              name="validationStatus"
+              class="form-select"
+              [(ngModel)]="formData.validationStatus"
+              [disabled]="mode === 'view'">
+
+              <option value="Pending">Pending</option>
+              <option value="Valid">Valid</option>
+              <option value="Invalid">Invalid</option>
+
+            </select>
+
+          </div>
+
+          <div class="form-group">
+
+            <label>Record Status</label>
+
+            <select
+              name="isActive"
+              class="form-select"
+              [(ngModel)]="formData.isActive"
+              [disabled]="mode === 'view'">
+
+              <option [ngValue]="true">Active</option>
+              <option [ngValue]="false">Inactive</option>
+
+            </select>
+
+          </div>
+
+          <div class="form-group full-width">
+
+            <label>Error Message</label>
+
+            <textarea
+              name="errorMessage"
+              class="form-control"
+              rows="2"
+              placeholder="Enter error message if any"
+              [(ngModel)]="formData.errorMessage"
+              [readonly]="mode === 'view'">
+            </textarea>
+
+          </div>
+
+          <div class="form-group full-width">
+
+            <label>Raw Data</label>
+
+            <textarea
+              name="rawData"
+              class="form-control raw-data"
+              rows="3"
+              placeholder="Enter raw imported data"
+              [(ngModel)]="formData.rawData"
+              [readonly]="mode === 'view'">
+            </textarea>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- FIXED FOOTER -->
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="closeDialog()">
+
+          <i class="bi bi-x-circle me-1"></i>
+
+          {{ mode === 'view' ? 'Close' : 'Cancel' }}
+
+        </button>
+
+        <button
+          *ngIf="mode !== 'view'"
+          type="submit"
+          class="btn-save"
+          [disabled]="isSaving || gstForm.invalid">
+
+          <span
+            *ngIf="isSaving"
+            class="spinner-border spinner-border-sm me-2">
+          </span>
+
+          <i
+            *ngIf="!isSaving"
+            class="bi bi-check-lg me-1">
+          </i>
+
+          {{ isSaving ? 'Saving...' :
+             mode === 'add' ? 'Save GST Import Line' :
+             'Update GST Import Line' }}
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

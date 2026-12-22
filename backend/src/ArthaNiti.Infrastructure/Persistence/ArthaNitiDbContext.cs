@@ -114,6 +114,7 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
    // public DbSet<TaxRate> TaxRates { get; set; }
     //public DbSet<TaxGroup> TaxGroups { get; set; }
     public DbSet<TaxGroupDetail> TaxGroupDetails { get; set; }
+    public DbSet<GSTImportLine> GSTImportLines { get; set; }
 
     // DbSet-End
 }
