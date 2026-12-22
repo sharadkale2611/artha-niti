@@ -118,7 +118,12 @@ export class MainLayout {
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
 },
- 
+ {
+  type: 'item',
+  text: 'Tax Groups',
+  route: '/tax-group',
+  icon: 'bi-collection',
+},
   ];
 
   private readonly userMenu: MenuNode[] = [
