@@ -118,6 +118,8 @@ export class MainLayout {
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
 },
+
+
  
   ];
 
@@ -311,7 +313,14 @@ export class MainLayout {
               text: 'Client GST Registration',
               route: '/client-gst-registration',
               icon: 'bi-file-earmark-medical',
-            }
+            },
+
+             {
+  type: 'item',
+  text: 'GST Import',
+  route: '/gst-import',
+  icon: 'bi-file-earmark-arrow-up',
+}
           ]
         : this.authService.hasStaffRole()
           ? this.staffMenu

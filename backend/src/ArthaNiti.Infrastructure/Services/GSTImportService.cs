@@ -217,25 +217,7 @@ namespace ArthaNiti.Infrastructure.Services
             return MapToResponse(entity);
         }
 
-        // UPDATE STATUS
-        public async Task<bool> UpdateStatusAsync(
-            int id,
-            bool isActive,
-            CancellationToken cancellationToken = default)
-        {
-            var userId = GetCurrentUserId();
-            var updatedAt = DateTime.UtcNow;
-
-            var affectedRows = await GetGSTImports()
-                .Where(x => x.GSTImportId == id)
-                .ExecuteUpdateAsync(setters => setters
-                    .SetProperty(x => x.IsActive, isActive)
-                    .SetProperty(x => x.UpdatedAt, updatedAt)
-                    .SetProperty(x => x.UpdatedBy, userId),
-                    cancellationToken);
-
-            return affectedRows > 0;
-        }
+        
 
         // SOFT DELETE
         public async Task<bool> DeleteAsync(

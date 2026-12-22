@@ -192,6 +192,13 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/client-gst-registration/client-gst-registration.routes')
                 .then(m => m.CLIENT_GST_REGISTRATION_ROUTES),
           },
+          // GST IMPORT
+{
+  path: 'gst-import',
+  loadChildren: () =>
+    import('../../features/gst-import/gst-import.routes')
+      .then(m => m.GST_IMPORT_ROUTES),
+},
 
         ],
       },

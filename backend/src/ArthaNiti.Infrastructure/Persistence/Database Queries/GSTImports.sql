@@ -15,7 +15,7 @@ BEGIN
         FilePath VARCHAR(500) NULL,
         FileHash VARCHAR(250) NULL,
 
-        ImportedAt DATETIME NOT NULL DEFAULT GETUTCDATE(),
+        ImportedAt DATETIME NOT NULL DEFAULT GETDATE(),
         ImportedBy VARCHAR(450) NULL,
 
         TotalRecords INT NOT NULL DEFAULT 0,
@@ -28,7 +28,7 @@ BEGIN
         IsActive BIT NOT NULL DEFAULT 1,
         IsDeleted BIT NOT NULL DEFAULT 0,
 
-        CreatedAt DATETIME NOT NULL DEFAULT GETUTCDATE(),
+        CreatedAt DATETIME NOT NULL DEFAULT GETDATE(),
         CreatedBy VARCHAR(450) NULL,
 
         UpdatedAt DATETIME NULL,

@@ -1,0 +1,358 @@
+
+<div
+  class="dialog-overlay"
+  (click)="closeDialog()">
+
+  <section
+    class="dialog-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gst-import-dialog-title"
+    (click)="$event.stopPropagation()">
+
+    <!-- DIALOG HEADER -->
+    <div class="dialog-header">
+
+      <div>
+        <h3 id="gst-import-dialog-title">
+          {{ gstImport ? 'Edit GST Import' : 'Import GST Data' }}
+        </h3>
+
+        <p>
+          Import GST data and maintain import records.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close dialog"
+        [disabled]="saving"
+        (click)="closeDialog()">
+        &times;
+      </button>
+
+    </div>
+
+    <!-- GST IMPORT FORM -->
+    <form
+      #gstForm="ngForm"
+      (ngSubmit)="saveChanges()"
+      novalidate>
+
+      <div class="dialog-body">
+
+        <div class="form-grid">
+
+          <!-- CLIENT ID -->
+          <div class="form-group">
+            <label for="clientId">
+              Client ID <span>*</span>
+            </label>
+
+            <input
+              id="clientId"
+              type="number"
+              class="form-control"
+              name="clientId"
+              [(ngModel)]="formData.clientId"
+              min="1"
+              required
+              placeholder="Enter Client ID">
+          </div>
+
+          <!-- GST REGISTRATION ID -->
+          <div class="form-group">
+            <label for="gstRegistrationId">
+              GST Registration ID <span>*</span>
+            </label>
+
+            <input
+              id="gstRegistrationId"
+              type="number"
+              class="form-control"
+              name="gstRegistrationId"
+              [(ngModel)]="formData.gstRegistrationId"
+              min="1"
+              required
+              placeholder="Enter GST Registration ID">
+          </div>
+
+          <!-- IMPORT TYPE -->
+          <div class="form-group">
+            <label for="importType">
+              Import Type <span>*</span>
+            </label>
+
+            <select
+              id="importType"
+              class="form-control"
+              name="importType"
+              [(ngModel)]="formData.importType"
+              required>
+
+              <option value="">Select Import Type</option>
+              <option value="GSTR1">GSTR-1</option>
+              <option value="GSTR2A">GSTR-2A</option>
+              <option value="GSTR2B">GSTR-2B</option>
+              <option value="GSTR3B">GSTR-3B</option>
+              <option value="Other">Other</option>
+
+            </select>
+          </div>
+
+          <!-- RETURN PERIOD -->
+          <div class="form-group">
+            <label for="returnPeriod">
+              Return Period
+            </label>
+
+            <input
+              id="returnPeriod"
+              type="text"
+              class="form-control"
+              name="returnPeriod"
+              placeholder="Example: 2026-12"
+              [(ngModel)]="formData.returnPeriod">
+          </div>
+
+          <!-- FILE NAME -->
+          <div class="form-group">
+            <label for="fileName">
+              File Name <span>*</span>
+            </label>
+
+            <input
+              id="fileName"
+              type="text"
+              class="form-control"
+              name="fileName"
+              [(ngModel)]="formData.fileName"
+              readonly
+              required
+              placeholder="Choose GST file">
+          </div>
+
+          <!-- FILE UPLOAD -->
+          <div class="form-group">
+            <label for="gstFile">
+              Select GST File <span>*</span>
+            </label>
+
+            <div class="file-upload-box">
+
+              <input
+                id="gstFile"
+                type="file"
+                accept=".csv,.xlsx,.xls"
+                (change)="onFileChange($event)">
+
+              <label
+                for="gstFile"
+                class="browse-btn">
+                <span>☁</span>
+                Browse Files
+              </label>
+
+              <small>
+                Supported: CSV, XLS, XLSX (Maximum 10 MB)
+              </small>
+
+            </div>
+
+            <div
+              class="selected-file"
+              *ngIf="formData.fileName">
+
+              <span>
+                📄 {{ formData.fileName }}
+              </span>
+
+              <button
+                type="button"
+                class="remove-file-btn"
+                [disabled]="saving"
+                (click)="removeFile()">
+                Remove
+              </button>
+
+            </div>
+          </div>
+
+          <!-- FILE HASH -->
+          <div class="form-group">
+            <label for="fileHash">
+              File Hash
+            </label>
+
+            <input
+              id="fileHash"
+              type="text"
+              class="form-control"
+              name="fileHash"
+              [(ngModel)]="formData.fileHash"
+              placeholder="File hash">
+          </div>
+
+          <!-- IMPORTED BY -->
+          <div class="form-group">
+            <label for="importedBy">
+              Imported By
+            </label>
+
+            <input
+              id="importedBy"
+              type="text"
+              class="form-control"
+              name="importedBy"
+              placeholder="Imported by">
+          </div>
+
+          <!-- TOTAL RECORDS -->
+          <div class="form-group">
+            <label for="totalRecords">
+              Total Records
+            </label>
+
+            <input
+              id="totalRecords"
+              type="number"
+              class="form-control"
+              name="totalRecords"
+              [ngModel]="
+                (formData.successRecords || 0) +
+                (formData.failedRecords || 0)
+              "
+              readonly>
+
+            <small class="helper-text">
+              Automatically calculated.
+            </small>
+          </div>
+
+          <!-- SUCCESS RECORDS -->
+          <div class="form-group">
+            <label for="successRecords">
+              Success Records
+            </label>
+
+            <input
+              id="successRecords"
+              type="number"
+              class="form-control"
+              name="successRecords"
+              [(ngModel)]="formData.successRecords"
+              min="0"
+              placeholder="Enter success records">
+          </div>
+
+          <!-- FAILED RECORDS -->
+          <div class="form-group">
+            <label for="failedRecords">
+              Failed Records
+            </label>
+
+            <input
+              id="failedRecords"
+              type="number"
+              class="form-control"
+              name="failedRecords"
+              [(ngModel)]="formData.failedRecords"
+              min="0"
+              placeholder="Enter failed records">
+          </div>
+
+          <!-- IMPORT STATUS -->
+          <div class="form-group">
+            <label for="importStatus">
+              Import Status <span>*</span>
+            </label>
+
+            <select
+              id="importStatus"
+              class="form-control"
+              name="importStatus"
+              [(ngModel)]="formData.importStatus"
+              required>
+
+              <option value="Pending">Pending</option>
+              <option value="Processing">Processing</option>
+              <option value="Success">Success</option>
+              <option value="Completed">Completed</option>
+              <option value="Failed">Failed</option>
+
+            </select>
+          </div>
+
+          <!-- ERROR MESSAGE -->
+          <div class="form-group full-width">
+            <label for="errorMessage">
+              Error Message
+            </label>
+
+            <textarea
+              id="errorMessage"
+              class="form-control"
+              name="errorMessage"
+              rows="3"
+              placeholder="Enter error message if any"
+              [(ngModel)]="formData.errorMessage">
+            </textarea>
+          </div>
+
+          <!-- ACTIVE STATUS -->
+          <div class="form-group full-width checkbox-group">
+            <label>
+              <input
+                type="checkbox"
+                name="isActive"
+                [(ngModel)]="formData.isActive">
+              Active
+            </label>
+          </div>
+
+        </div>
+
+      </div>
+
+      <!-- DIALOG FOOTER -->
+      <div class="dialog-footer">
+
+        <div class="required-note">
+          <span>*</span> Required fields
+        </div>
+
+        <div class="footer-actions">
+
+          <button
+            type="button"
+            class="cancel-btn"
+            [disabled]="saving"
+            (click)="closeDialog()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="save-btn"
+            [disabled]="
+              gstForm.invalid ||
+              saving ||
+              !formData.fileName
+            ">
+            {{
+              saving
+                ? 'Saving...'
+                : (gstImport ? 'Update Import' : 'Save GST Import')
+            }}
+          </button>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  </section>
+
+</div>
