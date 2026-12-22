@@ -7,6 +7,7 @@ using ArthaNiti.Application.Menus.Interfaces;
 using ArthaNiti.Application.PaymentAttempts.Interfaces;
 using ArthaNiti.Application.Payments.Interfaces;
 using ArthaNiti.Application.TaxGroupDetails.Interfaces;
+using ArthaNiti.Application.TaxRates.Interfaces;
 using ArthaNiti.Application.TenantAuditLogs.Interfaces;
 using ArthaNiti.Application.TenantInvoices.Interfaces;
 using ArthaNiti.Application.TenantRolePermissions.Interfaces;
@@ -166,7 +167,7 @@ public static class DependencyInjection
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IStaffAttendanceService, StaffAttendanceService>();
-
+        services.AddScoped<ITaxGroupService, TaxGroupService>();
 
         services.AddScoped<IPlanModuleMappingService, PlanModuleMappingService>();
         services.AddScoped<IDocumentFolderService, DocumentFolderService>();
@@ -181,15 +182,6 @@ public static class DependencyInjection
 
         services.AddScoped<IDocumentRequestService, DocumentRequestService>();
         services.AddScoped<IDocumentMovementService, DocumentMovementService>();
-
-       // services.AddScoped<ITaxGroupDetailService, TaxGroupDetailService>();
-
-
-        services.AddScoped<IFinancialYearService, FinancialYearService>();
-
-        services.AddScoped<IDocumentTypeService, DocumentTypeService>();
-
-        services.AddScoped<IClientGSTLocationService, ClientGSTLocationService>();
         services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         services.AddScoped<IGSTTransactionService, GSTTransactionService>();
         // ==========================================

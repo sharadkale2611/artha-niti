@@ -118,7 +118,12 @@ export class MainLayout {
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
 },
- 
+ {
+  type: 'item',
+  text: 'Tax Groups',
+  route: '/tax-group',
+  icon: 'bi-collection',
+},
   ];
 
   private readonly userMenu: MenuNode[] = [
@@ -238,6 +243,13 @@ export class MainLayout {
     route: '/tenant-staff',
     icon: 'bi-people',
   },
+  // GST Tax Rates & Tax Groups
+{
+  type: 'item',
+  text: 'Tax Rates & Tax Groups',
+  route: '/tax-rates',
+  icon: 'bi-percent',
+},
 
   // Roles & Permissions
   {
