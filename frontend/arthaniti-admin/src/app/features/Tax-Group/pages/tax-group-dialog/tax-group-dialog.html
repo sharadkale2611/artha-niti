@@ -20,7 +20,7 @@
         type="button"
         class="close-button"
         aria-label="Close dialog"
-        [disabled]="loading"
+        [disabled]="isBusy"
         (click)="close()">
         <i class="bi bi-x-lg"></i>
       </button>
@@ -76,7 +76,7 @@
                 [(ngModel)]="form.groupName"
                 maxlength="150"
                 required
-                [disabled]="isViewMode || loading"
+                [disabled]="isViewMode || isBusy"
                 #groupName="ngModel" />
 
               @if (groupName.invalid && groupName.touched) {
@@ -97,7 +97,7 @@
                 placeholder="Enter tax group description..."
                 [(ngModel)]="form.description"
                 maxlength="500"
-                [disabled]="isViewMode || loading"
+                [disabled]="isViewMode || isBusy"
                 rows="3">
               </textarea>
 
@@ -136,7 +136,7 @@
                 name="effectiveFrom"
                 class="form-control"
                 [(ngModel)]="form.effectiveFrom"
-                [disabled]="isViewMode || loading" />
+                [disabled]="isViewMode || isBusy" />
             </div>
 
             <!-- Effective To -->
@@ -149,7 +149,7 @@
                 name="effectiveTo"
                 class="form-control"
                 [(ngModel)]="form.effectiveTo"
-                [disabled]="isViewMode || loading" />
+                [disabled]="isViewMode || isBusy" />
 
               <small class="field-hint">
                 Leave blank for ongoing validity.
@@ -165,7 +165,7 @@
                 name="isActive"
                 class="form-select"
                 [(ngModel)]="form.isActive"
-                [disabled]="isViewMode || loading">
+                [disabled]="isViewMode || isBusy">
 
                 <option [ngValue]="true">Active (Enabled)</option>
                 <option [ngValue]="false">Inactive (Disabled)</option>
@@ -176,6 +176,181 @@
           </div>
 
         </section>
+
+        @if (group) {
+          <section class="form-section">
+            <div class="section-heading">
+              <div>
+                <h3>Mapped Tax Rates</h3>
+                <p>Select rates for this group and maintain their order.</p>
+              </div>
+              <div class="total-tax">
+                Total active tax: {{ totalTaxRate | number:'1.0-2' }}%
+              </div>
+            </div>
+
+            @if (mappingNotice) {
+              <div class="alert alert-success" role="status">
+                <i class="bi bi-check-circle"></i>
+                {{ mappingNotice }}
+              </div>
+            }
+
+            @if (mappingLoading) {
+              <div class="mapping-loading" role="status">
+                <span class="spinner-border spinner-border-sm"></span>
+                Loading mapped Tax Rates...
+              </div>
+            } @else {
+              @if (!isViewMode && group.isActive) {
+                <div class="mapping-add-row">
+                  <div class="form-field">
+                    <label for="newTaxRate">Tax Rate</label>
+                    <select
+                      id="newTaxRate"
+                      name="newTaxRate"
+                      class="form-select"
+                      [(ngModel)]="selectedTaxRateId"
+                      [disabled]="isBusy || availableTaxRates.length === 0">
+                      <option [ngValue]="null">Select a Tax Rate</option>
+                      @for (rate of availableTaxRates; track rate.taxRateId) {
+                        <option [ngValue]="rate.taxRateId">
+                          {{ rate.taxName }} — {{ rate.taxComponent }}
+                          ({{ rate.rate }}%)
+                        </option>
+                      }
+                    </select>
+                  </div>
+
+                  <div class="form-field sequence-field">
+                    <label for="newTaxRateSequence">Sequence</label>
+                    <input
+                      id="newTaxRateSequence"
+                      name="newTaxRateSequence"
+                      type="number"
+                      min="1"
+                      class="form-control"
+                      [(ngModel)]="selectedSequence"
+                      (keydown.enter)="$event.preventDefault()"
+                      [disabled]="isBusy" />
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn btn-primary mapping-add-button"
+                    [disabled]="isBusy || selectedTaxRateId === null"
+                    (click)="addMapping()">
+                    <i class="bi bi-plus-lg"></i>
+                    Add Rate
+                  </button>
+                </div>
+              }
+
+              <div class="table-responsive">
+                <table class="table mapping-table">
+                  <thead>
+                    <tr>
+                      <th>Tax Rate</th>
+                      <th>Rate</th>
+                      <th>Sequence</th>
+                      <th>Status</th>
+                      @if (!isViewMode) {
+                        <th class="text-center">Actions</th>
+                      }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    @for (detail of taxGroupDetails; track detail.taxGroupDetailId) {
+                      <tr>
+                        <td>
+                          @if (isViewMode) {
+                            <strong>{{ detail.taxName }}</strong>
+                            <small>{{ detail.taxComponent }} · {{ detail.taxType || '—' }}</small>
+                          } @else {
+                            <select
+                              class="form-select"
+                              [name]="'mappedRate' + detail.taxGroupDetailId"
+                              [(ngModel)]="detail.taxRateId"
+                              [disabled]="!group.isActive || isBusy">
+                              @for (rate of availableRatesFor(detail); track rate.taxRateId) {
+                                <option [ngValue]="rate.taxRateId">
+                                  {{ rate.taxName }} — {{ rate.taxComponent }}
+                                  ({{ rate.rate }}%)
+                                </option>
+                              }
+                            </select>
+                          }
+                        </td>
+                        <td>{{ detail.rate | number:'1.0-2' }}%</td>
+                        <td>
+                          @if (isViewMode) {
+                            {{ detail.sequence }}
+                          } @else {
+                            <input
+                              type="number"
+                              min="1"
+                              class="form-control sequence-input"
+                              [name]="'sequence' + detail.taxGroupDetailId"
+                              [(ngModel)]="detail.sequence"
+                              (keydown.enter)="$event.preventDefault()"
+                              [disabled]="!group.isActive || isBusy" />
+                          }
+                        </td>
+                        <td>
+                          @if (isViewMode) {
+                            <span
+                              class="status-badge"
+                              [class.active]="detail.isActive"
+                              [class.inactive]="!detail.isActive">
+                              {{ detail.isActive ? 'Active' : 'Inactive' }}
+                            </span>
+                          } @else {
+                            <select
+                              class="form-select"
+                              [name]="'mappingStatus' + detail.taxGroupDetailId"
+                              [(ngModel)]="detail.isActive"
+                              [disabled]="!group.isActive || isBusy">
+                              <option [ngValue]="true">Active</option>
+                              <option [ngValue]="false">Inactive</option>
+                            </select>
+                          }
+                        </td>
+                        @if (!isViewMode) {
+                          <td>
+                            <div class="mapping-actions">
+                              <button
+                                type="button"
+                                class="btn btn-sm btn-outline-primary"
+                                [disabled]="!group.isActive || isBusy"
+                                (click)="updateMapping(detail)">
+                                {{ savingMappingId === detail.taxGroupDetailId ? 'Saving...' : 'Save' }}
+                              </button>
+                              <button
+                                type="button"
+                                class="action-btn delete-btn"
+                                title="Remove Tax Rate"
+                                aria-label="Remove Tax Rate mapping"
+                                [disabled]="isBusy"
+                                (click)="removeMapping(detail)">
+                                <i class="bi bi-trash3"></i>
+                              </button>
+                            </div>
+                          </td>
+                        }
+                      </tr>
+                    } @empty {
+                      <tr>
+                        <td [attr.colspan]="isViewMode ? 4 : 5" class="empty-state">
+                          No Tax Rates mapped to this group.
+                        </td>
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+              </div>
+            }
+          </section>
+        }
 
         <!-- View Mode Audit Information -->
         @if (isViewMode && group) {
@@ -246,7 +421,7 @@
         <button
           type="button"
           class="btn btn-outline-secondary cancel-button"
-          [disabled]="loading"
+          [disabled]="isBusy"
           (click)="close()">
           {{ isViewMode ? 'Close' : 'Cancel' }}
         </button>
@@ -255,7 +430,7 @@
           <button
             type="button"
             class="btn btn-primary save-button"
-            [disabled]="loading || !taxGroupForm.valid"
+            [disabled]="isBusy || !taxGroupForm.valid"
             (click)="save()">
 
             @if (loading) {

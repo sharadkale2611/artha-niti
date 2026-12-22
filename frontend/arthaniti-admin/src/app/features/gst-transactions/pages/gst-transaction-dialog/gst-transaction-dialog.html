@@ -295,16 +295,12 @@
 
           <div class="section-body">
 
-            <div class="integration-notice">
-
-              <i class="bi bi-info-circle"></i>
-
-              <span>
-                Master dropdown integration is pending.
-                Enter existing database IDs for development.
-              </span>
-
-            </div>
+            @if (mastersLoading()) {
+              <div class="integration-notice">Loading GST master data...</div>
+            }
+            @if (masterError()) {
+              <div class="alert alert-danger">{{ masterError() }}</div>
+            }
 
             <div class="form-grid">
 
@@ -313,18 +309,16 @@
               <div class="form-field">
 
                 <label for="clientId">
-                  Client ID
+                  Client
                   <span class="required">*</span>
                 </label>
 
-                <input
-                  id="clientId"
-                  type="number"
-                  min="1"
-                  class="form-control"
-                  placeholder="Enter client ID"
-                  formControlName="clientId"
-                  [class.is-invalid]="isInvalid('clientId')">
+                <select id="clientId" class="form-select" formControlName="clientId" (change)="onClientChange()" [class.is-invalid]="isInvalid('clientId')">
+                  <option [ngValue]="null">Select Client</option>
+                  @for (option of clients(); track option.id) {
+                    <option [ngValue]="option.id">{{ option.fileNo }} - {{ option.name }}</option>
+                  }
+                </select>
 
               </div>
 
@@ -334,20 +328,16 @@
               <div class="form-field">
 
                 <label for="gstRegistrationId">
-                  GST Registration ID
+                  GST Registration
                   <span class="required">*</span>
                 </label>
 
-                <input
-                  id="gstRegistrationId"
-                  type="number"
-                  min="1"
-                  class="form-control"
-                  placeholder="Registration ID"
-                  formControlName="gstRegistrationId"
-                  [class.is-invalid]="
-                    isInvalid('gstRegistrationId')
-                  ">
+                <select id="gstRegistrationId" class="form-select" formControlName="gstRegistrationId" (change)="onRegistrationChange()" [class.is-invalid]="isInvalid('gstRegistrationId')">
+                  <option [ngValue]="null">Select GST Registration</option>
+                  @for (option of filteredRegistrations(); track option.gstRegistrationId) {
+                    <option [ngValue]="option.gstRegistrationId">{{ option.gstin }} - {{ option.legalName }}</option>
+                  }
+                </select>
 
               </div>
 
@@ -357,16 +347,15 @@
               <div class="form-field">
 
                 <label for="gstLocationId">
-                  GST Location ID
+                  GST Location
                 </label>
 
-                <input
-                  id="gstLocationId"
-                  type="number"
-                  min="1"
-                  class="form-control"
-                  placeholder="Location ID"
-                  formControlName="gstLocationId">
+                <select id="gstLocationId" class="form-select" formControlName="gstLocationId">
+                  <option [ngValue]="null">Select GST Location</option>
+                  @for (option of filteredLocations(); track option.gstLocationId) {
+                    <option [ngValue]="option.gstLocationId">{{ option.locationName }}</option>
+                  }
+                </select>
 
               </div>
 
@@ -376,20 +365,16 @@
               <div class="form-field">
 
                 <label for="placeOfSupplyStateId">
-                  Place of Supply State ID
+                  Place of Supply State
                   <span class="required">*</span>
                 </label>
 
-                <input
-                  id="placeOfSupplyStateId"
-                  type="number"
-                  min="1"
-                  class="form-control"
-                  placeholder="State ID"
-                  formControlName="placeOfSupplyStateId"
-                  [class.is-invalid]="
-                    isInvalid('placeOfSupplyStateId')
-                  ">
+                <select id="placeOfSupplyStateId" class="form-select" formControlName="placeOfSupplyStateId" [class.is-invalid]="isInvalid('placeOfSupplyStateId')">
+                  <option [ngValue]="null">Select Place of Supply State</option>
+                  @for (option of states(); track option.stateId) {
+                    <option [ngValue]="option.stateId">{{ option.stateName }}</option>
+                  }
+                </select>
 
               </div>
 
@@ -425,15 +410,7 @@
                   Supply Mode (Preview)
                 </label>
 
-                <select
-                  id="supplyMode"
-                  class="form-select"
-                  [value]="supplyMode() || ''"
-                  (change)="
-                    changeSupplyMode(
-                      $any($event.target).value
-                    )
-                  ">
+                <select id="supplyMode" class="form-select" [value]="supplyMode() || ''" disabled>
 
                   <option value="">
                     Select Supply Mode
@@ -737,12 +714,12 @@
 
                       <td>
 
-                        <input
-                          type="number"
-                          min="1"
-                          class="form-control group-input"
-                          placeholder="ID"
-                          formControlName="taxGroupId">
+                        <select class="form-select group-input" formControlName="taxGroupId">
+                          <option [ngValue]="null">Select tax group</option>
+                          @for (group of availableTaxGroups(); track group.taxGroupId) {
+                            <option [ngValue]="group.taxGroupId">{{ group.groupName }}</option>
+                          }
+                        </select>
 
                       </td>
 
@@ -805,7 +782,7 @@
                           max="100"
                           step="0.01"
                           class="form-control tax-input"
-                          formControlName="gstRate">
+                          formControlName="gstRate" [readOnly]="!!items.at(i).get('taxGroupId')?.value">
 
                       </td>
 
@@ -816,7 +793,7 @@
                           min="0"
                           step="0.01"
                           class="form-control tax-input"
-                          formControlName="cessRate">
+                          formControlName="cessRate" [readOnly]="!!items.at(i).get('taxGroupId')?.value">
 
                       </td>
 
@@ -1097,7 +1074,7 @@
 
                 <div class="preview-warning">
 
-                  Select supply mode to preview GST.
+                  Select the GST registration and place of supply to determine GST mode. Purchases also require a valid supplier GSTIN.
 
                 </div>
 

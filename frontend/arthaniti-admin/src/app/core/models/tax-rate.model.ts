@@ -25,9 +25,7 @@ export interface TaxRateCreateDto {
   effectiveFrom: string;
   effectiveTo: string | null;
   description: string | null;
-  isSystemDefault: boolean;
-}
-
-export interface TaxRateUpdateDto extends TaxRateCreateDto {
   isActive: boolean;
 }
+
+export type TaxRateUpdateDto = TaxRateCreateDto;

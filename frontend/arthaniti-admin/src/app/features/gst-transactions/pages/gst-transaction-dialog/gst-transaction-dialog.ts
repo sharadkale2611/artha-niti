@@ -17,7 +17,7 @@ import {
   Router
 } from '@angular/router';
 
-import { finalize } from 'rxjs';
+import { finalize, forkJoin, map, of, switchMap } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 
 import {
@@ -28,10 +28,21 @@ import {
   GSTTransactionTotals,
   GSTTransactionType
 } from '../../../../core/models/gst-transaction.model';
+import { GSTTransactionService } from "../../../../core/services/gst-transaction.service";
 
-import {
-  GSTTransactionService
-} from '../../../../core/services/gst-transaction.service';
+import { ClientService } from '../../../../core/services/client.service';
+import { ClientGSTRegistrationService } from '../../../../core/services/client-gst-registration.service';
+import { ClientGSTLocationService } from '../../../../core/services/clientgst-location.service';
+import { StateService } from '../../../../core/services/state.service';
+import { TaxGroupService } from '../../../../core/services/tax-group.service';
+import { TaxGroupDetailService } from '../../../../core/services/tax-group-detail.service';
+import { TaxRateService } from '../../../../core/services/tax-rate.service';
+import { Client } from '../../../../core/models/client.model';
+import { ClientGSTRegistration } from '../../../../core/models/client-gst-registration.model';
+import { ClientGSTLocation } from '../../../../core/models/clientgst-location.model';
+import { StateResponseDto } from '../../../../core/models/state.model';
+import { TaxGroupResponseDto } from '../../../../core/models/tax-group.model';
+import { TaxGroupDetailResponseDto } from '../../../../core/models/tax-group-detail.model';
 
 @Component({
   selector: 'app-gst-transaction-dialog',
@@ -50,6 +61,28 @@ export class GSTTransactionDialog implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
+
+  private readonly clientService = inject(ClientService);
+  private readonly registrationService = inject(ClientGSTRegistrationService);
+  private readonly locationService = inject(ClientGSTLocationService);
+  private readonly stateService = inject(StateService);
+  private readonly taxGroupService = inject(TaxGroupService);
+  private readonly taxGroupDetailService = inject(TaxGroupDetailService);
+  private readonly taxRateService = inject(TaxRateService);
+
+  readonly clients = signal<Client[]>([]);
+  readonly registrations = signal<ClientGSTRegistration[]>([]);
+  readonly locations = signal<ClientGSTLocation[]>([]);
+  readonly states = signal<StateResponseDto[]>([]);
+  readonly taxGroups = signal<TaxGroupResponseDto[]>([]);
+  readonly filteredRegistrations = signal<ClientGSTRegistration[]>([]);
+  readonly filteredLocations = signal<ClientGSTLocation[]>([]);
+  readonly availableTaxGroups = signal<TaxGroupResponseDto[]>([]);
+  readonly mastersLoading = signal(false);
+  readonly mastersReady = signal(false);
+  readonly masterError = signal('');
+  private groupDetails = new Map<number, TaxGroupDetailResponseDto[]>();
+  private rates = new Map<number, { rate: number; taxComponent: string; effectiveFrom: string; effectiveTo: string | null; isActive: boolean; isDeleted: boolean }>();
 
   readonly loading = signal(false);
   readonly saving = signal(false);
@@ -256,8 +289,11 @@ export class GSTTransactionDialog implements OnInit {
         takeUntilDestroyed(this.destroyRef)
       )
       .subscribe(() => {
+        this.refreshMasterSelection();
         this.calculateTotals();
       });
+
+    this.loadMasters();
 
     if (id !== null) {
 
@@ -282,6 +318,118 @@ export class GSTTransactionDialog implements OnInit {
 
       this.addItem();
     }
+  }
+
+  private loadMasters(): void {
+    this.mastersLoading.set(true);
+    this.mastersReady.set(false);
+    this.masterError.set('');
+    forkJoin({
+      clients: this.clientService.getAll(),
+      registrations: this.registrationService.getAll(),
+      locations: this.locationService.getAll(),
+      states: this.stateService.getActive(),
+      groups: this.taxGroupService.getAll(),
+      rates: this.taxRateService.getAll()
+    }).pipe(
+      switchMap(result => {
+        if (!result.clients.success || !result.registrations.success || !result.locations.success) {
+          throw new Error('Unable to load GST master records.');
+        }
+        const groups = result.groups.filter(g => g.isActive && !g.isDeleted);
+        const requests = groups.map(g => this.taxGroupDetailService.getAll(g.taxGroupId).pipe(
+          map(details => ({ id: g.taxGroupId, details }))
+        ));
+        return (requests.length ? forkJoin(requests) : of([])).pipe(
+          map(details => ({ result, groups, details }))
+        );
+      }),
+      takeUntilDestroyed(this.destroyRef),
+      finalize(() => this.mastersLoading.set(false))
+    ).subscribe({
+      next: ({ result, groups, details }) => {
+        this.clients.set(result.clients.data ?? []);
+        this.registrations.set((result.registrations.data ?? []).filter(r => r.isActive && !r.isDeleted && r.status === 'Active'));
+        this.locations.set((result.locations.data ?? []).filter(l => l.isActive && !l.isDeleted));
+        this.states.set(result.states);
+        this.taxGroups.set(groups);
+        this.groupDetails = new Map(details.map(d => [d.id, d.details] as const));
+        this.rates = new Map(result.rates.map(r => [r.taxRateId, r] as const));
+        this.mastersReady.set(true);
+        this.refreshMasterSelection();
+        this.calculateTotals();
+      },
+      error: error => {
+        this.masterError.set(error?.error?.message || error?.message || 'Unable to load GST master data.');
+        this.errorMessage.set(this.masterError());
+      }
+    });
+  }
+
+  private effective(from: string | null, to: string | null, date: string): boolean {
+    return !!date && (!from || from.slice(0, 10) <= date) && (!to || to.slice(0, 10) >= date);
+  }
+
+  private refreshMasterSelection(): void {
+    if (!this.mastersReady() || this.form.disabled) return;
+    const c = this.form.controls;
+    const registrations = this.registrations().filter(r => r.clientId === c.clientId.value);
+    this.filteredRegistrations.set(registrations);
+    const registration = registrations.find(r => r.gstRegistrationId === c.gstRegistrationId.value);
+    const locations = this.locations().filter(l => l.clientId === c.clientId.value && l.gstRegistrationId === registration?.gstRegistrationId);
+    this.filteredLocations.set(locations);
+    const date = c.transactionDate.value ?? '';
+    this.availableTaxGroups.set(this.taxGroups().filter(g => this.effective(g.effectiveFrom, g.effectiveTo, date)));
+    const place = c.placeOfSupplyStateId.value;
+    let supplierState: number | undefined;
+    if (c.transactionType.value === 'Sales') {
+      supplierState = registration?.stateId;
+    } else if (c.transactionType.value === 'Purchase') {
+      const gstin = c.partyGSTIN.value?.trim().toUpperCase() ?? '';
+      if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
+        supplierState = this.states().find(state => String(state.code).padStart(2, '0') === gstin.slice(0, 2))?.stateId;
+      }
+    }
+    this.supplyMode.set(supplierState && place ? (supplierState === place ? 'IntraState' : 'InterState') : null);
+    for (const item of this.items.controls) {
+      const id = item.controls.taxGroupId.value;
+      if (!id) continue;
+      const rates = this.resolveGroupRates(id);
+      if (rates) item.patchValue(rates, { emitEvent: false });
+    }
+  }
+
+  private resolveGroupRates(id: number): { gstRate: number; cessRate: number } | null {
+    if (!this.availableTaxGroups().some(g => g.taxGroupId === id)) return null;
+    const date = this.form.controls.transactionDate.value ?? '';
+    const details = (this.groupDetails.get(id) ?? []).filter(d => d.isActive);
+    if (!details.length) return null;
+    const components = new Map<string, number>();
+    for (const detail of details) {
+      const rate = this.rates.get(detail.taxRateId);
+      if (!rate || !rate.isActive || rate.isDeleted || !this.effective(rate.effectiveFrom, rate.effectiveTo, date)) return null;
+      const component = rate.taxComponent.trim().toUpperCase();
+      if (!['IGST', 'CGST', 'SGST', 'CESS'].includes(component) || components.has(component)) return null;
+      components.set(component, rate.rate);
+    }
+    const igst = components.get('IGST');
+    const cgst = components.get('CGST');
+    const sgst = components.get('SGST');
+    if (this.supplyMode() === 'InterState' && igst !== undefined && cgst === undefined && sgst === undefined) {
+      return { gstRate: igst, cessRate: components.get('CESS') ?? 0 };
+    }
+    if (this.supplyMode() === 'IntraState' && igst === undefined && cgst !== undefined && cgst === sgst) {
+      return { gstRate: cgst * 2, cessRate: components.get('CESS') ?? 0 };
+    }
+    return null;
+  }
+
+  onClientChange(): void {
+    this.form.patchValue({ gstRegistrationId: null, gstLocationId: null });
+  }
+
+  onRegistrationChange(): void {
+    this.form.controls.gstLocationId.setValue(null);
   }
 
   // ==========================================
@@ -407,6 +555,7 @@ export class GSTTransactionDialog implements OnInit {
               response.message ||
               'Transaction not found.'
             );
+            this.form.disable({ emitEvent: false });
 
             return;
           }
@@ -420,6 +569,7 @@ export class GSTTransactionDialog implements OnInit {
             error?.error?.message ||
             'Unable to load transaction.'
           );
+          this.form.disable({ emitEvent: false });
         }
       });
   }
@@ -482,6 +632,7 @@ export class GSTTransactionDialog implements OnInit {
       this.supplyMode.set('IntraState');
     }
 
+    this.refreshMasterSelection();
     this.calculateTotals();
   }
 
@@ -491,12 +642,9 @@ export class GSTTransactionDialog implements OnInit {
 
   changeSupplyMode(value: string): void {
 
-    this.supplyMode.set(
-      value === 'IntraState' ||
-      value === 'InterState'
-        ? value
-        : null
-    );
+    // Supply mode is derived from master data, not a manual selection.
+    void value;
+    this.refreshMasterSelection();
 
     this.calculateTotals();
   }
@@ -685,8 +833,28 @@ export class GSTTransactionDialog implements OnInit {
 
     this.errorMessage.set('');
 
-    if (this.form.disabled) {
+    if (this.form.disabled) return false;
+    if (!this.mastersReady()) {
+      this.errorMessage.set(this.masterError() || 'GST master data is not ready.');
       return false;
+    }
+    const selection = this.form.getRawValue();
+    if (!this.clients().some(c => c.id === selection.clientId) ||
+        !this.filteredRegistrations().some(r => r.gstRegistrationId === selection.gstRegistrationId) ||
+        (selection.gstLocationId && !this.filteredLocations().some(l => l.gstLocationId === selection.gstLocationId)) ||
+        !this.states().some(s => s.stateId === selection.placeOfSupplyStateId)) {
+      this.errorMessage.set('Select valid client, registration, location and state records.');
+      return false;
+    }
+    if (status === 'Completed' && (selection.reverseCharge || selection.supplyType === 'Export' || selection.supplyType === 'SEZ' || this.isCreditOrDebitNote)) {
+      this.errorMessage.set('This transaction requires special GST validation before completion.');
+      return false;
+    }
+    for (const item of this.items.getRawValue()) {
+      if (item.taxGroupId && !this.resolveGroupRates(item.taxGroupId)) {
+        this.errorMessage.set('Select an effective tax group matching the supply mode.');
+        return false;
+      }
     }
 
     this.form.markAllAsTouched();

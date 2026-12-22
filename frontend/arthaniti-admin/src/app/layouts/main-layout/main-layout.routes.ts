@@ -185,40 +185,54 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/document-management/document-management.routes')
                 .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
           },
-          // TAX RATE MANAGEMENT
-          {
-  path: 'tax-rates',
-  loadChildren: () =>
-    import('../../features/Tax-Rate/tax-rate.routes')
-      .then(m => m.TAX_RATE_ROUTES)
-}
-          // Client GST Registration
+          
+          // ==========================================
+          // GST MANAGEMENT
+          // ==========================================
+
+          // CLIENT GST REGISTRATION
           {
             path: 'client-gst-registration',
+            canActivate: [adminGuard],
             loadChildren: () =>
               import('../../features/client-gst-registration/client-gst-registration.routes')
                 .then(m => m.CLIENT_GST_REGISTRATION_ROUTES),
           },
+
+          // CLIENT GST LOCATIONS
           {
-            path: 'tax-group',
+            path: 'clientgst-location',
+            canActivate: [adminGuard],
+            loadChildren: () =>
+              import('../../features/clientgst-location/clientgst-location.routes')
+                .then(m => m.CLIENTGST_LOCATIONLIST_COMPONENT_ROUTES),
+          },
+
+          // TAX RATES
+          {
+            path: 'tax-rates',
+            canActivate: [adminGuard],
+            loadChildren: () =>
+              import('../../features/Tax-Rate/tax-rate.routes')
+                .then(m => m.TAX_RATE_ROUTES),
+          },
+
+          // TAX GROUPS
+          {
+            path: 'tax-groups',
+            canActivate: [adminGuard],
             loadChildren: () =>
               import('../../features/Tax-Group/tax-group.routes')
                 .then(m => m.TAX_GROUP_ROUTES),
           },
-          {
-          path: 'clientgst-location',
-         loadChildren: () =>
-          import('../../features/clientgst-location/clientgst-location.routes')
-          .then(m => m.CLIENTGST_LOCATIONLIST_COMPONENT_ROUTES),
-        },
 
           // GST TRANSACTIONS
           {
             path: 'gst-transactions',
+            canActivate: [adminGuard],
             loadChildren: () =>
-              import(
-                '../../features/gst-transactions/gst-transactions.routes'
-              ).then(m => m.GST_TRANSACTIONS_ROUTES)
+              import('../../features/gst-transactions/gst-transactions.routes')
+                .then(m => m.GST_TRANSACTIONS_ROUTES),
           },
 
         ],

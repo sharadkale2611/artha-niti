@@ -155,7 +155,7 @@
           <p>
 
             Invoice Date:
-            {{ data.transactionDate | date:'dd MMM yyyy':'UTC' }}
+            {{ formatDate(data.transactionDate) }}
 
             <span class="separator">|</span>
 
@@ -302,8 +302,7 @@
             <span>Transaction Date</span>
 
             <strong>
-              {{ data.transactionDate
-                | date:'dd MMM yyyy':'UTC' }}
+              {{ formatDate(data.transactionDate) }}
             </strong>
 
           </div>
@@ -313,9 +312,7 @@
             <span>Due Date</span>
 
             <strong>
-              {{ data.dueDate
-                ? (data.dueDate | date:'dd MMM yyyy':'UTC')
-                : '—' }}
+              {{ formatDate(data.dueDate) }}
             </strong>
 
           </div>

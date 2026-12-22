@@ -2,6 +2,7 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { finalize } from 'rxjs';
 
 import { TaxGroupService } from '../../../../core/services/tax-group.service';
@@ -10,7 +11,7 @@ import { TaxGroupDialog } from '../tax-group-dialog/tax-group-dialog';
 @Component({
   selector: 'app-tax-group-list',
   standalone: true,
-  imports: [CommonModule, FormsModule, TaxGroupDialog],
+  imports: [CommonModule, FormsModule, RouterLink, TaxGroupDialog],
   templateUrl: './tax-group-list.html',
   styleUrl: './tax-group-list.css'
 })

@@ -269,6 +269,104 @@
   overflow-wrap: anywhere;
 }
 
+/* Tax Rate mappings */
+
+.total-tax {
+  padding: 8px 12px;
+  color: #087443;
+  background: #d9f5e8;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.mapping-add-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 110px auto;
+  align-items: end;
+  gap: 12px;
+  margin-bottom: 15px;
+}
+
+.sequence-field {
+  max-width: 110px;
+}
+
+.mapping-add-button {
+  min-height: 38px;
+  margin-bottom: 1px;
+  white-space: nowrap;
+}
+
+.mapping-table {
+  min-width: 620px;
+  margin-bottom: 0;
+}
+
+.mapping-table th {
+  color: #17243b;
+  background: #f1f4f8;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.mapping-table td {
+  vertical-align: middle;
+  font-size: 12px;
+}
+
+.mapping-table td small {
+  display: block;
+  margin-top: 3px;
+  color: #64748b;
+}
+
+.mapping-table .status-badge {
+  display: inline-block;
+  padding: 4px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.mapping-table .status-badge.active {
+  color: #087443;
+  background: #d9f5e8;
+}
+
+.mapping-table .status-badge.inactive {
+  color: #64748b;
+  background: #f1f3f5;
+}
+
+.mapping-table .form-control,
+.mapping-table .form-select {
+  min-width: 85px;
+  font-size: 12px;
+}
+
+.sequence-input {
+  width: 78px;
+}
+
+.mapping-actions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+}
+
+.mapping-loading {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 24px;
+  color: #64748b;
+  font-size: 12px;
+}
+
 /* Alerts */
 
 .dialog-body .alert {
@@ -397,5 +495,13 @@
   .dialog-breadcrumb {
     gap: 6px;
     font-size: 10px;
+  }
+
+  .mapping-add-row {
+    grid-template-columns: 1fr 90px;
+  }
+
+  .mapping-add-button {
+    grid-column: 1 / -1;
   }
 }

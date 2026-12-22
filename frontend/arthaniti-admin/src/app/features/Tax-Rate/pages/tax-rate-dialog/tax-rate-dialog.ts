@@ -10,12 +10,15 @@ import {
 import { FormsModule, NgForm } from '@angular/forms';
 
 
-import{TaxRateCreateDto, TaxRateResponseDto, TaxRateUpdateDto} from '../../../../core/models/tax-rate.model';
+import {
+  TaxRateResponseDto,
+  TaxRateUpdateDto
+} from '../../../../core/models/tax-rate.model';
 
 export type TaxRateDialogMode = 'create' | 'edit' | 'view';
 
 export type TaxRateSaveData =
-  TaxRateCreateDto | TaxRateUpdateDto;
+  TaxRateUpdateDto;
 
 @Component({
   selector: 'app-tax-rate-dialog',
@@ -87,7 +90,6 @@ export class TaxRateDialogComponent implements OnChanges {
       effectiveFrom: new Date().toISOString().substring(0, 10),
       effectiveTo: null,
       description: null,
-      isSystemDefault: false,
       isActive: true
     };
   }
@@ -112,7 +114,6 @@ export class TaxRateDialogComponent implements OnChanges {
         this.taxRate.effectiveTo
       ),
       description: this.taxRate.description ?? null,
-      isSystemDefault: this.taxRate.isSystemDefault,
       isActive: this.taxRate.isActive
     };
   }

@@ -509,8 +509,7 @@
 
                 <td class="date-column">
 
-                  {{ transaction.transactionDate
-                    | date:'dd MMM yyyy':'UTC' }}
+                  {{ formatDate(transaction.transactionDate) }}
 
                 </td>
 

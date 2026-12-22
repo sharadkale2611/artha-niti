@@ -7,7 +7,7 @@ import {
   inject
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   finalize,
   TimeoutError,
@@ -17,7 +17,7 @@ import {
 //import { TaxRateService } from '../../services/tax-rate.service';
 import { TaxRateService } from '../../../../core/services/tax-rate.service';
 
-import{TaxRateCreateDto, TaxRateResponseDto, TaxRateUpdateDto} from '../../../../core/models/tax-rate.model';
+import { TaxRateResponseDto } from '../../../../core/models/tax-rate.model';
 
 import {
   TaxRateDialogComponent,
@@ -31,6 +31,7 @@ import {
   imports: [
     CommonModule,
     FormsModule,
+    RouterLink,
     TaxRateDialogComponent
   ],
   templateUrl: './tax-rate-list.html',
@@ -80,6 +81,24 @@ export class TaxRateListComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadTaxRates();
+
+    const editParam = this.route.snapshot.queryParamMap.get('edit');
+    if (editParam === null) return;
+
+    const editId = Number(editParam);
+    void this.router.navigate([], {
+      relativeTo: this.route,
+      queryParams: { edit: null },
+      queryParamsHandling: 'merge',
+      replaceUrl: true
+    });
+
+    if (!Number.isSafeInteger(editId) || editId <= 0) {
+      this.errorMessage = 'Invalid tax rate ID.';
+      return;
+    }
+
+    this.openTaxRateDialogById(editId, 'edit');
   }
 
   loadTaxRates(): void {
@@ -259,11 +278,17 @@ export class TaxRateListComponent implements OnInit {
     item: TaxRateResponseDto,
     mode: 'edit' | 'view'
   ): void {
+    this.openTaxRateDialogById(item.taxRateId, mode);
+  }
 
+  private openTaxRateDialogById(
+    id: number,
+    mode: 'edit' | 'view'
+  ): void {
     this.dialogMode = mode;
     this.dialogErrorMessage = '';
 
-    this.taxRateService.getById(item.taxRateId)
+    this.taxRateService.getById(id)
       .pipe(timeout({ first: 15000 }))
       .subscribe({
 
@@ -317,10 +342,10 @@ export class TaxRateListComponent implements OnInit {
     const request = isEdit
       ? this.taxRateService.update(
           this.selectedTaxRate!.taxRateId,
-          data as TaxRateUpdateDto
+          data
         )
       : this.taxRateService.create(
-          data as TaxRateCreateDto
+          data
         );
 
     request

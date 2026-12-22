@@ -177,7 +177,8 @@ namespace ArthaNiti.Api.Controllers
                 return Ok(new
                 {
                     success = true,
-                    message = "Tax group deleted successfully."
+                    message = "Tax group deleted successfully.",
+                    data = result
                 });
             }
             catch (Exception ex)

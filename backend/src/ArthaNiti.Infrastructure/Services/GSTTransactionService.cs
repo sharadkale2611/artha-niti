@@ -170,7 +170,7 @@ namespace ArthaNiti.Infrastructure.Services
             }
 
             bool isInterState = await ValidateMastersAsync(
-                tenantId, dto);
+                tenantId, dto, id);
 
             await using var dbTransaction =
                 await _context.Database.BeginTransactionAsync();
@@ -412,24 +412,255 @@ namespace ArthaNiti.Infrastructure.Services
         }
 
         // MASTER VALIDATION
-        private Task<bool> ValidateMastersAsync(
+        private async Task<bool> ValidateMastersAsync(
             int tenantId,
-            GSTTransactionCreateDto dto)
+            GSTTransactionCreateDto dto,
+            int? transactionId = null)
         {
-            // Pending integration:
-            // 1. Validate ClientId for the current tenant.
-            // 2. Validate GSTRegistrationId and GSTLocationId.
-            // 3. Validate PlaceOfSupplyStateId.
-            // 4. Validate TaxGroupId and applicable GST rates.
-            // 5. Validate OriginalTransactionId.
-            // 6. Validate duplicate invoice number.
-            // 7. Determine intra-state or inter-state supply.
+            var date = dto.TransactionDate!.Value.Date;
 
-            // Do not save transactions with unverified
-            // master data or incorrect tax calculations.
+            // 1. Validate Client
+            var clientExists = await _context.Clients
+                .AnyAsync(x =>
+                    x.Id == dto.ClientId &&
+                    x.TenantId == tenantId &&
+                    !x.IsDeleted &&
+                    x.Status == "Active");
 
-            throw new NotImplementedException(
-                "GST master validation must be configured.");
+            if (!clientExists)
+                throw new ArgumentException("Invalid or inactive client.");
+
+            // 2. Validate GST Registration
+            var registration = await _context.ClientGSTRegistrations
+                .AsNoTracking()
+                .FirstOrDefaultAsync(x =>
+                    x.GSTRegistrationId == dto.GSTRegistrationId &&
+                    x.ClientId == dto.ClientId &&
+                    x.TenantId == tenantId &&
+                    x.IsActive &&
+                    !x.IsDeleted &&
+                    x.Status == "Active");
+
+            if (registration == null)
+                throw new ArgumentException("Invalid GST registration.");
+
+            if (registration.RegistrationDate.HasValue &&
+                registration.RegistrationDate.Value.Date > date)
+            {
+                throw new ArgumentException(
+                    "Transaction date is before GST registration date.");
+            }
+
+            // 3. Validate GST Location
+            if (dto.GSTLocationId.HasValue)
+            {
+                var location = await _context.ClientGSTLocations
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x =>
+                        x.GSTLocationId == dto.GSTLocationId.Value &&
+                        x.GSTRegistrationId == dto.GSTRegistrationId &&
+                        x.ClientId == dto.ClientId &&
+                        x.TenantId == tenantId &&
+                        x.IsActive &&
+                        !x.IsDeleted);
+
+                if (location == null)
+                    throw new ArgumentException("Invalid GST location.");
+
+                if (location.StateId != registration.StateId)
+                    throw new ArgumentException(
+                        "GST location state does not match registration.");
+            }
+
+            // 4. Validate Place of Supply
+            if (!dto.PlaceOfSupplyStateId.HasValue)
+                throw new ArgumentException(
+                    "Place of supply state is required.");
+
+            var stateExists = await _context.States
+                .AnyAsync(x =>
+                    x.StateId == dto.PlaceOfSupplyStateId.Value &&
+                    x.IsActive &&
+                    !x.IsDeleted);
+
+            if (!stateExists)
+                throw new ArgumentException("Invalid place of supply.");
+
+            // Current supported workflow: regular domestic sales
+            if (dto.TransactionType != "Sales" ||
+                dto.ReverseCharge ||
+                registration.IsComposition ||
+                (dto.SupplyType != "B2B" && dto.SupplyType != "B2C"))
+            {
+                throw new ArgumentException(
+                    "This transaction requires a separate GST workflow.");
+            }
+
+            if (dto.OriginalTransactionId.HasValue)
+                throw new ArgumentException(
+                    "Sales invoices cannot reference an original transaction.");
+
+            // 5. Determine Supply Mode
+            bool isInterState =
+                registration.StateId != dto.PlaceOfSupplyStateId.Value;
+
+            // 6. Validate Duplicate Invoice Number
+            int financialYear = date.Month >= 4
+                ? date.Year
+                : date.Year - 1;
+
+            var fyStart = new DateTime(financialYear, 4, 1);
+            var fyEnd = fyStart.AddYears(1);
+
+            var invoiceNumber = dto.TransactionNumber.Trim();
+
+            var duplicateExists = await _context.GSTTransactions
+                .AnyAsync(x =>
+                    x.TenantId == tenantId &&
+                    x.GSTRegistrationId == dto.GSTRegistrationId &&
+                    x.TransactionType == "Sales" &&
+                    x.TransactionNumber == invoiceNumber &&
+                    x.TransactionDate >= fyStart &&
+                    x.TransactionDate < fyEnd &&
+                    !x.IsDeleted &&
+                    (!transactionId.HasValue ||
+                     x.GSTTransactionId != transactionId.Value));
+
+            if (duplicateExists)
+                throw new InvalidOperationException(
+                    "Invoice number already exists in this financial year.");
+
+            // 7. Validate Tax Groups and Mapped Rates
+            foreach (var item in dto.Items)
+            {
+                if (!item.TaxGroupId.HasValue)
+                    throw new ArgumentException(
+                        "Tax group is required for each item.");
+
+                var taxGroup = await _context.TaxGroups
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(x =>
+                        x.TaxGroupId == item.TaxGroupId.Value &&
+                        x.TenantId == tenantId &&
+                        x.IsActive &&
+                        !x.IsDeleted &&
+                        (!x.EffectiveFrom.HasValue ||
+                         x.EffectiveFrom.Value.Date <= date) &&
+                        (!x.EffectiveTo.HasValue ||
+                         x.EffectiveTo.Value.Date >= date));
+
+                if (taxGroup == null)
+                    throw new ArgumentException(
+                        "Invalid or expired tax group.");
+
+                // Fetch mapped tax rates from database
+                var rates = await (
+                    from detail in _context.TaxGroupDetails.AsNoTracking()
+                    join rate in _context.TaxRates.AsNoTracking()
+                        on new { detail.TaxRateId, detail.TenantId }
+                        equals new { rate.TaxRateId, rate.TenantId }
+                    where detail.TenantId == tenantId
+                        && detail.TaxGroupId == taxGroup.TaxGroupId
+                        && detail.IsActive
+                        && !detail.IsDeleted
+                        && rate.IsActive
+                        && !rate.IsDeleted
+                        && rate.EffectiveFrom.Date <= date
+                        && (!rate.EffectiveTo.HasValue ||
+                            rate.EffectiveTo.Value.Date >= date)
+                    orderby detail.Sequence
+                    select rate
+                ).ToListAsync();
+
+                if (rates.Count == 0)
+                    throw new ArgumentException(
+                        "No effective tax rates mapped to this tax group.");
+
+                if (rates.Any(x =>
+                    x.TaxComponent != "CGST" &&
+                    x.TaxComponent != "SGST" &&
+                    x.TaxComponent != "IGST" &&
+                    x.TaxComponent != "CESS"))
+                {
+                    throw new ArgumentException(
+                        "Unsupported tax component.");
+                }
+
+                if (rates.GroupBy(x => x.TaxComponent)
+                    .Any(x => x.Count() > 1))
+                {
+                    throw new ArgumentException(
+                        "Duplicate tax components in tax group.");
+                }
+
+                if (rates.Any(x => x.Rate < 0 ||
+                    Round(x.Rate) != x.Rate))
+                {
+                    throw new ArgumentException(
+                        "Invalid mapped tax rate.");
+                }
+
+                decimal cgst = rates
+                    .Where(x => x.TaxComponent == "CGST")
+                    .Sum(x => x.Rate);
+
+                decimal sgst = rates
+                    .Where(x => x.TaxComponent == "SGST")
+                    .Sum(x => x.Rate);
+
+                decimal igst = rates
+                    .Where(x => x.TaxComponent == "IGST")
+                    .Sum(x => x.Rate);
+
+                decimal cess = rates
+                    .Where(x => x.TaxComponent == "CESS")
+                    .Sum(x => x.Rate);
+
+                // 8. Validate Supply Mode and Tax Components
+                if (isInterState)
+                {
+                    if (!rates.Any(x => x.TaxComponent == "IGST") ||
+                        rates.Any(x =>
+                            x.TaxComponent == "CGST" ||
+                            x.TaxComponent == "SGST"))
+                    {
+                        throw new ArgumentException(
+                            "Select a valid Inter-State tax group.");
+                    }
+                }
+                else
+                {
+                    if (!rates.Any(x => x.TaxComponent == "CGST") ||
+                        !rates.Any(x => x.TaxComponent == "SGST") ||
+                        rates.Any(x => x.TaxComponent == "IGST") ||
+                        cgst != sgst)
+                    {
+                        throw new ArgumentException(
+                            "Select a valid Intra-State tax group.");
+                    }
+                }
+
+                decimal gstRate = isInterState
+                    ? igst
+                    : cgst + sgst;
+
+                if (gstRate > 100)
+                    throw new ArgumentException("Invalid mapped GST rate.");
+
+                // Reject incorrect frontend rates
+                if (item.GSTRate != gstRate ||
+                    item.CESSRate != cess)
+                {
+                    throw new ArgumentException(
+                        "Tax rates do not match the selected tax group.");
+                }
+
+                // Use verified database rates
+                item.GSTRate = gstRate;
+                item.CESSRate = cess;
+            }
+
+            return isInterState;
         }
 
         // MAP REQUEST TO ENTITY

@@ -118,12 +118,6 @@ export class MainLayout {
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
 },
- {
-  type: 'item',
-  text: 'Tax Groups',
-  route: '/tax-group',
-  icon: 'bi-collection',
-},
   ];
 
   private readonly userMenu: MenuNode[] = [
@@ -207,6 +201,7 @@ export class MainLayout {
     ],
   },
 
+  
   // GST MANAGEMENT
   {
     type: 'group',
@@ -215,25 +210,37 @@ export class MainLayout {
     children: [
       {
         type: 'item',
-        text: 'GST Transactions',
-        route: '/gst-transactions',
-        icon: 'bi-arrow-left-right',
-      },
-      {
-        type: 'item',
         text: 'Client GST Registration',
         route: '/client-gst-registration',
         icon: 'bi-file-earmark-medical',
       },
       {
         type: 'item',
-        text: 'ClientGST-Locations',
+        text: 'Client GST Locations',
         route: '/clientgst-location',
         icon: 'bi-geo-alt',
       },
-            
+      {
+        type: 'item',
+        text: 'Tax Rates',
+        route: '/tax-rates',
+        icon: 'bi-percent',
+      },
+      {
+        type: 'item',
+        text: 'Tax Groups',
+        route: '/tax-groups',
+        icon: 'bi-collection',
+      },
+      {
+        type: 'item',
+        text: 'GST Transactions',
+        route: '/gst-transactions',
+        icon: 'bi-arrow-left-right',
+      },
     ],
   },
+
 
 
   // Staff
@@ -243,13 +250,6 @@ export class MainLayout {
     route: '/tenant-staff',
     icon: 'bi-people',
   },
-  // GST Tax Rates & Tax Groups
-{
-  type: 'item',
-  text: 'Tax Rates & Tax Groups',
-  route: '/tax-rates',
-  icon: 'bi-percent',
-},
 
   // Roles & Permissions
   {
