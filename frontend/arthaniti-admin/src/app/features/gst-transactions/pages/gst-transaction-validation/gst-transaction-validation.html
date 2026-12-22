@@ -1,0 +1,871 @@
+
+<div class="gst-validation-page">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div class="heading-wrapper">
+
+      <button
+        type="button"
+        class="back-button"
+        aria-label="Back to transactions"
+        (click)="goBack()">
+
+        <i class="bi bi-arrow-left"></i>
+
+      </button>
+
+      <div>
+
+        <h2>GST Transaction Validation</h2>
+
+        <p>
+          Review transaction information, tax calculations
+          and compliance checks.
+        </p>
+
+      </div>
+
+    </div>
+
+    <div class="header-actions">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="!transaction() || loading()"
+        (click)="viewTransaction()">
+
+        <i class="bi bi-eye me-1"></i>
+        View Transaction
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!transaction() || loading() || validating()"
+        (click)="loadTransaction()">
+
+        <i class="bi bi-arrow-repeat me-1"></i>
+        Revalidate
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ERROR MESSAGE -->
+
+  @if (errorMessage()) {
+
+    <div class="alert alert-danger error-alert">
+
+      <span>
+
+        <i class="bi bi-exclamation-circle me-2"></i>
+
+        {{ errorMessage() }}
+
+      </span>
+
+      @if (transactionId()) {
+
+        <button
+          type="button"
+          class="btn btn-outline-danger btn-sm"
+          [disabled]="loading()"
+          (click)="loadTransaction()">
+
+          Retry
+
+        </button>
+
+      }
+
+    </div>
+
+  }
+
+
+  <!-- LOADING STATE -->
+
+  @if (loading()) {
+
+    <div class="loading-state">
+
+      <div
+        class="spinner-border text-primary"
+        role="status">
+
+        <span class="visually-hidden">
+          Loading...
+        </span>
+
+      </div>
+
+      <p>Loading transaction information...</p>
+
+    </div>
+
+  } @else if (transaction(); as data) {
+
+
+    <!-- TRANSACTION OVERVIEW -->
+
+    <section class="validation-card">
+
+      <div class="transaction-overview">
+
+        <div class="transaction-heading">
+
+          <div class="transaction-icon">
+
+            <i class="bi bi-shield-check"></i>
+
+          </div>
+
+          <div>
+
+            <h4>{{ data.transactionNumber }}</h4>
+
+            <p>
+              {{ data.transactionType }}
+              ·
+              {{ data.transactionDate
+                | date:'dd MMM yyyy':'UTC' }}
+            </p>
+
+          </div>
+
+        </div>
+
+        <div class="transaction-field">
+
+          <span>Party Name</span>
+
+          <strong>{{ data.partyName }}</strong>
+
+        </div>
+
+        <div class="transaction-field">
+
+          <span>Transaction Status</span>
+
+          <strong>{{ data.transactionStatus }}</strong>
+
+        </div>
+
+        <div class="transaction-field">
+
+          <span>Invoice Amount</span>
+
+          <strong class="invoice-amount">
+
+            {{ data.totalAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- VALIDATION SUMMARY -->
+
+    <div class="summary-grid">
+
+      <div class="summary-card">
+
+        <div class="summary-icon total-icon">
+
+          <i class="bi bi-list-check"></i>
+
+        </div>
+
+        <div>
+
+          <span>Total Checks</span>
+
+          <h3>{{ totalChecks() }}</h3>
+
+        </div>
+
+      </div>
+
+      <div class="summary-card">
+
+        <div class="summary-icon passed-icon">
+
+          <i class="bi bi-check-circle"></i>
+
+        </div>
+
+        <div>
+
+          <span>Passed</span>
+
+          <h3 class="passed-text">
+
+            {{ passedCount() }}
+
+          </h3>
+
+        </div>
+
+      </div>
+
+      <div class="summary-card">
+
+        <div class="summary-icon warning-icon">
+
+          <i class="bi bi-exclamation-triangle"></i>
+
+        </div>
+
+        <div>
+
+          <span>Warnings</span>
+
+          <h3 class="warning-text">
+
+            {{ warningCount() }}
+
+          </h3>
+
+        </div>
+
+      </div>
+
+      <div class="summary-card">
+
+        <div class="summary-icon failed-icon">
+
+          <i class="bi bi-x-circle"></i>
+
+        </div>
+
+        <div>
+
+          <span>Failed</span>
+
+          <h3 class="failed-text">
+
+            {{ failedCount() }}
+
+          </h3>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- OVERALL VALIDATION STATUS -->
+
+    <section class="validation-card">
+
+      <div class="section-header">
+
+        <div class="section-heading">
+
+          <i class="bi bi-clipboard-check"></i>
+
+          <h5>Validation Summary</h5>
+
+        </div>
+
+        @if (validationCompleted()) {
+
+          <span
+            class="overall-status"
+            [class.validation-failed]="failedCount() > 0"
+            [class.validation-warning]="
+              failedCount() === 0 && warningCount() > 0
+            "
+            [class.validation-passed]="
+              failedCount() === 0 && warningCount() === 0
+            ">
+
+            {{ overallStatus() }}
+
+          </span>
+
+        }
+
+      </div>
+
+      <div class="section-body">
+
+        <div class="score-heading">
+
+          <div>
+
+            <span>Local Validation Score</span>
+
+            <h2>{{ validationScore() }}%</h2>
+
+          </div>
+
+          <span class="score-description">
+
+            {{ passedCount() }} of
+            {{ totalChecks() }} checks passed
+
+          </span>
+
+        </div>
+
+        <div
+          class="validation-progress"
+          role="progressbar"
+          aria-label="Local validation score"
+          aria-valuemin="0"
+          aria-valuemax="100"
+          [attr.aria-valuenow]="validationScore()">
+
+          <div
+            class="progress-passed"
+            [style.width.%]="
+              totalChecks()
+                ? passedCount() / totalChecks() * 100
+                : 0
+            ">
+          </div>
+
+          <div
+            class="progress-warning"
+            [style.width.%]="
+              totalChecks()
+                ? warningCount() / totalChecks() * 100
+                : 0
+            ">
+          </div>
+
+          <div
+            class="progress-failed"
+            [style.width.%]="
+              totalChecks()
+                ? failedCount() / totalChecks() * 100
+                : 0
+            ">
+          </div>
+
+        </div>
+
+        <div class="progress-legend">
+
+          <span>
+
+            <i class="legend-dot passed-dot"></i>
+            Passed
+
+          </span>
+
+          <span>
+
+            <i class="legend-dot warning-dot"></i>
+            Warning
+
+          </span>
+
+          <span>
+
+            <i class="legend-dot failed-dot"></i>
+            Failed
+
+          </span>
+
+        </div>
+
+        @if (failedCount() > 0) {
+
+          <div class="result-notice failed-notice">
+
+            <i class="bi bi-x-circle-fill"></i>
+
+            <div>
+
+              <strong>Validation errors found</strong>
+
+              <p>
+                Correct the failed checks before proceeding.
+              </p>
+
+            </div>
+
+          </div>
+
+        } @else if (warningCount() > 0) {
+
+          <div class="result-notice warning-notice">
+
+            <i class="bi bi-exclamation-triangle-fill"></i>
+
+            <div>
+
+              <strong>Additional verification required</strong>
+
+              <p>
+                Review all warnings and pending backend
+                verification checks.
+              </p>
+
+            </div>
+
+          </div>
+
+        } @else if (validationCompleted()) {
+
+          <div class="result-notice passed-notice">
+
+            <i class="bi bi-check-circle-fill"></i>
+
+            <div>
+
+              <strong>Local validation checks passed</strong>
+
+              <p>
+                No errors were detected by the local checks.
+              </p>
+
+            </div>
+
+          </div>
+
+        }
+
+      </div>
+
+    </section>
+
+
+    <!-- VALIDATION RESULTS -->
+
+    <section class="validation-card">
+
+      <div class="section-header">
+
+        <div class="section-heading">
+
+          <i class="bi bi-list-ul"></i>
+
+          <h5>Validation Results</h5>
+
+        </div>
+
+        <span class="result-count">
+
+          {{ filteredResults().length }} Results
+
+        </span>
+
+      </div>
+
+
+      <!-- FILTER TABS -->
+
+      <div class="filter-tabs">
+
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="selectedFilter() === 'All'"
+          (click)="setFilter('All')">
+
+          All Checks
+
+          <span>{{ totalChecks() }}</span>
+
+        </button>
+
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="selectedFilter() === 'Passed'"
+          (click)="setFilter('Passed')">
+
+          <i class="bi bi-check-circle passed-text"></i>
+
+          Passed
+
+          <span>{{ passedCount() }}</span>
+
+        </button>
+
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="selectedFilter() === 'Warning'"
+          (click)="setFilter('Warning')">
+
+          <i class="bi bi-exclamation-triangle warning-text"></i>
+
+          Warnings
+
+          <span>{{ warningCount() }}</span>
+
+        </button>
+
+        <button
+          type="button"
+          class="filter-tab"
+          [class.active]="selectedFilter() === 'Failed'"
+          (click)="setFilter('Failed')">
+
+          <i class="bi bi-x-circle failed-text"></i>
+
+          Failed
+
+          <span>{{ failedCount() }}</span>
+
+        </button>
+
+      </div>
+
+
+      <!-- VALIDATION TABLE -->
+
+      <div class="table-responsive">
+
+        <table class="table validation-table">
+
+          <thead>
+
+            <tr>
+
+              <th>#</th>
+
+              <th>Validation Check</th>
+
+              <th>Category</th>
+
+              <th>Result / Message</th>
+
+              <th>Status</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              result of filteredResults();
+              track $index;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+
+                  <div class="check-name">
+
+                    <i
+                      class="bi check-icon"
+                      [ngClass]="[
+                        getStatusIcon(result.status),
+                        getStatusClass(result.status)
+                      ]">
+                    </i>
+
+                    <strong>{{ result.title }}</strong>
+
+                  </div>
+
+                </td>
+
+                <td>
+
+                  <span class="category-text">
+
+                    {{ result.category }}
+
+                  </span>
+
+                </td>
+
+                <td class="message-column">
+
+                  {{ result.message }}
+
+                </td>
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="getStatusClass(result.status)">
+
+                    {{ result.status }}
+
+                  </span>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="5">
+
+                  <div class="empty-results">
+
+                    <i class="bi bi-clipboard-check"></i>
+
+                    <h6>No matching results</h6>
+
+                    <p>
+                      No validation checks match this filter.
+                    </p>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+
+    <!-- FINANCIAL SUMMARY -->
+
+    <section class="validation-card">
+
+      <div class="section-header">
+
+        <div class="section-heading">
+
+          <i class="bi bi-calculator"></i>
+
+          <h5>Transaction Financial Summary</h5>
+
+        </div>
+
+      </div>
+
+      <div class="section-body financial-grid">
+
+        <div class="financial-field">
+
+          <span>Taxable Amount</span>
+
+          <strong>
+
+            {{ data.taxableAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field">
+
+          <span>CGST</span>
+
+          <strong>
+
+            {{ data.cgstAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field">
+
+          <span>SGST</span>
+
+          <strong>
+
+            {{ data.sgstAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field">
+
+          <span>IGST</span>
+
+          <strong>
+
+            {{ data.igstAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field">
+
+          <span>CESS</span>
+
+          <strong>
+
+            {{ data.cessAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field">
+
+          <span>Discount</span>
+
+          <strong>
+
+            {{ data.discountAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field">
+
+          <span>Round Off</span>
+
+          <strong>
+
+            {{ data.roundOffAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+        <div class="financial-field total-field">
+
+          <span>Grand Total</span>
+
+          <strong>
+
+            {{ data.totalAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+
+          </strong>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- BACKEND INTEGRATION NOTICE -->
+
+    <div class="integration-notice">
+
+      <i class="bi bi-info-circle-fill"></i>
+
+      <div>
+
+        <strong>Validation Scope</strong>
+
+        <p>
+          These checks validate saved transaction data and
+          calculation consistency in the frontend.
+          GST master verification, statutory compliance
+          and final backend validation are pending.
+          This page does not change the transaction status
+          or submit GST returns.
+        </p>
+
+      </div>
+
+    </div>
+
+
+    <!-- FOOTER ACTIONS -->
+
+    <div class="validation-footer">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="goBack()">
+
+        <i class="bi bi-arrow-left me-1"></i>
+
+        Back to Transactions
+
+      </button>
+
+      <div class="footer-actions">
+
+        <button
+          type="button"
+          class="btn btn-outline-primary"
+          [disabled]="loading() || validating()"
+          (click)="loadTransaction()">
+
+          <i class="bi bi-arrow-repeat me-1"></i>
+
+          Revalidate
+
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-primary"
+          [disabled]="!canEdit()"
+          (click)="editTransaction()">
+
+          <i class="bi bi-pencil-square me-1"></i>
+
+          Edit Transaction
+
+        </button>
+
+      </div>
+
+    </div>
+
+  } @else {
+
+    <div class="empty-state">
+
+      <i class="bi bi-file-earmark-x"></i>
+
+      <h5>Transaction unavailable</h5>
+
+      <p>No transaction is available for validation.</p>
+
+      <button
+        type="button"
+        class="btn btn-outline-primary"
+        (click)="goBack()">
+
+        Back to Transactions
+
+      </button>
+
+    </div>
+
+  }
+
+</div>

@@ -1,0 +1,775 @@
+
+<div class="gst-transactions-page">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div class="page-heading">
+      <h2>GST Transactions</h2>
+
+      <p>
+        Manage sales, purchases, credit notes and debit notes.
+      </p>
+    </div>
+
+    <div class="header-actions">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="loading()"
+        (click)="loadTransactions()">
+
+        <i class="bi bi-arrow-clockwise"></i>
+        Refresh
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        (click)="addTransaction()">
+
+        <i class="bi bi-plus-lg"></i>
+        Add Transaction
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ALERT MESSAGES -->
+
+  @if (errorMessage()) {
+
+    <div class="alert alert-danger message-alert">
+
+      <span>
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage() }}
+      </span>
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="errorMessage.set('')">
+      </button>
+
+    </div>
+
+  }
+
+  @if (successMessage()) {
+
+    <div class="alert alert-success message-alert">
+
+      <span>
+        <i class="bi bi-check-circle me-2"></i>
+        {{ successMessage() }}
+      </span>
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="successMessage.set('')">
+      </button>
+
+    </div>
+
+  }
+
+
+  <!-- SUMMARY CARDS -->
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+
+      <div class="summary-card-header">
+
+        <span class="summary-label">
+          Total Sales
+        </span>
+
+        <div class="summary-icon sales-icon">
+          <i class="bi bi-graph-up-arrow"></i>
+        </div>
+
+      </div>
+
+      <h3>
+        {{ summary().totalSales
+          | currency:'INR':'symbol':'1.2-2' }}
+      </h3>
+
+      <span class="summary-description">
+        {{ summary().salesCount }} sales transactions
+      </span>
+
+    </div>
+
+
+    <div class="summary-card">
+
+      <div class="summary-card-header">
+
+        <span class="summary-label">
+          Total Purchases
+        </span>
+
+        <div class="summary-icon purchase-icon">
+          <i class="bi bi-cart3"></i>
+        </div>
+
+      </div>
+
+      <h3>
+        {{ summary().totalPurchases
+          | currency:'INR':'symbol':'1.2-2' }}
+      </h3>
+
+      <span class="summary-description">
+        {{ summary().purchaseCount }} purchase transactions
+      </span>
+
+    </div>
+
+
+    <div class="summary-card">
+
+      <div class="summary-card-header">
+
+        <span class="summary-label">
+          Output GST
+        </span>
+
+        <div class="summary-icon output-icon">
+          <i class="bi bi-box-arrow-up-right"></i>
+        </div>
+
+      </div>
+
+      <h3>
+        {{ summary().outputGST
+          | currency:'INR':'symbol':'1.2-2' }}
+      </h3>
+
+      <span class="summary-description">
+        Tax on sales transactions
+      </span>
+
+    </div>
+
+
+    <div class="summary-card">
+
+      <div class="summary-card-header">
+
+        <span class="summary-label">
+          Input GST
+        </span>
+
+        <div class="summary-icon input-icon">
+          <i class="bi bi-box-arrow-in-down-left"></i>
+        </div>
+
+      </div>
+
+      <h3>
+        {{ summary().inputGST
+          | currency:'INR':'symbol':'1.2-2' }}
+      </h3>
+
+      <span class="summary-description">
+        Tax on purchases, before ITC checks
+      </span>
+
+    </div>
+
+  </div>
+
+  <p class="summary-note">
+    Summary includes completed and filed sales and purchases.
+    Credit and debit note adjustments are not included.
+  </p>
+
+
+  <!-- TRANSACTION PANEL -->
+
+  <div class="transaction-panel">
+
+
+    <!-- TABS -->
+
+    <div class="transaction-tabs">
+
+      @for (tab of tabs; track tab.value) {
+
+        <button
+          type="button"
+          class="transaction-tab"
+          [class.active]="selectedType() === tab.value"
+          [attr.aria-pressed]="selectedType() === tab.value"
+          (click)="changeTab(tab.value)">
+
+          {{ tab.label }}
+
+          <span class="tab-count">
+            {{ getTabCount(tab.value) }}
+          </span>
+
+        </button>
+
+      }
+
+    </div>
+
+
+    <!-- FILTER SECTION -->
+
+    <div class="filter-section">
+
+      <div class="filter-grid">
+
+        <!-- SEARCH -->
+
+        <div class="filter-field search-field">
+
+          <label for="transactionSearch">
+            Search
+          </label>
+
+          <div class="search-input-wrapper">
+
+            <i class="bi bi-search"></i>
+
+            <input
+              id="transactionSearch"
+              type="text"
+              class="form-control"
+              placeholder="Invoice no., party name, GSTIN..."
+              [ngModel]="searchText()"
+              (ngModelChange)="
+                searchText.set($event);
+                onFilterChange()
+              ">
+
+          </div>
+
+        </div>
+
+
+        <!-- FROM DATE -->
+
+        <div class="filter-field">
+
+          <label for="fromDate">
+            From Date
+          </label>
+
+          <input
+            id="fromDate"
+            type="date"
+            class="form-control"
+            [ngModel]="fromDate()"
+            [attr.max]="toDate() || null"
+            (ngModelChange)="
+              fromDate.set($event);
+              onFilterChange()
+            ">
+
+        </div>
+
+
+        <!-- TO DATE -->
+
+        <div class="filter-field">
+
+          <label for="toDate">
+            To Date
+          </label>
+
+          <input
+            id="toDate"
+            type="date"
+            class="form-control"
+            [ngModel]="toDate()"
+            [attr.min]="fromDate() || null"
+            (ngModelChange)="
+              toDate.set($event);
+              onFilterChange()
+            ">
+
+        </div>
+
+
+        <!-- STATUS -->
+
+        <div class="filter-field">
+
+          <label for="transactionStatus">
+            Status
+          </label>
+
+          <select
+            id="transactionStatus"
+            class="form-select"
+            [ngModel]="selectedStatus()"
+            (ngModelChange)="
+              selectedStatus.set($event);
+              onFilterChange()
+            ">
+
+            <option value="All">
+              All Status
+            </option>
+
+            @for (status of statuses; track status) {
+
+              <option [value]="status">
+                {{ status }}
+              </option>
+
+            }
+
+          </select>
+
+        </div>
+
+
+        <!-- RESET FILTERS -->
+
+        <div class="filter-field reset-field">
+
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            (click)="resetFilters()">
+
+            <i class="bi bi-arrow-counterclockwise"></i>
+            Reset
+
+          </button>
+
+        </div>
+
+      </div>
+
+      @if (fromDate() && toDate() && fromDate() > toDate()) {
+
+        <div class="text-danger small mt-2">
+          From date cannot be after to date.
+        </div>
+
+      }
+
+    </div>
+
+
+    <!-- TABLE HEADER -->
+
+    <div class="table-toolbar">
+
+      <div>
+
+        <h5>Transaction List</h5>
+
+        <span class="record-count">
+          {{ totalRecords() }} transactions found
+        </span>
+
+      </div>
+
+      <div class="page-size-control">
+
+        <label for="pageSize">
+          Show
+        </label>
+
+        <select
+          id="pageSize"
+          class="form-select form-select-sm"
+          [ngModel]="pageSize()"
+          (ngModelChange)="changePageSize($event)">
+
+          <option [ngValue]="10">10</option>
+          <option [ngValue]="25">25</option>
+          <option [ngValue]="50">50</option>
+
+        </select>
+
+        <span>entries</span>
+
+      </div>
+
+    </div>
+
+
+    <!-- LOADING STATE -->
+
+    @if (loading()) {
+
+      <div class="loading-state">
+
+        <div
+          class="spinner-border text-primary"
+          role="status">
+
+          <span class="visually-hidden">
+            Loading...
+          </span>
+
+        </div>
+
+        <p>Loading GST transactions...</p>
+
+      </div>
+
+    } @else {
+
+      <!-- TRANSACTIONS TABLE -->
+
+      <div class="table-responsive">
+
+        <table class="table transaction-table">
+
+          <thead>
+
+            <tr>
+              <th>Invoice No.</th>
+              <th>Type</th>
+              <th>Date</th>
+              <th>Party Name / GSTIN</th>
+              <th class="amount-column">Taxable Amount</th>
+              <th class="amount-column">GST Amount</th>
+              <th class="amount-column">Total Amount</th>
+              <th>Payment</th>
+              <th>Status</th>
+              <th class="text-center">Actions</th>
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              transaction of paginatedTransactions();
+              track transaction.gstTransactionId
+            ) {
+
+              <tr>
+
+                <!-- INVOICE NUMBER -->
+
+                <td>
+
+                  <button
+                    type="button"
+                    class="invoice-link"
+                    (click)="viewTransaction(
+                      transaction.gstTransactionId
+                    )">
+
+                    {{ transaction.transactionNumber }}
+
+                  </button>
+
+                  <small class="secondary-text">
+                    {{ transaction.items.length }} item(s)
+                  </small>
+
+                </td>
+
+
+                <!-- TRANSACTION TYPE -->
+
+                <td>
+
+                  <span
+                    class="type-badge"
+                    [ngClass]="getTypeClass(
+                      transaction.transactionType
+                    )">
+
+                    {{ getTypeLabel(
+                      transaction.transactionType
+                    ) }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- DATE -->
+
+                <td class="date-column">
+
+                  {{ transaction.transactionDate
+                    | date:'dd MMM yyyy':'UTC' }}
+
+                </td>
+
+
+                <!-- PARTY DETAILS -->
+
+                <td>
+
+                  <span class="party-name">
+                    {{ transaction.partyName }}
+                  </span>
+
+                  <small class="secondary-text">
+                    {{ transaction.partyGSTIN || 'Unregistered' }}
+                  </small>
+
+                </td>
+
+
+                <!-- TAXABLE AMOUNT -->
+
+                <td class="amount-column">
+
+                  {{ transaction.taxableAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+
+                <!-- GST AMOUNT -->
+
+                <td class="amount-column">
+
+                  {{ getTaxAmount(transaction)
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+
+                <!-- TOTAL AMOUNT -->
+
+                <td class="amount-column total-amount">
+
+                  {{ transaction.totalAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+
+                <!-- PAYMENT STATUS -->
+
+                <td>
+
+                  <span class="payment-label">
+
+                    {{ getPaymentLabel(
+                      transaction.paymentStatus
+                    ) }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- TRANSACTION STATUS -->
+
+                <td>
+
+                  <span
+                    class="status-badge"
+                    [ngClass]="getStatusClass(
+                      transaction.transactionStatus
+                    )">
+
+                    {{ transaction.transactionStatus }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- ACTIONS -->
+
+                <td>
+
+                  <div class="row-actions">
+
+                    <button
+                      type="button"
+                      class="action-button view-button"
+                      title="View Transaction"
+                      aria-label="View Transaction"
+                      (click)="viewTransaction(
+                        transaction.gstTransactionId
+                      )">
+
+                      <i class="bi bi-eye"></i>
+
+                    </button>
+
+
+                    <button
+                      type="button"
+                      class="action-button edit-button"
+                      title="Edit Transaction"
+                      aria-label="Edit Transaction"
+                      [disabled]="!canEdit(transaction)"
+                      (click)="editTransaction(
+                        transaction.gstTransactionId
+                      )">
+
+                      <i class="bi bi-pencil-square"></i>
+
+                    </button>
+
+
+                    <button
+                      type="button"
+                      class="action-button validate-button"
+                      title="Validate Transaction"
+                      aria-label="Validate Transaction"
+                      [disabled]="!canEdit(transaction)"
+                      (click)="validateTransaction(
+                        transaction.gstTransactionId
+                      )">
+
+                      <i class="bi bi-shield-check"></i>
+
+                    </button>
+
+
+                    <button
+                      type="button"
+                      class="action-button delete-button"
+                      title="Delete Draft Transaction"
+                      aria-label="Delete Draft Transaction"
+                      [disabled]="
+                        transaction.transactionStatus !== 'Draft' ||
+                        deletingId() !== null
+                      "
+                      (click)="deleteTransaction(transaction)">
+
+                      @if (
+                        deletingId() === transaction.gstTransactionId
+                      ) {
+
+                        <span
+                          class="spinner-border spinner-border-sm">
+                        </span>
+
+                      } @else {
+
+                        <i class="bi bi-trash"></i>
+
+                      }
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="10">
+
+                  <div class="empty-state">
+
+                    <div class="empty-icon">
+                      <i class="bi bi-receipt"></i>
+                    </div>
+
+                    <h5>
+                      {{ errorMessage()
+                        ? 'Unable to load transactions'
+                        : 'No transactions found' }}
+                    </h5>
+
+                    <p>
+                      Try changing your filters or add a transaction.
+                    </p>
+
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      (click)="addTransaction()">
+
+                      <i class="bi bi-plus-lg me-1"></i>
+                      Add Transaction
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+
+      <!-- PAGINATION -->
+
+      <div class="pagination-section">
+
+        <span class="pagination-info">
+
+          Showing {{ showingFrom() }}
+          to {{ showingTo() }}
+          of {{ totalRecords() }} entries
+
+        </span>
+
+        <div class="pagination-actions">
+
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="currentPage() === 1"
+            (click)="changePage(currentPage() - 1)">
+
+            <i class="bi bi-chevron-left"></i>
+            Previous
+
+          </button>
+
+          <span class="current-page">
+
+            {{ currentPage() }} / {{ totalPages() }}
+
+          </span>
+
+          <button
+            type="button"
+            class="btn btn-outline-secondary btn-sm"
+            [disabled]="currentPage() >= totalPages()"
+            (click)="changePage(currentPage() + 1)">
+
+            Next
+            <i class="bi bi-chevron-right"></i>
+
+          </button>
+
+        </div>
+
+      </div>
+
+    }
+
+  </div>
+
+</div>

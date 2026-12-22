@@ -202,6 +202,22 @@ export class MainLayout {
     ],
   },
 
+  // GST MANAGEMENT
+  {
+    type: 'group',
+    text: 'GST Management',
+    icon: 'bi-receipt-cutoff',
+    children: [
+      {
+        type: 'item',
+        text: 'GST Transactions',
+        route: '/gst-transactions',
+        icon: 'bi-arrow-left-right',
+      },
+    ],
+  },
+
+
   // Staff
   {
     type: 'item',

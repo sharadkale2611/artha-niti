@@ -1,0 +1,1077 @@
+
+<div class="gst-details-page">
+
+  <!-- PAGE HEADER -->
+
+  <div class="page-header">
+
+    <div class="heading-wrapper">
+
+      <button
+        type="button"
+        class="back-button"
+        aria-label="Back to transactions"
+        (click)="goBack()">
+
+        <i class="bi bi-arrow-left"></i>
+
+      </button>
+
+      <div>
+        <h2>GST Transaction Details</h2>
+        <p>View invoice, tax and transaction information.</p>
+      </div>
+
+    </div>
+
+    <div class="header-actions">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        [disabled]="loading() || !transaction()"
+        (click)="printTransaction()">
+
+        <i class="bi bi-printer me-1"></i>
+        Print Details
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-outline-success"
+        [disabled]="loading() || !canEdit()"
+        (click)="validateTransaction()">
+
+        <i class="bi bi-shield-check me-1"></i>
+        Validate
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="loading() || !canEdit()"
+        (click)="editTransaction()">
+
+        <i class="bi bi-pencil-square me-1"></i>
+        Edit Transaction
+
+      </button>
+
+    </div>
+
+  </div>
+
+
+  <!-- ERROR STATE -->
+
+  @if (errorMessage()) {
+
+    <div class="alert alert-danger error-alert">
+
+      <span>
+
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage() }}
+
+      </span>
+
+      @if (transactionId()) {
+
+        <button
+          type="button"
+          class="btn btn-outline-danger btn-sm"
+          (click)="loadTransaction()">
+
+          Retry
+
+        </button>
+
+      }
+
+    </div>
+
+  }
+
+
+  <!-- LOADING STATE -->
+
+  @if (loading()) {
+
+    <div class="loading-state">
+
+      <div
+        class="spinner-border text-primary"
+        role="status">
+
+        <span class="visually-hidden">
+          Loading...
+        </span>
+
+      </div>
+
+      <p>Loading transaction details...</p>
+
+    </div>
+
+  } @else if (transaction(); as data) {
+
+
+    <!-- INVOICE OVERVIEW -->
+
+    <section class="invoice-overview">
+
+      <div class="invoice-information">
+
+        <div class="invoice-icon">
+          <i class="bi bi-receipt-cutoff"></i>
+        </div>
+
+        <div>
+
+          <div class="invoice-title">
+
+            <h3>{{ data.transactionNumber }}</h3>
+
+            <span
+              class="type-badge"
+              [ngClass]="getTypeClass(data.transactionType)">
+
+              {{ getTypeLabel(data.transactionType) }}
+
+            </span>
+
+            <span
+              class="status-badge"
+              [ngClass]="getStatusClass(data.transactionStatus)">
+
+              {{ data.transactionStatus }}
+
+            </span>
+
+          </div>
+
+          <p>
+
+            Invoice Date:
+            {{ data.transactionDate | date:'dd MMM yyyy':'UTC' }}
+
+            <span class="separator">|</span>
+
+            {{ itemCount() }} item(s)
+
+          </p>
+
+        </div>
+
+      </div>
+
+      <div class="invoice-total">
+
+        <span>Total Invoice Amount</span>
+
+        <h2>
+
+          {{ data.totalAmount
+            | currency:'INR':'symbol':'1.2-2' }}
+
+        </h2>
+
+        <small>
+
+          Payment: {{ getPaymentLabel(data.paymentStatus) }}
+
+        </small>
+
+      </div>
+
+    </section>
+
+
+    <!-- SUMMARY CARDS -->
+
+    <div class="summary-grid">
+
+      <div class="summary-card">
+
+        <div class="summary-icon blue-icon">
+          <i class="bi bi-cash-stack"></i>
+        </div>
+
+        <div>
+
+          <span>Taxable Amount</span>
+
+          <h4>
+            {{ data.taxableAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+          </h4>
+
+        </div>
+
+      </div>
+
+      <div class="summary-card">
+
+        <div class="summary-icon orange-icon">
+          <i class="bi bi-percent"></i>
+        </div>
+
+        <div>
+
+          <span>Total GST & CESS</span>
+
+          <h4>
+            {{ totalTax()
+              | currency:'INR':'symbol':'1.2-2' }}
+          </h4>
+
+        </div>
+
+      </div>
+
+      <div class="summary-card">
+
+        <div class="summary-icon green-icon">
+          <i class="bi bi-tag"></i>
+        </div>
+
+        <div>
+
+          <span>Total Discount</span>
+
+          <h4>
+            {{ data.discountAmount
+              | currency:'INR':'symbol':'1.2-2' }}
+          </h4>
+
+        </div>
+
+      </div>
+
+      <div class="summary-card">
+
+        <div class="summary-icon purple-icon">
+          <i class="bi bi-box-seam"></i>
+        </div>
+
+        <div>
+
+          <span>Invoice Items</span>
+          <h4>{{ itemCount() }}</h4>
+
+        </div>
+
+      </div>
+
+    </div>
+
+
+    <!-- TRANSACTION AND GST INFORMATION -->
+
+    <div class="details-grid">
+
+      <section class="details-card">
+
+        <div class="section-header">
+
+          <i class="bi bi-receipt"></i>
+          <h5>Transaction Information</h5>
+
+        </div>
+
+        <div class="section-body information-grid">
+
+          <div class="info-field">
+
+            <span>Transaction Number</span>
+            <strong>{{ data.transactionNumber }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Transaction Type</span>
+            <strong>{{ getTypeLabel(data.transactionType) }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Transaction Date</span>
+
+            <strong>
+              {{ data.transactionDate
+                | date:'dd MMM yyyy':'UTC' }}
+            </strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Due Date</span>
+
+            <strong>
+              {{ data.dueDate
+                ? (data.dueDate | date:'dd MMM yyyy':'UTC')
+                : '—' }}
+            </strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Payment Status</span>
+            <strong>{{ getPaymentLabel(data.paymentStatus) }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Transaction Status</span>
+
+            <div>
+
+              <span
+                class="status-badge"
+                [ngClass]="getStatusClass(data.transactionStatus)">
+
+                {{ data.transactionStatus }}
+
+              </span>
+
+            </div>
+
+          </div>
+
+          @if (
+            data.transactionType === 'CreditNote' ||
+            data.transactionType === 'DebitNote'
+          ) {
+
+            <div class="info-field">
+
+              <span>Original Transaction ID</span>
+              <strong>{{ data.originalTransactionId ?? '—' }}</strong>
+
+            </div>
+
+            <div class="info-field full-width">
+
+              <span>Reason</span>
+              <strong>{{ data.reason || '—' }}</strong>
+
+            </div>
+
+          }
+
+        </div>
+
+      </section>
+
+
+      <!-- CLIENT AND GST DETAILS -->
+
+      <section class="details-card">
+
+        <div class="section-header">
+
+          <i class="bi bi-building"></i>
+          <h5>Client & GST Information</h5>
+
+        </div>
+
+        <div class="section-body information-grid">
+
+          <div class="info-field">
+
+            <span>Client ID</span>
+            <strong>{{ data.clientId }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>GST Registration ID</span>
+            <strong>{{ data.gstRegistrationId }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>GST Location ID</span>
+            <strong>{{ data.gstLocationId ?? '—' }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Place of Supply State ID</span>
+            <strong>{{ data.placeOfSupplyStateId ?? '—' }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Supply Type</span>
+            <strong>{{ data.supplyType || '—' }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Applied Tax Type</span>
+            <strong>{{ getSupplyMode() }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>Reverse Charge</span>
+            <strong>{{ data.reverseCharge ? 'Yes' : 'No' }}</strong>
+
+          </div>
+
+          <div class="info-field">
+
+            <span>ITC Eligibility</span>
+            <strong>{{ getITCLabel(data.itcEligibility) }}</strong>
+
+          </div>
+
+        </div>
+
+      </section>
+
+    </div>
+
+
+    <!-- PARTY INFORMATION -->
+
+    <section class="details-card">
+
+      <div class="section-header">
+
+        <i class="bi bi-person-vcard"></i>
+        <h5>Party Information</h5>
+
+      </div>
+
+      <div class="section-body party-grid">
+
+        <div class="info-field">
+
+          <span>Party Name</span>
+          <strong>{{ data.partyName }}</strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Party GSTIN</span>
+          <strong>{{ data.partyGSTIN || 'Unregistered' }}</strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Email Address</span>
+          <strong>{{ data.partyEmail || '—' }}</strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Mobile Number</span>
+          <strong>{{ data.partyMobile || '—' }}</strong>
+
+        </div>
+
+        <div class="info-field span-two">
+
+          <span>Billing Address</span>
+
+          <strong class="address-text">
+            {{ data.billingAddress || '—' }}
+          </strong>
+
+        </div>
+
+        <div class="info-field span-two">
+
+          <span>Shipping Address</span>
+
+          <strong class="address-text">
+            {{ data.shippingAddress || '—' }}
+          </strong>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- INVOICE ITEMS -->
+
+    <section class="details-card">
+
+      <div class="section-header items-header">
+
+        <div class="section-title">
+
+          <i class="bi bi-list-check"></i>
+          <h5>Invoice Items</h5>
+
+        </div>
+
+        <span class="item-count">
+          {{ itemCount() }} Items
+        </span>
+
+      </div>
+
+      <div class="table-responsive">
+
+        <table class="table items-table">
+
+          <thead>
+
+            <tr>
+
+              <th>#</th>
+              <th>Item Description</th>
+              <th>HSN/SAC</th>
+              <th>Quantity</th>
+              <th>Unit</th>
+              <th class="amount-column">Rate</th>
+              <th class="amount-column">Discount</th>
+              <th class="amount-column">Taxable Value</th>
+              <th>GST %</th>
+              <th class="amount-column">CGST</th>
+              <th class="amount-column">SGST</th>
+              <th class="amount-column">IGST</th>
+              <th class="amount-column">CESS</th>
+              <th class="amount-column">Total</th>
+
+            </tr>
+
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of data.items;
+              track item.gstTransactionItemId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+
+                  <strong class="item-name">
+                    {{ item.itemDescription }}
+                  </strong>
+
+                  @if (item.taxGroupId) {
+
+                    <small class="secondary-text">
+                      Tax Group ID: {{ item.taxGroupId }}
+                    </small>
+
+                  }
+
+                </td>
+
+                <td>{{ item.hsN_SAC || '—' }}</td>
+
+                <td>{{ item.quantity | number:'1.0-3' }}</td>
+
+                <td>{{ item.unit || '—' }}</td>
+
+                <td class="amount-column">
+
+                  {{ item.rate
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+                <td class="amount-column">
+
+                  {{ item.discountAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+                <td class="amount-column">
+
+                  {{ item.taxableValue
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+                <td>
+
+                  <span class="tax-rate">
+
+                    {{ item.gstRate }}%
+
+                  </span>
+
+                </td>
+
+                <td class="amount-column">
+
+                  {{ item.cgstAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                  <small class="secondary-text">
+                    {{ item.cgstRate }}%
+                  </small>
+
+                </td>
+
+                <td class="amount-column">
+
+                  {{ item.sgstAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                  <small class="secondary-text">
+                    {{ item.sgstRate }}%
+                  </small>
+
+                </td>
+
+                <td class="amount-column">
+
+                  {{ item.igstAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                  <small class="secondary-text">
+                    {{ item.igstRate }}%
+                  </small>
+
+                </td>
+
+                <td class="amount-column">
+
+                  {{ item.cessAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                  <small class="secondary-text">
+                    {{ item.cessRate }}%
+                  </small>
+
+                </td>
+
+                <td class="amount-column item-total">
+
+                  {{ item.totalAmount
+                    | currency:'INR':'symbol':'1.2-2' }}
+
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+
+                <td colspan="14">
+
+                  <div class="empty-items">
+
+                    <i class="bi bi-box-seam"></i>
+                    <p>No invoice items available.</p>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    </section>
+
+
+    <!-- COMPLIANCE AND FINANCIAL SUMMARY -->
+
+    <div class="bottom-grid">
+
+      <div>
+
+        <!-- COMPLIANCE INFORMATION -->
+
+        <section class="details-card">
+
+          <div class="section-header">
+
+            <i class="bi bi-shield-check"></i>
+            <h5>Compliance Information</h5>
+
+          </div>
+
+          <div class="section-body information-grid">
+
+            <div class="info-field">
+
+              <span>E-Way Bill Number</span>
+              <strong>{{ data.eWayBillNumber || '—' }}</strong>
+
+            </div>
+
+            <div class="info-field">
+
+              <span>Reverse Charge Applicable</span>
+              <strong>{{ data.reverseCharge ? 'Yes' : 'No' }}</strong>
+
+            </div>
+
+            <div class="info-field full-width">
+
+              <span>E-Invoice IRN</span>
+
+              <strong class="irn-text">
+                {{ data.eInvoiceIRN || '—' }}
+              </strong>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- NOTES -->
+
+        <section class="details-card">
+
+          <div class="section-header">
+
+            <i class="bi bi-journal-text"></i>
+            <h5>Notes & Remarks</h5>
+
+          </div>
+
+          <div class="section-body">
+
+            <p class="notes-text">
+
+              {{ data.notes || 'No additional notes available.' }}
+
+            </p>
+
+          </div>
+
+        </section>
+
+      </div>
+
+
+      <!-- FINANCIAL SUMMARY -->
+
+      <section class="details-card financial-card">
+
+        <div class="section-header">
+
+          <i class="bi bi-calculator"></i>
+          <h5>Financial Summary</h5>
+
+        </div>
+
+        <div class="section-body">
+
+          <div class="financial-row">
+
+            <span>Gross Item Amount</span>
+
+            <strong>
+
+              {{ grossAmount()
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </strong>
+
+          </div>
+
+          <div class="financial-row">
+
+            <span>Discount</span>
+
+            <strong class="discount-value">
+
+              - {{ data.discountAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </strong>
+
+          </div>
+
+          <div class="financial-divider"></div>
+
+          <div class="financial-row">
+
+            <span>Taxable Amount</span>
+
+            <strong>
+
+              {{ data.taxableAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </strong>
+
+          </div>
+
+          <div class="financial-row">
+
+            <span>CGST</span>
+
+            <span>
+
+              {{ data.cgstAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </span>
+
+          </div>
+
+          <div class="financial-row">
+
+            <span>SGST</span>
+
+            <span>
+
+              {{ data.sgstAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </span>
+
+          </div>
+
+          <div class="financial-row">
+
+            <span>IGST</span>
+
+            <span>
+
+              {{ data.igstAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </span>
+
+          </div>
+
+          <div class="financial-row">
+
+            <span>CESS</span>
+
+            <span>
+
+              {{ data.cessAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </span>
+
+          </div>
+
+          <div class="financial-divider"></div>
+
+          <div class="financial-row">
+
+            <span>Total Tax</span>
+
+            <strong>
+
+              {{ totalTax()
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </strong>
+
+          </div>
+
+          <div class="financial-row">
+
+            <span>Round Off</span>
+
+            <span>
+
+              {{ data.roundOffAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </span>
+
+          </div>
+
+          <div class="grand-total">
+
+            <span>Grand Total</span>
+
+            <strong>
+
+              {{ data.totalAmount
+                | currency:'INR':'symbol':'1.2-2' }}
+
+            </strong>
+
+          </div>
+
+          <p class="financial-note">
+
+            Amounts are retrieved from the saved transaction.
+
+          </p>
+
+        </div>
+
+      </section>
+
+    </div>
+
+
+    <!-- AUDIT INFORMATION -->
+
+    <section class="details-card">
+
+      <div class="section-header">
+
+        <i class="bi bi-clock-history"></i>
+        <h5>Audit Information</h5>
+
+      </div>
+
+      <div class="section-body party-grid">
+
+        <div class="info-field">
+
+          <span>Transaction ID</span>
+          <strong>{{ data.gstTransactionId }}</strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Created At (Local Time)</span>
+
+          <strong>
+
+            {{ data.createdAt | date:'dd MMM yyyy, hh:mm a' }}
+
+          </strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Created By</span>
+          <strong>{{ data.createdBy || '—' }}</strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Updated At (Local Time)</span>
+
+          <strong>
+
+            {{ data.updatedAt
+              ? (data.updatedAt | date:'dd MMM yyyy, hh:mm a')
+              : '—' }}
+
+          </strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Updated By</span>
+          <strong>{{ data.updatedBy || '—' }}</strong>
+
+        </div>
+
+        <div class="info-field">
+
+          <span>Record Status</span>
+
+          <div>
+
+            <span
+              class="status-badge"
+              [ngClass]="data.isActive
+                ? 'status-completed'
+                : 'status-cancelled'">
+
+              {{ data.isActive ? 'Active' : 'Inactive' }}
+
+            </span>
+
+          </div>
+
+        </div>
+
+      </div>
+
+    </section>
+
+
+    <!-- FOOTER -->
+
+    <div class="details-footer">
+
+      <button
+        type="button"
+        class="btn btn-outline-secondary"
+        (click)="goBack()">
+
+        <i class="bi bi-arrow-left me-1"></i>
+        Back to Transactions
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary"
+        [disabled]="!canEdit()"
+        (click)="editTransaction()">
+
+        <i class="bi bi-pencil-square me-1"></i>
+        Edit Transaction
+
+      </button>
+
+    </div>
+
+  } @else {
+
+    <div class="empty-state">
+
+      <i class="bi bi-file-earmark-x"></i>
+
+      <h5>Transaction unavailable</h5>
+
+      <p>No transaction details could be displayed.</p>
+
+      <button
+        type="button"
+        class="btn btn-outline-primary"
+        (click)="goBack()">
+
+        Back to Transactions
+
+      </button>
+
+    </div>
+
+  }
+
+</div>

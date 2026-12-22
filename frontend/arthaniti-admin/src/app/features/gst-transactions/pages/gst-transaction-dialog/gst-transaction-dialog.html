@@ -1,0 +1,1342 @@
+
+<div class="gst-dialog-page">
+
+  <!-- PAGE HEADER -->
+
+  <div class="dialog-header">
+
+    <div class="heading-wrapper">
+
+      <button
+        type="button"
+        class="back-button"
+        title="Back to transactions"
+        aria-label="Back to transactions"
+        (click)="cancel()">
+
+        <i class="bi bi-arrow-left"></i>
+
+      </button>
+
+      <div>
+
+        <h2>
+          {{ isEditMode()
+            ? 'Edit GST Transaction'
+            : 'Add GST Transaction' }}
+        </h2>
+
+        <p>
+          Enter transaction details and invoice items.
+        </p>
+
+      </div>
+
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-secondary"
+      [disabled]="saving()"
+      (click)="cancel()">
+
+      <i class="bi bi-x-lg me-1"></i>
+      Cancel
+
+    </button>
+
+  </div>
+
+
+  <!-- ERROR MESSAGE -->
+
+  @if (errorMessage()) {
+
+    <div class="alert alert-danger error-alert">
+
+      <span>
+
+        <i class="bi bi-exclamation-circle me-2"></i>
+
+        {{ errorMessage() }}
+
+      </span>
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="errorMessage.set('')">
+      </button>
+
+    </div>
+
+  }
+
+
+  <!-- LOADING -->
+
+  @if (loading()) {
+
+    <div class="loading-container">
+
+      <div
+        class="spinner-border text-primary"
+        role="status">
+
+        <span class="visually-hidden">
+          Loading...
+        </span>
+
+      </div>
+
+      <p>Loading transaction details...</p>
+
+    </div>
+
+  } @else {
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save('Completed')">
+
+      <fieldset [disabled]="saving() || form.disabled">
+
+
+        <!-- SECTION 1: TRANSACTION INFORMATION -->
+
+        <section class="form-section">
+
+          <div class="section-header">
+
+            <div class="section-icon">
+              <i class="bi bi-receipt"></i>
+            </div>
+
+            <div>
+              <h5>Transaction Information</h5>
+              <p>Basic invoice and transaction details</p>
+            </div>
+
+          </div>
+
+          <div class="section-body">
+
+            <div class="form-grid">
+
+              <!-- TRANSACTION TYPE -->
+
+              <div class="form-field">
+
+                <label for="transactionType">
+                  Transaction Type
+                  <span class="required">*</span>
+                </label>
+
+                <select
+                  id="transactionType"
+                  class="form-select"
+                  formControlName="transactionType">
+
+                  @for (
+                    type of transactionTypes;
+                    track type.value
+                  ) {
+
+                    <option [value]="type.value">
+                      {{ type.label }}
+                    </option>
+
+                  }
+
+                </select>
+
+              </div>
+
+
+              <!-- INVOICE NUMBER -->
+
+              <div class="form-field">
+
+                <label for="transactionNumber">
+                  Invoice Number
+                  <span class="required">*</span>
+                </label>
+
+                <input
+                  id="transactionNumber"
+                  type="text"
+                  class="form-control"
+                  placeholder="INV-2026-001"
+                  formControlName="transactionNumber"
+                  [class.is-invalid]="
+                    isInvalid('transactionNumber')
+                  ">
+
+                @if (isInvalid('transactionNumber')) {
+
+                  <small class="field-error">
+                    Enter a valid invoice number.
+                  </small>
+
+                }
+
+              </div>
+
+
+              <!-- INVOICE DATE -->
+
+              <div class="form-field">
+
+                <label for="transactionDate">
+                  Invoice Date
+                  <span class="required">*</span>
+                </label>
+
+                <input
+                  id="transactionDate"
+                  type="date"
+                  class="form-control"
+                  formControlName="transactionDate">
+
+              </div>
+
+
+              <!-- DUE DATE -->
+
+              <div class="form-field">
+
+                <label for="dueDate">
+                  Due Date
+                </label>
+
+                <input
+                  id="dueDate"
+                  type="date"
+                  class="form-control"
+                  [attr.min]="
+                    form.controls.transactionDate.value
+                  "
+                  formControlName="dueDate">
+
+              </div>
+
+            </div>
+
+
+            <!-- CREDIT / DEBIT NOTE -->
+
+            @if (isCreditOrDebitNote) {
+
+              <div class="note-section">
+
+                <div class="form-grid two-columns">
+
+                  <div class="form-field">
+
+                    <label for="originalTransactionId">
+                      Original Transaction ID
+                      <span class="required">*</span>
+                    </label>
+
+                    <input
+                      id="originalTransactionId"
+                      type="number"
+                      min="1"
+                      class="form-control"
+                      formControlName="originalTransactionId"
+                      placeholder="Original invoice ID">
+
+                  </div>
+
+                  <div class="form-field">
+
+                    <label for="reason">
+                      Reason
+                      <span class="required">*</span>
+                    </label>
+
+                    <input
+                      id="reason"
+                      type="text"
+                      class="form-control"
+                      formControlName="reason"
+                      placeholder="Reason for adjustment">
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            }
+
+          </div>
+
+        </section>
+
+
+        <!-- SECTION 2: CLIENT AND GST DETAILS -->
+
+        <section class="form-section">
+
+          <div class="section-header">
+
+            <div class="section-icon">
+              <i class="bi bi-building"></i>
+            </div>
+
+            <div>
+              <h5>Client & GST Details</h5>
+              <p>Select client and GST registration</p>
+            </div>
+
+          </div>
+
+          <div class="section-body">
+
+            <div class="integration-notice">
+
+              <i class="bi bi-info-circle"></i>
+
+              <span>
+                Master dropdown integration is pending.
+                Enter existing database IDs for development.
+              </span>
+
+            </div>
+
+            <div class="form-grid">
+
+              <!-- CLIENT -->
+
+              <div class="form-field">
+
+                <label for="clientId">
+                  Client ID
+                  <span class="required">*</span>
+                </label>
+
+                <input
+                  id="clientId"
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  placeholder="Enter client ID"
+                  formControlName="clientId"
+                  [class.is-invalid]="isInvalid('clientId')">
+
+              </div>
+
+
+              <!-- GST REGISTRATION -->
+
+              <div class="form-field">
+
+                <label for="gstRegistrationId">
+                  GST Registration ID
+                  <span class="required">*</span>
+                </label>
+
+                <input
+                  id="gstRegistrationId"
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  placeholder="Registration ID"
+                  formControlName="gstRegistrationId"
+                  [class.is-invalid]="
+                    isInvalid('gstRegistrationId')
+                  ">
+
+              </div>
+
+
+              <!-- GST LOCATION -->
+
+              <div class="form-field">
+
+                <label for="gstLocationId">
+                  GST Location ID
+                </label>
+
+                <input
+                  id="gstLocationId"
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  placeholder="Location ID"
+                  formControlName="gstLocationId">
+
+              </div>
+
+
+              <!-- PLACE OF SUPPLY -->
+
+              <div class="form-field">
+
+                <label for="placeOfSupplyStateId">
+                  Place of Supply State ID
+                  <span class="required">*</span>
+                </label>
+
+                <input
+                  id="placeOfSupplyStateId"
+                  type="number"
+                  min="1"
+                  class="form-control"
+                  placeholder="State ID"
+                  formControlName="placeOfSupplyStateId"
+                  [class.is-invalid]="
+                    isInvalid('placeOfSupplyStateId')
+                  ">
+
+              </div>
+
+
+              <!-- SUPPLY TYPE -->
+
+              <div class="form-field">
+
+                <label for="supplyType">
+                  Supply Type
+                </label>
+
+                <select
+                  id="supplyType"
+                  class="form-select"
+                  formControlName="supplyType">
+
+                  <option value="B2B">B2B</option>
+                  <option value="B2C">B2C</option>
+                  <option value="Export">Export</option>
+                  <option value="SEZ">SEZ</option>
+
+                </select>
+
+              </div>
+
+
+              <!-- SUPPLY MODE -->
+
+              <div class="form-field">
+
+                <label for="supplyMode">
+                  Supply Mode (Preview)
+                </label>
+
+                <select
+                  id="supplyMode"
+                  class="form-select"
+                  [value]="supplyMode() || ''"
+                  (change)="
+                    changeSupplyMode(
+                      $any($event.target).value
+                    )
+                  ">
+
+                  <option value="">
+                    Select Supply Mode
+                  </option>
+
+                  <option value="IntraState">
+                    Intra-State (CGST + SGST)
+                  </option>
+
+                  <option value="InterState">
+                    Inter-State (IGST)
+                  </option>
+
+                </select>
+
+              </div>
+
+
+              <!-- REVERSE CHARGE -->
+
+              <div class="form-field checkbox-field">
+
+                <div class="form-check form-switch">
+
+                  <input
+                    id="reverseCharge"
+                    type="checkbox"
+                    class="form-check-input"
+                    formControlName="reverseCharge">
+
+                  <label
+                    for="reverseCharge"
+                    class="form-check-label">
+
+                    Reverse Charge Applicable
+
+                  </label>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- SECTION 3: PARTY INFORMATION -->
+
+        <section class="form-section">
+
+          <div class="section-header">
+
+            <div class="section-icon">
+              <i class="bi bi-person-vcard"></i>
+            </div>
+
+            <div>
+              <h5>Party Information</h5>
+              <p>Customer or supplier details</p>
+            </div>
+
+          </div>
+
+          <div class="section-body">
+
+            <div class="form-grid">
+
+              <div class="form-field">
+
+                <label for="partyName">
+                  Party Name
+                  <span class="required">*</span>
+                </label>
+
+                <input
+                  id="partyName"
+                  type="text"
+                  class="form-control"
+                  placeholder="Enter party name"
+                  formControlName="partyName"
+                  [class.is-invalid]="
+                    isInvalid('partyName')
+                  ">
+
+              </div>
+
+              <div class="form-field">
+
+                <label for="partyGSTIN">
+                  Party GSTIN
+                </label>
+
+                <input
+                  id="partyGSTIN"
+                  type="text"
+                  maxlength="15"
+                  class="form-control gstin-input"
+                  placeholder="15-character GSTIN"
+                  formControlName="partyGSTIN"
+                  [class.is-invalid]="
+                    isInvalid('partyGSTIN')
+                  ">
+
+                @if (isInvalid('partyGSTIN')) {
+
+                  <small class="field-error">
+                    Enter a valid uppercase GSTIN.
+                  </small>
+
+                }
+
+              </div>
+
+              <div class="form-field">
+
+                <label for="partyEmail">
+                  Email Address
+                </label>
+
+                <input
+                  id="partyEmail"
+                  type="email"
+                  class="form-control"
+                  placeholder="accounts@example.com"
+                  formControlName="partyEmail"
+                  [class.is-invalid]="
+                    isInvalid('partyEmail')
+                  ">
+
+              </div>
+
+              <div class="form-field">
+
+                <label for="partyMobile">
+                  Mobile Number
+                </label>
+
+                <input
+                  id="partyMobile"
+                  type="tel"
+                  class="form-control"
+                  placeholder="Enter mobile number"
+                  formControlName="partyMobile">
+
+              </div>
+
+              <div class="form-field span-two">
+
+                <label for="billingAddress">
+                  Billing Address
+                </label>
+
+                <textarea
+                  id="billingAddress"
+                  class="form-control"
+                  rows="3"
+                  placeholder="Enter billing address"
+                  formControlName="billingAddress">
+                </textarea>
+
+              </div>
+
+              <div class="form-field span-two">
+
+                <div class="label-row">
+
+                  <label for="shippingAddress">
+                    Shipping Address
+                  </label>
+
+                  <button
+                    type="button"
+                    class="text-action"
+                    (click)="copyBillingAddress()">
+
+                    Same as Billing
+
+                  </button>
+
+                </div>
+
+                <textarea
+                  id="shippingAddress"
+                  class="form-control"
+                  rows="3"
+                  placeholder="Enter shipping address"
+                  formControlName="shippingAddress">
+                </textarea>
+
+              </div>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- SECTION 4: INVOICE ITEMS -->
+
+        <section class="form-section">
+
+          <div class="section-header items-header">
+
+            <div class="section-heading">
+
+              <div class="section-icon">
+                <i class="bi bi-list-check"></i>
+              </div>
+
+              <div>
+
+                <h5>Invoice Items</h5>
+
+                <p>
+                  Add products or services with GST rates
+                </p>
+
+              </div>
+
+            </div>
+
+            <button
+              type="button"
+              class="btn btn-outline-primary btn-sm"
+              (click)="addItem()">
+
+              <i class="bi bi-plus-lg me-1"></i>
+              Add Item
+
+            </button>
+
+          </div>
+
+          <div class="items-container">
+
+            <div
+              class="table-responsive"
+              formArrayName="items">
+
+              <table class="table items-table">
+
+                <thead>
+
+                  <tr>
+                    <th>#</th>
+                    <th>Item Description *</th>
+                    <th>HSN/SAC</th>
+                    <th>Tax Group ID</th>
+                    <th>Qty *</th>
+                    <th>Unit</th>
+                    <th>Rate (₹) *</th>
+                    <th>Discount (₹)</th>
+                    <th>GST %</th>
+                    <th>CESS %</th>
+                    <th>Taxable Value</th>
+                    <th>Total</th>
+                    <th>Action</th>
+                  </tr>
+
+                </thead>
+
+                <tbody>
+
+                  @for (
+                    item of items.controls;
+                    track item;
+                    let i = $index
+                  ) {
+
+                    <tr [formGroupName]="i">
+
+                      <td>{{ i + 1 }}</td>
+
+                      <td>
+
+                        <input
+                          type="text"
+                          class="form-control item-description"
+                          placeholder="Item description"
+                          formControlName="itemDescription"
+                          [class.is-invalid]="
+                            item.get('itemDescription')?.invalid &&
+                            item.get('itemDescription')?.touched
+                          ">
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="text"
+                          class="form-control hsn-input"
+                          placeholder="HSN/SAC"
+                          formControlName="hsN_SAC">
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="number"
+                          min="1"
+                          class="form-control group-input"
+                          placeholder="ID"
+                          formControlName="taxGroupId">
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="number"
+                          min="0.001"
+                          step="0.001"
+                          class="form-control quantity-input"
+                          formControlName="quantity">
+
+                      </td>
+
+                      <td>
+
+                        <select
+                          class="form-select unit-input"
+                          formControlName="unit">
+
+                          @for (unit of units; track unit) {
+
+                            <option [value]="unit">
+                              {{ unit }}
+                            </option>
+
+                          }
+
+                        </select>
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="form-control amount-input"
+                          formControlName="rate">
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="form-control amount-input"
+                          formControlName="discountAmount">
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="number"
+                          min="0"
+                          max="100"
+                          step="0.01"
+                          class="form-control tax-input"
+                          formControlName="gstRate">
+
+                      </td>
+
+                      <td>
+
+                        <input
+                          type="number"
+                          min="0"
+                          step="0.01"
+                          class="form-control tax-input"
+                          formControlName="cessRate">
+
+                      </td>
+
+                      <td class="calculated-amount">
+
+                        {{
+                          calculatedItems()[i]?.taxableValue ?? 0
+                          | currency:'INR':'symbol':'1.2-2'
+                        }}
+
+                      </td>
+
+                      <td class="calculated-amount item-total">
+
+                        {{
+                          calculatedItems()[i]?.totalAmount ?? 0
+                          | currency:'INR':'symbol':'1.2-2'
+                        }}
+
+                      </td>
+
+                      <td>
+
+                        <button
+                          type="button"
+                          class="remove-item-button"
+                          title="Remove item"
+                          aria-label="Remove item"
+                          (click)="removeItem(i)">
+
+                          <i class="bi bi-trash"></i>
+
+                        </button>
+
+                      </td>
+
+                    </tr>
+
+                  } @empty {
+
+                    <tr>
+
+                      <td colspan="13">
+
+                        <div class="empty-items">
+
+                          <i class="bi bi-basket"></i>
+
+                          <p>No invoice items added.</p>
+
+                          <button
+                            type="button"
+                            class="btn btn-outline-primary btn-sm"
+                            (click)="addItem()">
+
+                            Add First Item
+
+                          </button>
+
+                        </div>
+
+                      </td>
+
+                    </tr>
+
+                  }
+
+                </tbody>
+
+              </table>
+
+            </div>
+
+            <div class="items-footer">
+
+              <button
+                type="button"
+                class="text-action"
+                (click)="addItem()">
+
+                <i class="bi bi-plus-circle me-1"></i>
+                Add Another Item
+
+              </button>
+
+              <span>
+                {{ items.length }} item(s)
+              </span>
+
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- SECTION 5: ADDITIONAL DETAILS AND TOTALS -->
+
+        <div class="bottom-grid">
+
+          <section class="form-section">
+
+            <div class="section-header">
+
+              <div class="section-icon">
+                <i class="bi bi-file-earmark-text"></i>
+              </div>
+
+              <div>
+                <h5>Additional Details</h5>
+                <p>Payment and compliance information</p>
+              </div>
+
+            </div>
+
+            <div class="section-body">
+
+              <div class="form-grid two-columns">
+
+                <div class="form-field">
+
+                  <label for="eWayBillNumber">
+                    E-Way Bill Number
+                  </label>
+
+                  <input
+                    id="eWayBillNumber"
+                    type="text"
+                    maxlength="12"
+                    class="form-control"
+                    placeholder="12-digit number"
+                    formControlName="eWayBillNumber"
+                    [class.is-invalid]="
+                      isInvalid('eWayBillNumber')
+                    ">
+
+                </div>
+
+                <div class="form-field">
+
+                  <label for="eInvoiceIRN">
+                    E-Invoice IRN
+                  </label>
+
+                  <input
+                    id="eInvoiceIRN"
+                    type="text"
+                    maxlength="64"
+                    class="form-control"
+                    placeholder="Enter IRN"
+                    formControlName="eInvoiceIRN">
+
+                </div>
+
+                <div class="form-field">
+
+                  <label for="paymentStatus">
+                    Payment Status
+                  </label>
+
+                  <select
+                    id="paymentStatus"
+                    class="form-select"
+                    formControlName="paymentStatus">
+
+                    <option value="Unpaid">
+                      Unpaid
+                    </option>
+
+                    <option value="PartiallyPaid">
+                      Partially Paid
+                    </option>
+
+                    <option value="Paid">
+                      Paid
+                    </option>
+
+                  </select>
+
+                </div>
+
+                <div class="form-field">
+
+                  <label for="itcEligibility">
+                    ITC Eligibility
+                  </label>
+
+                  <select
+                    id="itcEligibility"
+                    class="form-select"
+                    formControlName="itcEligibility">
+
+                    <option value="NotApplicable">
+                      Not Applicable
+                    </option>
+
+                    <option value="Eligible">
+                      Eligible
+                    </option>
+
+                    <option value="Ineligible">
+                      Ineligible
+                    </option>
+
+                    <option value="Partial">
+                      Partial
+                    </option>
+
+                  </select>
+
+                </div>
+
+                <div class="form-field span-two">
+
+                  <label for="notes">
+                    Notes / Remarks
+                  </label>
+
+                  <textarea
+                    id="notes"
+                    rows="4"
+                    class="form-control"
+                    placeholder="Enter additional notes"
+                    formControlName="notes">
+                  </textarea>
+
+                </div>
+
+                <div class="form-field span-two">
+
+                  <div class="form-check form-switch">
+
+                    <input
+                      id="isActive"
+                      type="checkbox"
+                      class="form-check-input"
+                      formControlName="isActive">
+
+                    <label
+                      for="isActive"
+                      class="form-check-label">
+
+                      Active Transaction
+
+                    </label>
+
+                  </div>
+
+                </div>
+
+              </div>
+
+            </div>
+
+          </section>
+
+
+          <!-- TAX SUMMARY -->
+
+          <section class="form-section summary-section">
+
+            <div class="section-header">
+
+              <div class="section-icon">
+                <i class="bi bi-calculator"></i>
+              </div>
+
+              <div>
+                <h5>Tax Summary</h5>
+                <p>Estimated invoice calculation</p>
+              </div>
+
+            </div>
+
+            <div class="summary-body">
+
+              @if (!supplyMode()) {
+
+                <div class="preview-warning">
+
+                  Select supply mode to preview GST.
+
+                </div>
+
+              }
+
+              @if (
+                form.controls.reverseCharge.value ||
+                form.controls.supplyType.value === 'Export' ||
+                form.controls.supplyType.value === 'SEZ'
+              ) {
+
+                <div class="preview-warning">
+
+                  Special GST treatment is not supported
+                  by the current calculation preview.
+
+                </div>
+
+              }
+
+              <div class="summary-row">
+
+                <span>Gross Item Amount</span>
+
+                <strong>
+
+                  {{
+                    totals().taxableAmount +
+                    totals().discountAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </strong>
+
+              </div>
+
+              <div class="summary-row">
+
+                <span>Discount</span>
+
+                <strong class="discount-value">
+
+                  - {{
+                    totals().discountAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </strong>
+
+              </div>
+
+              <div class="summary-divider"></div>
+
+              <div class="summary-row">
+
+                <span>Taxable Amount</span>
+
+                <strong>
+
+                  {{
+                    totals().taxableAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </strong>
+
+              </div>
+
+              <div class="summary-row">
+
+                <span>CGST</span>
+
+                <span>
+
+                  {{
+                    totals().cgstAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </span>
+
+              </div>
+
+              <div class="summary-row">
+
+                <span>SGST</span>
+
+                <span>
+
+                  {{
+                    totals().sgstAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </span>
+
+              </div>
+
+              <div class="summary-row">
+
+                <span>IGST</span>
+
+                <span>
+
+                  {{
+                    totals().igstAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </span>
+
+              </div>
+
+              <div class="summary-row">
+
+                <span>CESS</span>
+
+                <span>
+
+                  {{
+                    totals().cessAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </span>
+
+              </div>
+
+              <div class="summary-row">
+
+                <label for="roundOffAmount">
+                  Round Off
+                </label>
+
+                <input
+                  id="roundOffAmount"
+                  type="number"
+                  step="0.01"
+                  class="form-control roundoff-input"
+                  formControlName="roundOffAmount">
+
+              </div>
+
+              <div class="grand-total">
+
+                <span>Grand Total (Preview)</span>
+
+                <strong>
+
+                  {{
+                    totals().totalAmount
+                    | currency:'INR':'symbol':'1.2-2'
+                  }}
+
+                </strong>
+
+              </div>
+
+              <p class="calculation-note">
+
+                Final tax amounts will be calculated
+                and validated by the backend.
+
+              </p>
+
+            </div>
+
+          </section>
+
+        </div>
+
+      </fieldset>
+
+
+      <!-- FOOTER ACTIONS -->
+
+      <div class="dialog-footer">
+
+        <div class="footer-note">
+
+          <span class="required">*</span>
+          Required fields
+
+        </div>
+
+        <div class="footer-actions">
+
+          <button
+            type="button"
+            class="btn btn-outline-secondary"
+            [disabled]="saving()"
+            (click)="cancel()">
+
+            Cancel
+
+          </button>
+
+          <button
+            type="button"
+            class="btn btn-outline-primary"
+            [disabled]="saving() || form.disabled"
+            (click)="save('Draft')">
+
+            <i class="bi bi-file-earmark me-1"></i>
+            Save Draft
+
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving() || form.disabled">
+
+            @if (saving()) {
+
+              <span
+                class="spinner-border spinner-border-sm me-2">
+              </span>
+
+              Saving...
+
+            } @else {
+
+              <i class="bi bi-check-lg me-1"></i>
+
+              {{ isEditMode()
+                ? 'Update Transaction'
+                : 'Save Transaction' }}
+
+            }
+
+          </button>
+
+        </div>
+
+      </div>
+
+    </form>
+
+  }
+
+</div>

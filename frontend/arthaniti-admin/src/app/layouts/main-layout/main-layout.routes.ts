@@ -186,6 +186,15 @@ export const MAIN_ROUTES: Routes = [
                 .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
           },
 
+          // GST TRANSACTIONS
+          {
+            path: 'gst-transactions',
+            loadChildren: () =>
+              import(
+                '../../features/gst-transactions/gst-transactions.routes'
+              ).then(m => m.GST_TRANSACTIONS_ROUTES)
+          },
+
         ],
       },
 
