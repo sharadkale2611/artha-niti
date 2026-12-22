@@ -1,3 +1,4 @@
+
 <div class="gst-import-page">
 
   <!-- PAGE HEADER -->
@@ -6,7 +7,6 @@
       <h2>GST Import Management</h2>
       <p>Manage GST data imports and track import records</p>
     </div>
-
     <div class="breadcrumb">
       <span>⌂</span> / GST Import
     </div>
@@ -21,7 +21,6 @@
 
     <!-- SUMMARY CARDS -->
     <div class="gst-summary">
-
       <div class="summary-card">
         <div class="summary-icon">▤</div>
         <div>
@@ -53,7 +52,6 @@
           <h3>{{ failedImports }}</h3>
         </div>
       </div>
-
     </div>
 
     <!-- REGISTRATION LIST -->
@@ -66,7 +64,6 @@
 
       <!-- TOOLBAR -->
       <div class="table-toolbar">
-
         <div class="search-box">
           <input
             type="text"
@@ -81,19 +78,17 @@
           (click)="openAddDialog()">
           + Add GST Import
         </button>
-
       </div>
 
       <!-- TABLE -->
       <div class="table-responsive">
-
         <table class="data-table">
 
           <thead>
             <tr>
               <th>#</th>
               <th>File Name</th>
-              <th>Client ID</th>
+              <th>Client Name</th>
               <th>Import Type</th>
               <th>Return Period</th>
               <th>Total Records</th>
@@ -107,12 +102,10 @@
           </thead>
 
           <tbody>
-
             <tr *ngFor="let item of filteredGSTImports; let i = index">
-
               <td>{{ i + 1 }}</td>
               <td><strong>{{ item.fileName }}</strong></td>
-              <td>{{ item.clientId }}</td>
+              <td>{{ getClientName(item.clientId) }}</td>
               <td>{{ item.importType }}</td>
               <td>{{ item.returnPeriod || '-' }}</td>
               <td>{{ item.totalRecords }}</td>
@@ -123,9 +116,13 @@
                 <span
                   class="status-badge"
                   [ngClass]="{
-                    'success': (item.importStatus || '').toLowerCase() === 'completed' || (item.importStatus || '').toLowerCase() === 'success',
-                    'pending': (item.importStatus || '').toLowerCase() === 'pending',
-                    'failed': (item.importStatus || '').toLowerCase() === 'failed'
+                    'success':
+                      (item.importStatus || '').toLowerCase() === 'completed' ||
+                      (item.importStatus || '').toLowerCase() === 'success',
+                    'pending':
+                      (item.importStatus || '').toLowerCase() === 'pending',
+                    'failed':
+                      (item.importStatus || '').toLowerCase() === 'failed'
                   }">
                   {{ item.importStatus }}
                 </span>
@@ -149,7 +146,6 @@
 
               <td>
                 <div class="action-buttons">
-
                   <button
                     type="button"
                     class="view-btn"
@@ -173,10 +169,8 @@
                     (click)="deleteGSTImport(item)">
                     🗑
                   </button>
-
                 </div>
               </td>
-
             </tr>
 
             <tr *ngIf="filteredGSTImports.length === 0">
@@ -184,10 +178,9 @@
                 No GST Import records found.
               </td>
             </tr>
-
           </tbody>
-        </table>
 
+        </table>
       </div>
 
       <div class="table-footer">
@@ -229,34 +222,74 @@
 
         <div class="modal-body">
 
+          <!-- CLIENT DROPDOWN -->
           <div class="form-group">
-            <label>Client ID <span>*</span></label>
-            <input
-              type="number"
+            <label>Client Name <span>*</span></label>
+
+            <select
               name="clientId"
               [(ngModel)]="gstImportForm.clientId"
-              min="1"
-              required
-              placeholder="Enter Client ID">
+              (ngModelChange)="onClientChange($event)"
+              required>
+
+              <option [ngValue]="0" disabled>
+                {{ loadingClients ? 'Loading clients...' : 'Select Client' }}
+              </option>
+
+              <option
+                *ngFor="let client of clients"
+                [ngValue]="client.id">
+                {{ client.fileNo }} - {{ client.name }}
+              </option>
+            </select>
+
+            <small class="error-text" *ngIf="clientError">
+              {{ clientError }}
+            </small>
           </div>
 
+          <!-- GST REGISTRATION DROPDOWN -->
           <div class="form-group">
-            <label>GST Registration ID <span>*</span></label>
-            <input
-              type="number"
+            <label>GST Registration <span>*</span></label>
+
+            <select
               name="gstRegistrationId"
               [(ngModel)]="gstImportForm.gstRegistrationId"
-              min="1"
               required
-              placeholder="Enter GST Registration ID">
+              [disabled]="!gstImportForm.clientId || loadingRegistrations">
+
+              <option [ngValue]="0" disabled>
+                {{
+                  loadingRegistrations
+                    ? 'Loading registrations...'
+                    : 'Select GST Registration'
+                }}
+              </option>
+
+              <option
+                *ngFor="let registration of gstRegistrations"
+                [ngValue]="registration.gstRegistrationId">
+
+                {{ registration.gstin }} - {{ registration.legalName }}
+                {{ registration.isPrimary ? '(Primary)' : '' }}
+
+              </option>
+            </select>
+
+            <small class="error-text" *ngIf="registrationError">
+              {{ registrationError }}
+            </small>
           </div>
 
+          <!-- IMPORT TYPE -->
           <div class="form-group">
             <label>Import Type <span>*</span></label>
+
             <select
               name="importType"
               [(ngModel)]="gstImportForm.importType"
               required>
+
               <option value="">Select Import Type</option>
               <option value="GSTR1">GSTR-1</option>
               <option value="GSTR2A">GSTR-2A</option>
@@ -266,6 +299,7 @@
             </select>
           </div>
 
+          <!-- RETURN PERIOD -->
           <div class="form-group">
             <label>Return Period</label>
             <input
@@ -324,13 +358,15 @@
               </button>
             </div>
 
-            <small class="existing-file-note"
+            <small
+              class="existing-file-note"
               *ngIf="selectedGSTImport && !selectedFile">
               Existing file: {{ gstImportForm.fileName }}
               (Choose another file to replace it)
             </small>
           </div>
 
+          <!-- FILE HASH -->
           <div class="form-group">
             <label>File Hash</label>
             <input
@@ -340,6 +376,7 @@
               placeholder="Enter file hash">
           </div>
 
+          <!-- IMPORTED BY -->
           <div class="form-group">
             <label>Imported By</label>
             <input
@@ -386,6 +423,7 @@
               placeholder="Enter failed records">
           </div>
 
+          <!-- IMPORT STATUS -->
           <div class="form-group">
             <label>Import Status</label>
             <select
@@ -399,6 +437,7 @@
             </select>
           </div>
 
+          <!-- ERROR MESSAGE -->
           <div class="form-group full-width">
             <label>Error Message</label>
             <textarea
@@ -409,6 +448,7 @@
             </textarea>
           </div>
 
+          <!-- ACTIVE -->
           <div class="form-group full-width checkbox-group">
             <label class="checkbox-label">
               <input
@@ -421,8 +461,8 @@
 
         </div>
 
+        <!-- FOOTER -->
         <div class="modal-footer">
-
           <div class="required-note">
             <span>*</span> Required fields
           </div>
@@ -449,8 +489,8 @@
               }}
             </button>
           </div>
-
         </div>
+
       </form>
     </div>
   </div>
@@ -492,8 +532,10 @@
         </div>
 
         <div class="detail-item">
-          <label>Client ID</label>
-          <strong>{{ selectedGSTImport.clientId }}</strong>
+          <label>Client Name</label>
+          <strong>
+            {{ getClientName(selectedGSTImport.clientId) }}
+          </strong>
         </div>
 
         <div class="detail-item">

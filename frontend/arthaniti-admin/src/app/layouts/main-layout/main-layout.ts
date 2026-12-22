@@ -118,6 +118,12 @@ export class MainLayout {
   route: '/tenant-module-list',
   icon: 'bi bi-grid-3x3-gap',
 },
+ {
+  type: 'item',
+  text: 'Tax Groups',
+  route: '/tax-group',
+  icon: 'bi-collection',
+},
 
 
  
@@ -211,6 +217,13 @@ export class MainLayout {
     route: '/tenant-staff',
     icon: 'bi-people',
   },
+  // GST Tax Rates & Tax Groups
+{
+  type: 'item',
+  text: 'Tax Rates & Tax Groups',
+  route: '/tax-rates',
+  icon: 'bi-percent',
+},
 
   // Roles & Permissions
   {
@@ -266,6 +279,7 @@ export class MainLayout {
   icon: 'bi bi-person-lock',
 },
 
+
   // Settings
   {
     type: 'item',
@@ -314,13 +328,19 @@ export class MainLayout {
               route: '/client-gst-registration',
               icon: 'bi-file-earmark-medical',
             },
-
+            {
+              type: 'item',
+              text: 'ClientGST-Locations',
+              route: '/clientgst-location',
+              icon: 'bi-geo-alt',
+             },
+            
              {
   type: 'item',
   text: 'GST Import',
   route: '/gst-import',
   icon: 'bi-file-earmark-arrow-up',
-}
+},
           ]
         : this.authService.hasStaffRole()
           ? this.staffMenu

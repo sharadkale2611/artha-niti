@@ -1,0 +1,339 @@
+
+<section class="tax-groups-page">
+
+  <!-- Page Header -->
+  <header class="page-header">
+    <div class="header-content">
+      <span class="module-label">GST MANAGEMENT</span>
+      <h2>
+        <i class="bi bi-percent"></i>
+        Tax Rates & Tax Groups
+      </h2>
+      <p>Configure and manage tax groups for your organization.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary add-button"
+      (click)="openCreate()">
+      <i class="bi bi-plus-lg"></i>
+      Add Tax Group
+    </button>
+  </header>
+
+  <!-- Tabs -->
+  <div class="module-tabs">
+    <button type="button" class="module-tab">
+      Tax Rates
+    </button>
+
+    <button type="button" class="module-tab active">
+      Tax Groups
+      <span class="tab-count">{{ totalGroups() }}</span>
+    </button>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+
+    <article class="summary-card">
+      <span>Total Groups</span>
+      <strong>{{ totalGroups() }} Tax Groups</strong>
+      <small>
+        {{ activeGroups() }} Active,
+        {{ inactiveGroups() }} Inactive
+      </small>
+    </article>
+
+    <article class="summary-card">
+      <span>Active Groups</span>
+      <strong class="text-success">{{ activeGroups() }}</strong>
+      <small>Currently active tax groups</small>
+    </article>
+
+    <article class="summary-card">
+      <span>Inactive Groups</span>
+      <strong class="text-warning">{{ inactiveGroups() }}</strong>
+      <small>Currently inactive tax groups</small>
+    </article>
+
+    <article class="summary-card">
+      <span>Effective Groups</span>
+      <strong>{{ effectiveGroups() }}</strong>
+      <small>Based on effective dates</small>
+    </article>
+
+  </div>
+
+  <!-- Alerts -->
+  @if (error()) {
+    <div class="alert alert-danger" role="alert">
+      <i class="bi bi-exclamation-circle"></i>
+      {{ error() }}
+    </div>
+  }
+
+  @if (notice()) {
+    <div class="alert alert-success" role="status">
+      <i class="bi bi-check-circle"></i>
+      {{ notice() }}
+    </div>
+  }
+
+  <!-- Registration Table -->
+  <section class="table-card">
+
+    <!-- Search and Filters -->
+    <div class="filter-bar">
+
+      <div class="search-wrapper">
+        <i class="bi bi-search"></i>
+
+        <input
+          type="search"
+          class="form-control search-input"
+          placeholder="Search group name, description..."
+          aria-label="Search tax groups"
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event); page.set(1)" />
+      </div>
+
+      <select
+        class="form-select status-filter"
+        aria-label="Filter by status"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event); page.set(1)">
+
+        <option value="all">Status: All</option>
+        <option value="active">Status: Active</option>
+        <option value="inactive">Status: Inactive</option>
+
+      </select>
+
+      <button
+        type="button"
+        class="btn btn-link clear-filter"
+        (click)="clearFilters()">
+        Clear Filters
+      </button>
+
+      <div class="filter-actions">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          (click)="exportGroups()">
+          <i class="bi bi-download"></i>
+          Export
+        </button>
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="loading()"
+          (click)="load()">
+          <i class="bi bi-arrow-clockwise"></i>
+          Refresh
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- Loading State -->
+    @if (loading()) {
+
+      <div class="empty-state" role="status">
+        <span class="spinner-border spinner-border-sm"></span>
+        Loading tax groups...
+      </div>
+
+    } @else {
+
+      <!-- Data Table -->
+      <div class="table-responsive">
+
+        <table class="table tax-groups-table">
+
+          <thead>
+            <tr>
+              <th>Group Name</th>
+              <th>Description</th>
+              <th>Effective From</th>
+              <th>Effective To</th>
+              <th>Status</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (item of pagedGroups(); track item.taxGroupId) {
+
+              <tr>
+
+                <td>
+                  <strong class="group-name">
+                    {{ item.groupName }}
+                  </strong>
+                </td>
+
+                <td class="description-cell">
+                  {{ item.description || '—' }}
+                </td>
+
+                <td>
+                  {{ item.effectiveFrom
+                    ? (item.effectiveFrom | date:'dd-MMM-yyyy')
+                    : '—' }}
+                </td>
+
+                <td>
+                  {{ item.effectiveTo
+                    ? (item.effectiveTo | date:'dd-MMM-yyyy')
+                    : '—' }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [class.active]="item.isActive"
+                    [class.inactive]="!item.isActive">
+
+                    {{ item.isActive ? 'Active' : 'Inactive' }}
+
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <!-- View -->
+                    <button
+                      type="button"
+                      class="action-btn view-btn"
+                      title="View Details"
+                      aria-label="View tax group"
+                      (click)="openView(item)">
+                      <i class="bi bi-eye"></i>
+                    </button>
+
+                    <!-- Edit -->
+                    <button
+                      type="button"
+                      class="action-btn edit-btn"
+                      title="Edit"
+                      aria-label="Edit tax group"
+                      (click)="openEdit(item)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <!-- Delete -->
+                    <button
+                      type="button"
+                      class="action-btn delete-btn"
+                      title="Delete"
+                      aria-label="Delete tax group"
+                      [disabled]="deleting()"
+                      (click)="deleteGroup(item)">
+                      <i class="bi bi-trash3"></i>
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="6" class="empty-state">
+                  <i class="bi bi-inbox"></i>
+                  <p>No tax groups found.</p>
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- Pagination -->
+      <footer class="table-footer">
+
+        <span class="pagination-info">
+          Showing
+          {{ filteredGroups().length
+            ? (page() - 1) * pageSize() + 1
+            : 0 }}
+          -
+          {{ Math.min(page() * pageSize(), filteredGroups().length) }}
+          of {{ filteredGroups().length }} entries
+        </span>
+
+        <div class="pagination-controls">
+
+          <button
+            type="button"
+            class="pagination-btn"
+            [disabled]="page() <= 1"
+            (click)="previousPage()">
+            <i class="bi bi-chevron-left"></i>
+            Previous
+          </button>
+
+          <span class="page-number">
+            {{ page() }}
+          </span>
+
+          <button
+            type="button"
+            class="pagination-btn"
+            [disabled]="page() >= totalPages()"
+            (click)="nextPage()">
+            Next
+            <i class="bi bi-chevron-right"></i>
+          </button>
+
+        </div>
+
+        <div class="page-size">
+
+          <label for="pageSize">Rows per page:</label>
+
+          <select
+            id="pageSize"
+            class="form-select form-select-sm"
+            [ngModel]="pageSize()"
+            (ngModelChange)="changePageSize($event)">
+
+            <option [ngValue]="5">5</option>
+            <option [ngValue]="10">10</option>
+            <option [ngValue]="25">25</option>
+            <option [ngValue]="50">50</option>
+
+          </select>
+
+        </div>
+
+      </footer>
+
+    }
+
+  </section>
+
+</section>
+
+<!-- Tax Group Dialog -->
+@if (dialogOpen()) {
+
+  <app-tax-group-dialog
+    [group]="selectedGroup()"
+    [mode]="dialogMode()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+
+}

@@ -1,0 +1,228 @@
+:host {
+  position: relative;
+  z-index: 1000;
+}
+
+.dialog-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 27, 48, .55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.dialog-container {
+  width: 100%;
+  max-width: 650px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, .2);
+}
+
+.dialog-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 22px 25px;
+  border-bottom: 1px solid #e9edf3;
+}
+
+.dialog-header h2 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  color: #1b2940;
+}
+
+.dialog-header p {
+  margin: 0;
+  font-size: 12px;
+  color: #7b8798;
+}
+
+.close-button {
+  border: 0;
+  background: #f2f4f8;
+  color: #5c687b;
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  font-size: 23px;
+  line-height: 1;
+}
+
+.dialog-body {
+  padding: 22px 25px;
+}
+
+.form-section-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #26364f;
+  margin-bottom: 18px;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 17px;
+}
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.form-group label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #46536a;
+}
+
+.form-group label span {
+  color: #e34d4d;
+}
+
+.form-group input,
+.form-group select,
+.form-group textarea {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #dce2eb;
+  border-radius: 7px;
+  padding: 11px 12px;
+  outline: none;
+  color: #26344b;
+  background: white;
+  font-size: 12px;
+}
+
+.form-group input:focus,
+.form-group select:focus,
+.form-group textarea:focus {
+  border-color: #3478ed;
+  box-shadow: 0 0 0 3px rgba(52, 120, 237, .1);
+}
+
+.form-group input:read-only,
+.form-group textarea:read-only {
+  background: #f7f9fc;
+}
+
+.rate-input {
+  display: flex;
+  align-items: center;
+  border: 1px solid #dce2eb;
+  border-radius: 7px;
+  padding-right: 12px;
+}
+
+.rate-input input {
+  border: 0;
+}
+
+.rate-input input:focus {
+  box-shadow: none;
+}
+
+.rate-input span {
+  color: #6b778b;
+  font-size: 13px;
+}
+
+.form-options {
+  display: flex;
+  gap: 25px;
+  margin-top: 20px;
+  flex-wrap: wrap;
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  color: #47556b;
+}
+
+.checkbox-row input {
+  accent-color: #3478ed;
+  width: 15px;
+  height: 15px;
+}
+
+.dialog-error {
+  margin-top: 15px;
+  padding: 10px;
+  border-radius: 6px;
+  background: #fff0f0;
+  color: #b33b3b;
+  font-size: 12px;
+}
+
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding: 17px 25px;
+  border-top: 1px solid #e9edf3;
+  background: #fafbfd;
+}
+
+.cancel-button,
+.save-button {
+  padding: 10px 17px;
+  border-radius: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.cancel-button {
+  border: 1px solid #dce2eb;
+  background: white;
+  color: #536078;
+}
+
+.save-button {
+  border: 1px solid #3478ed;
+  background: #3478ed;
+  color: white;
+}
+
+.save-button:disabled {
+  opacity: .6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .dialog-overlay {
+    padding: 10px;
+  }
+
+  .dialog-container {
+    max-height: 95vh;
+  }
+
+  .dialog-header,
+  .dialog-body {
+    padding: 17px;
+  }
+
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .full-width {
+    grid-column: auto;
+  }
+}

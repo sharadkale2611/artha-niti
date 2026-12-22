@@ -1,3 +1,4 @@
+
 import { CommonModule } from '@angular/common';
 import { HttpErrorResponse } from '@angular/common/http';
 import {
@@ -15,6 +16,11 @@ import {
 } from '../../../../core/models/gst-import.model';
 
 import { GSTImportService } from '../../../../core/services/gst-import.service';
+import { ClientService } from '../../../../core/services/client.service';
+import { ClientGSTRegistrationService } from '../../../../core/services/client-gst-registration.service';
+
+import { Client } from '../../../../core/models/client.model';
+import { ClientGSTRegistration } from '../../../../core/models/client-gst-registration.model';
 
 @Component({
   selector: 'app-gst-import-list',
@@ -26,10 +32,16 @@ import { GSTImportService } from '../../../../core/services/gst-import.service';
 export class GSTImportList implements OnInit {
 
   private readonly gstImportService = inject(GSTImportService);
+  private readonly clientService = inject(ClientService);
+  private readonly gstRegistrationService =
+    inject(ClientGSTRegistrationService);
   private readonly cdr = inject(ChangeDetectorRef);
 
   gstImports: GSTImportResponseDto[] = [];
   filteredGSTImports: GSTImportResponseDto[] = [];
+
+  clients: Client[] = [];
+  gstRegistrations: ClientGSTRegistration[] = [];
 
   selectedGSTImport: GSTImportResponseDto | null = null;
   selectedFile: File | null = null;
@@ -40,11 +52,17 @@ export class GSTImportList implements OnInit {
   isLoading = false;
   isSaving = false;
 
+  loadingClients = false;
+  loadingRegistrations = false;
+
+  clientError = '';
+  registrationError = '';
+
   searchText = '';
 
   gstImportForm: GSTImportCreateDto = this.getEmptyForm();
 
-  // SUMMARY COUNTS
+  // SUMMARY CARDS
   get totalImports(): number {
     return this.gstImports.length;
   }
@@ -68,8 +86,10 @@ export class GSTImportList implements OnInit {
     ).length;
   }
 
+  // INITIALIZE
   ngOnInit(): void {
     this.loadGSTImports();
+    this.loadClients();
   }
 
   // EMPTY FORM
@@ -92,8 +112,165 @@ export class GSTImportList implements OnInit {
     };
   }
 
-  // AUTOMATIC TOTAL RECORDS
+  // LOAD CLIENT DROPDOWN
+  loadClients(): void {
+    this.loadingClients = true;
+    this.clientError = '';
+
+    this.clientService.getAll().subscribe({
+      next: response => {
+        this.clients = response?.data || [];
+
+        if (this.clients.length === 0) {
+          this.clientError = 'No clients found.';
+        }
+
+        this.loadingClients = false;
+        this.searchGSTImport();
+        this.cdr.detectChanges();
+      },
+
+      error: (error: HttpErrorResponse) => {
+        console.error('Client loading error:', error);
+
+        this.clientError =
+          error.error?.message || 'Unable to load clients.';
+
+        this.loadingClients = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // CLIENT CHANGE
+  onClientChange(clientId: number): void {
+    this.gstImportForm.clientId = Number(clientId) || 0;
+
+    // Reset previous GST Registration
+    this.gstImportForm.gstRegistrationId = 0;
+    this.gstRegistrations = [];
+    this.registrationError = '';
+
+    if (!this.gstImportForm.clientId) {
+      return;
+    }
+
+    this.loadRegistrationsForClient(
+      this.gstImportForm.clientId
+    );
+  }
+
+  // LOAD GST REGISTRATIONS
+  loadRegistrationsForClient(
+    clientId: number,
+    existingRegistrationId?: number
+  ): void {
+
+    this.loadingRegistrations = true;
+    this.registrationError = '';
+    this.gstRegistrations = [];
+
+    this.gstRegistrationService.getByClientId(clientId).subscribe({
+
+      next: response => {
+
+        const registrations: ClientGSTRegistration[] =
+          response?.data || [];
+
+        // ACTIVE REGISTRATIONS
+        this.gstRegistrations = registrations.filter(item => {
+          const activeStatus =
+            (item.status || '').toLowerCase();
+
+          return (
+            item.isActive === true &&
+            item.isDeleted === false &&
+            activeStatus === 'active'
+          );
+        });
+
+        // EDIT MODE - KEEP EXISTING REGISTRATION
+        if (existingRegistrationId) {
+
+          const existing = this.gstRegistrations.find(
+            item =>
+              Number(item.gstRegistrationId) ===
+              Number(existingRegistrationId)
+          );
+
+          if (existing) {
+            this.gstImportForm.gstRegistrationId =
+              existing.gstRegistrationId;
+          }
+
+        } else {
+
+          // ADD MODE - PRIMARY REGISTRATION FIRST
+          const primaryRegistration =
+            this.gstRegistrations.find(item => item.isPrimary);
+
+          const selectedRegistration =
+            primaryRegistration || this.gstRegistrations[0];
+
+          if (selectedRegistration) {
+            this.gstImportForm.gstRegistrationId =
+              selectedRegistration.gstRegistrationId;
+          }
+        }
+
+        if (this.gstRegistrations.length === 0) {
+          this.registrationError =
+            'No active GST registration found for this client.';
+        }
+
+        this.loadingRegistrations = false;
+        this.cdr.detectChanges();
+      },
+
+      error: (error: HttpErrorResponse) => {
+
+        console.error(
+          'GST Registration loading error:',
+          error
+        );
+
+        this.registrationError =
+          error.error?.message ||
+          'Unable to load GST registrations.';
+
+        this.loadingRegistrations = false;
+        this.cdr.detectChanges();
+      }
+    });
+  }
+
+  // CLIENT NAME
+  getClientName(clientId: number): string {
+    const client = this.clients.find(
+      item => Number(item.id) === Number(clientId)
+    );
+
+    return client
+      ? client.name
+      : `Client ID: ${clientId}`;
+  }
+
+  // GST REGISTRATION DISPLAY
+  getGSTRegistrationName(registrationId: number): string {
+    const registration = this.gstRegistrations.find(
+      item =>
+        Number(item.gstRegistrationId) ===
+        Number(registrationId)
+    );
+
+    return registration
+      ? `${registration.gstin} - ${registration.legalName}`
+      : `Registration ID: ${registrationId}`;
+  }
+
+  // CALCULATE TOTAL RECORDS
   calculateTotalRecords(): void {
+
     const success = Math.max(
       0,
       Math.floor(Number(this.gstImportForm.successRecords) || 0)
@@ -109,16 +286,20 @@ export class GSTImportList implements OnInit {
     this.gstImportForm.totalRecords = success + failed;
   }
 
-  // SELECT FILE
+  // FILE SELECTION
   onFileSelected(event: Event): void {
+
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
 
-    if (!file) {
-      return;
-    }
+    if (!file) return;
 
-    const allowedExtensions = ['.json', '.xls', '.xlsx'];
+    const allowedExtensions = [
+      '.json',
+      '.xls',
+      '.xlsx'
+    ];
+
     const fileName = file.name.toLowerCase();
 
     const isValid = allowedExtensions.some(extension =>
@@ -141,8 +322,6 @@ export class GSTImportList implements OnInit {
 
     this.selectedFile = file;
     this.gstImportForm.fileName = file.name;
-
-    // This stores the file name, not the computer's local file path.
     this.gstImportForm.filePath = file.name;
 
     this.cdr.detectChanges();
@@ -150,9 +329,8 @@ export class GSTImportList implements OnInit {
 
   // FILE SIZE
   get selectedFileSize(): string {
-    if (!this.selectedFile) {
-      return '';
-    }
+
+    if (!this.selectedFile) return '';
 
     const size = this.selectedFile.size;
 
@@ -167,8 +345,9 @@ export class GSTImportList implements OnInit {
     return `${(size / (1024 * 1024)).toFixed(2)} MB`;
   }
 
-  // REMOVE SELECTED FILE
+  // REMOVE FILE
   removeSelectedFile(): void {
+
     this.selectedFile = null;
     this.gstImportForm.fileName = '';
     this.gstImportForm.filePath = null;
@@ -182,13 +361,17 @@ export class GSTImportList implements OnInit {
     }
   }
 
-  // GET ALL GST IMPORTS
+  // LOAD GST IMPORTS
   loadGSTImports(): void {
+
     this.isLoading = true;
 
     this.gstImportService.getAll().subscribe({
+
       next: (response: GSTImportResponseDto[]) => {
+
         this.gstImports = response || [];
+
         this.searchGSTImport();
 
         this.isLoading = false;
@@ -196,6 +379,7 @@ export class GSTImportList implements OnInit {
       },
 
       error: (error: HttpErrorResponse) => {
+
         console.error('GST Import API Error:', error);
 
         this.gstImports = [];
@@ -215,22 +399,37 @@ export class GSTImportList implements OnInit {
 
   // SEARCH
   searchGSTImport(): void {
+
     const search = this.searchText.toLowerCase().trim();
 
-    this.filteredGSTImports = this.gstImports.filter(item =>
-      (item.fileName || '').toLowerCase().includes(search) ||
-      (item.importType || '').toLowerCase().includes(search) ||
-      (item.returnPeriod || '').toLowerCase().includes(search) ||
-      (item.importStatus || '').toLowerCase().includes(search) ||
-      String(item.clientId).includes(search)
-    );
+    this.filteredGSTImports = this.gstImports.filter(item => {
+
+      const clientName =
+        this.getClientName(item.clientId).toLowerCase();
+
+      return (
+        (item.fileName || '').toLowerCase().includes(search) ||
+        (item.importType || '').toLowerCase().includes(search) ||
+        (item.returnPeriod || '').toLowerCase().includes(search) ||
+        (item.importStatus || '').toLowerCase().includes(search) ||
+        clientName.includes(search) ||
+        String(item.clientId).includes(search)
+      );
+    });
   }
 
   // OPEN ADD DIALOG
   openAddDialog(): void {
+
     this.selectedGSTImport = null;
     this.selectedFile = null;
+
     this.gstImportForm = this.getEmptyForm();
+
+    this.gstRegistrations = [];
+
+    this.clientError = '';
+    this.registrationError = '';
 
     this.showDetailsDialog = false;
     this.showDialog = true;
@@ -238,6 +437,7 @@ export class GSTImportList implements OnInit {
 
   // OPEN EDIT DIALOG
   openEditDialog(item: GSTImportResponseDto): void {
+
     this.selectedGSTImport = item;
     this.selectedFile = null;
 
@@ -260,38 +460,55 @@ export class GSTImportList implements OnInit {
 
     this.calculateTotalRecords();
 
+    this.gstRegistrations = [];
+    this.registrationError = '';
+    this.clientError = '';
+
     this.showDetailsDialog = false;
     this.showDialog = true;
+
+    if (item.clientId) {
+      this.loadRegistrationsForClient(
+        item.clientId,
+        item.gstRegistrationId
+      );
+    }
   }
 
   // CLOSE DIALOG
   closeDialog(): void {
-    if (this.isSaving) {
-      return;
-    }
+
+    if (this.isSaving) return;
 
     this.showDialog = false;
     this.selectedGSTImport = null;
     this.selectedFile = null;
+    this.gstRegistrations = [];
+
+    this.registrationError = '';
   }
 
-  // CREATE
+  // CREATE GST IMPORT
   createGSTImport(): void {
-    if (this.isSaving) {
-      return;
-    }
+
+    if (this.isSaving) return;
 
     this.calculateTotalRecords();
     this.isSaving = true;
 
     this.gstImportService.create(this.gstImportForm).subscribe({
+
       next: (response: GSTImportResponseDto) => {
+
         console.log('GST Import Created:', response);
+
         alert('GST Import created successfully.');
+
         this.finishSave();
       },
 
       error: (error: HttpErrorResponse) => {
+
         console.error('Create GST Import Error:', error);
 
         alert(
@@ -306,11 +523,10 @@ export class GSTImportList implements OnInit {
     });
   }
 
-  // UPDATE
+  // UPDATE GST IMPORT
   updateGSTImport(): void {
-    if (!this.selectedGSTImport || this.isSaving) {
-      return;
-    }
+
+    if (!this.selectedGSTImport || this.isSaving) return;
 
     this.calculateTotalRecords();
     this.isSaving = true;
@@ -322,13 +538,18 @@ export class GSTImportList implements OnInit {
     };
 
     this.gstImportService.update(id, updateDto).subscribe({
+
       next: (response: GSTImportResponseDto) => {
+
         console.log('GST Import Updated:', response);
+
         alert('GST Import updated successfully.');
+
         this.finishSave();
       },
 
       error: (error: HttpErrorResponse) => {
+
         console.error('Update GST Import Error:', error);
 
         alert(
@@ -343,9 +564,25 @@ export class GSTImportList implements OnInit {
     });
   }
 
-  // SAVE
+  // SAVE GST IMPORT
   saveGSTImport(): void {
+
     this.calculateTotalRecords();
+
+    if (!this.gstImportForm.clientId) {
+      alert('Please select Client.');
+      return;
+    }
+
+    if (!this.gstImportForm.gstRegistrationId) {
+      alert('Please select GST Registration.');
+      return;
+    }
+
+    if (this.loadingRegistrations) {
+      alert('Please wait until GST registrations are loaded.');
+      return;
+    }
 
     if (this.selectedGSTImport) {
       this.updateGSTImport();
@@ -354,23 +591,26 @@ export class GSTImportList implements OnInit {
     }
   }
 
-  // DELETE
+  // DELETE GST IMPORT
   deleteGSTImport(item: GSTImportResponseDto): void {
+
     const confirmDelete = confirm(
       `Are you sure you want to delete "${item.fileName}"?`
     );
 
-    if (!confirmDelete) {
-      return;
-    }
+    if (!confirmDelete) return;
 
     this.gstImportService.delete(item.gstImportId).subscribe({
+
       next: () => {
+
         alert('GST Import deleted successfully.');
+
         this.loadGSTImports();
       },
 
       error: (error: HttpErrorResponse) => {
+
         console.error('Delete GST Import Error:', error);
 
         alert(
@@ -384,22 +624,27 @@ export class GSTImportList implements OnInit {
 
   // FINISH SAVE
   private finishSave(): void {
+
     this.showDialog = false;
     this.isSaving = false;
+
     this.selectedGSTImport = null;
     this.selectedFile = null;
+    this.gstRegistrations = [];
 
     this.loadGSTImports();
   }
 
   // VIEW DETAILS
   viewDetails(item: GSTImportResponseDto): void {
+
     this.selectedGSTImport = item;
     this.showDetailsDialog = true;
   }
 
   // CLOSE DETAILS
   closeDetailsDialog(): void {
+
     this.showDetailsDialog = false;
     this.selectedGSTImport = null;
   }
