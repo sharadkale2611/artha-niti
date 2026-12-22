@@ -214,6 +214,19 @@ export class MainLayout {
         route: '/gst-transactions',
         icon: 'bi-arrow-left-right',
       },
+      {
+        type: 'item',
+        text: 'Client GST Registration',
+        route: '/client-gst-registration',
+        icon: 'bi-file-earmark-medical',
+      },
+      {
+        type: 'item',
+        text: 'ClientGST-Locations',
+        route: '/clientgst-location',
+        icon: 'bi-geo-alt',
+      },
+            
     ],
   },
 
@@ -280,6 +293,7 @@ export class MainLayout {
   icon: 'bi bi-person-lock',
 },
 
+
   // Settings
   {
     type: 'item',
@@ -322,6 +336,7 @@ export class MainLayout {
               route: '/clients',
               icon: 'bi-people',
             },
+            
           ]
         : this.authService.hasStaffRole()
           ? this.staffMenu

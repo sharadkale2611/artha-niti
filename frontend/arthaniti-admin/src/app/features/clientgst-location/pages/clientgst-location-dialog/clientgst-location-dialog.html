@@ -1,0 +1,375 @@
+
+<div class="dialog-backdrop">
+
+  <div class="dialog-container" (click)="$event.stopPropagation()">
+
+    <!-- HEADER -->
+    <div class="dialog-header">
+      <div>
+        <h5>
+          <i class="bi bi-geo-alt-fill me-2"></i>
+          {{ isEditMode ? 'Edit GST Location' : 'Add GST Location' }}
+        </h5>
+        <p>Enter client GST location details.</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-btn"
+        (click)="closeDialog()"
+        [disabled]="isSaving">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <!-- BODY -->
+    <div class="dialog-body">
+
+      <div *ngIf="isLoading" class="alert alert-info py-2">
+        <span class="spinner-border spinner-border-sm me-2"></span>
+        Loading dropdown data...
+      </div>
+
+      <div *ngIf="errorMessage" class="alert alert-danger">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage }}
+      </div>
+
+      <form
+        #locationForm="ngForm"
+        (ngSubmit)="saveLocation()">
+
+        <!-- CLIENT INFORMATION -->
+        <div class="section-heading">
+          <i class="bi bi-building me-2"></i>
+          Client Information
+        </div>
+
+        <div class="row g-3">
+
+          <!-- CLIENT -->
+          <div class="col-md-6">
+            <label class="form-label">
+              Client <span class="required">*</span>
+            </label>
+
+            <select
+              class="form-select"
+              name="clientId"
+              [(ngModel)]="form.clientId"
+              (ngModelChange)="onClientChange($event)"
+              [disabled]="isLoading || clients.length === 0"
+              required>
+
+              <option [ngValue]="0">Select Client</option>
+
+              <option
+                *ngFor="let client of clients"
+                [ngValue]="client.id">
+                {{ client.name }} ({{ client.fileNo }})
+              </option>
+
+            </select>
+
+            <small
+              *ngIf="!isLoading && clients.length === 0"
+              class="text-danger">
+              No clients available.
+            </small>
+          </div>
+
+          <!-- GST REGISTRATION -->
+          <div class="col-md-6">
+
+            <label class="form-label">
+              GST Registration
+            </label>
+
+            <select
+              class="form-select"
+              name="gstRegistrationId"
+              [(ngModel)]="form.gstRegistrationId"
+              [disabled]="
+                !form.clientId ||
+                isLoadingGSTRegistrations
+              ">
+
+              <option [ngValue]="null">
+                Select GST Registration
+              </option>
+
+              <option
+                *ngFor="let registration of gstRegistrations"
+                [ngValue]="registration.gstRegistrationId">
+
+                {{ registration.gstin }}
+                (ID: {{ registration.gstRegistrationId }})
+
+              </option>
+
+            </select>
+
+            <small
+              class="text-muted"
+              *ngIf="isLoadingGSTRegistrations">
+
+              <span class="spinner-border spinner-border-sm me-1"></span>
+              Loading GST registrations...
+
+            </small>
+
+            <small
+              class="text-danger"
+              *ngIf="
+                form.clientId &&
+                !isLoadingGSTRegistrations &&
+                gstRegistrations.length === 0
+              ">
+
+              No GST registrations available for selected client.
+
+            </small>
+
+          </div>
+
+        </div>
+
+        <!-- LOCATION INFORMATION -->
+        <div class="section-heading mt-4">
+          <i class="bi bi-geo me-2"></i>
+          Location Information
+        </div>
+
+        <div class="row g-3">
+
+          <!-- LOCATION NAME -->
+          <div class="col-md-6">
+            <label class="form-label">
+              Location Name <span class="required">*</span>
+            </label>
+
+            <input
+              type="text"
+              class="form-control"
+              name="locationName"
+              [(ngModel)]="form.locationName"
+              placeholder="Enter location name"
+              maxlength="150"
+              required>
+          </div>
+
+          <!-- LOCATION CODE -->
+          <div class="col-md-6">
+            <label class="form-label">Location Code</label>
+
+            <input
+              type="text"
+              class="form-control"
+              name="locationCode"
+              [(ngModel)]="form.locationCode"
+              placeholder="Enter location code"
+              maxlength="50">
+          </div>
+
+          <!-- ADDRESS LINE 1 -->
+          <div class="col-md-6">
+            <label class="form-label">
+              Address Line 1 <span class="required">*</span>
+            </label>
+
+            <input
+              type="text"
+              class="form-control"
+              name="addressLine1"
+              [(ngModel)]="form.addressLine1"
+              placeholder="Enter address line 1"
+              maxlength="250"
+              required>
+          </div>
+
+          <!-- ADDRESS LINE 2 -->
+          <div class="col-md-6">
+            <label class="form-label">Address Line 2</label>
+
+            <input
+              type="text"
+              class="form-control"
+              name="addressLine2"
+              [(ngModel)]="form.addressLine2"
+              placeholder="Enter address line 2"
+              maxlength="250">
+          </div>
+
+          <!-- STATE -->
+          <div class="col-md-6">
+            <label class="form-label">
+              State <span class="required">*</span>
+            </label>
+
+            <select
+              class="form-select"
+              name="stateId"
+              [(ngModel)]="form.stateId"
+              (ngModelChange)="onStateChange($event)"
+              [disabled]="isLoading || states.length === 0"
+              required>
+
+              <option [ngValue]="0">Select State</option>
+
+              <option
+                *ngFor="let state of states"
+                [ngValue]="state.stateId">
+                {{ state.stateName }}
+              </option>
+
+            </select>
+
+            <small
+              *ngIf="!isLoading && states.length === 0"
+              class="text-danger">
+              No states available.
+            </small>
+          </div>
+
+          <!-- CITY -->
+          <div class="col-md-6">
+            <label class="form-label">
+              City <span class="required">*</span>
+            </label>
+
+            <select
+              class="form-select"
+              name="cityId"
+              [(ngModel)]="form.cityId"
+              [disabled]="!form.stateId || isLoadingCities"
+              required>
+
+              <option [ngValue]="0">
+                {{ isLoadingCities ? 'Loading cities...' : 'Select City' }}
+              </option>
+
+              <option
+                *ngFor="let city of filteredCities"
+                [ngValue]="city.cityId">
+                {{ city.cityName }}
+              </option>
+
+            </select>
+
+            <small
+              *ngIf="
+                form.stateId &&
+                !isLoadingCities &&
+                filteredCities.length === 0
+              "
+              class="text-danger">
+
+              No cities available for selected state.
+
+            </small>
+          </div>
+
+          <!-- PINCODE -->
+          <div class="col-md-6">
+            <label class="form-label">
+              Pincode <span class="required">*</span>
+            </label>
+
+            <input
+              type="text"
+              class="form-control"
+              name="pincode"
+              [(ngModel)]="form.pincode"
+              placeholder="Enter 6-digit pincode"
+              maxlength="6"
+              pattern="[0-9]{6}"
+              inputmode="numeric"
+              required>
+          </div>
+
+        </div>
+
+        <!-- LOCATION SETTINGS -->
+        <div class="section-heading mt-4">
+          <i class="bi bi-sliders me-2"></i>
+          Location Settings
+        </div>
+
+        <div class="settings-box">
+
+          <!-- PRIMARY -->
+          <label class="setting-item">
+            <input
+              type="checkbox"
+              name="isPrimary"
+              [(ngModel)]="form.isPrimary">
+
+            <span>
+              <strong>Primary Location</strong>
+              <small>
+                Set this as the client's primary GST location.
+              </small>
+            </span>
+          </label>
+
+          <!-- ACTIVE -->
+          <label class="setting-item">
+            <input
+              type="checkbox"
+              name="isActive"
+              [(ngModel)]="form.isActive">
+
+            <span>
+              <strong>Active</strong>
+              <small>
+                Enable or disable this GST location.
+              </small>
+            </span>
+          </label>
+
+        </div>
+
+      </form>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="dialog-footer">
+
+      <button
+        type="button"
+        class="btn btn-light cancel-btn"
+        (click)="closeDialog()"
+        [disabled]="isSaving">
+
+        Cancel
+
+      </button>
+
+      <button
+        type="button"
+        class="btn btn-primary save-btn"
+        (click)="saveLocation()"
+        [disabled]="isSaving || isLoading">
+
+        <span
+          *ngIf="isSaving"
+          class="spinner-border spinner-border-sm me-2">
+        </span>
+
+        <i
+          *ngIf="!isSaving"
+          class="bi bi-check-lg me-1">
+        </i>
+
+        {{
+          isSaving
+            ? 'Saving...'
+            : (isEditMode ? 'Update Location' : 'Save Location')
+        }}
+
+      </button>
+
+    </div>
+
+  </div>
+</div>
