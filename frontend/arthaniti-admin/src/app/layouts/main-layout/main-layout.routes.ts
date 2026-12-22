@@ -193,6 +193,12 @@ export const MAIN_ROUTES: Routes = [
                 .then(m => m.CLIENT_GST_REGISTRATION_ROUTES),
           },
           {
+            path: 'tax-group',
+            loadChildren: () =>
+              import('../../features/Tax-Group/tax-group.routes')
+                .then(m => m.TAX_GROUP_ROUTES),
+          },
+          {
           path: 'clientgst-location',
          loadChildren: () =>
           import('../../features/clientgst-location/clientgst-location.routes')

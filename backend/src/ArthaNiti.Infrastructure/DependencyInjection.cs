@@ -166,7 +166,7 @@ public static class DependencyInjection
         services.AddScoped<ICityService, CityService>();
         services.AddScoped<IStaffService, StaffService>();
         services.AddScoped<IStaffAttendanceService, StaffAttendanceService>();
-
+        services.AddScoped<ITaxGroupService, TaxGroupService>();
 
         services.AddScoped<IPlanModuleMappingService, PlanModuleMappingService>();
         services.AddScoped<IDocumentFolderService, DocumentFolderService>();
