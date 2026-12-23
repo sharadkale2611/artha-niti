@@ -218,6 +218,13 @@ export const MAIN_ROUTES: Routes = [
     import('../../features/gst-import/gst-import.routes')
       .then(m => m.GST_IMPORT_ROUTES),
 },
+
+           {
+            path: 'gst-Importline',
+            loadChildren: () =>
+              import('../../features/gst-Importline/gst-Importline.routes')
+                .then(m => m.GSTImportLineComponent_ROUTES),
+          },
 {
   path: 'gst-return-section',
   loadChildren: () =>
