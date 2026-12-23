@@ -125,6 +125,8 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<ClientGSTLocation> ClientGSTLocations { get; set; }
     public DbSet<GSTImport> GSTImports { get; set; }
 
+    public DbSet<GSTReturnSection> GSTReturnSections { get; set; }
+
     // DbSet-End
 }
 

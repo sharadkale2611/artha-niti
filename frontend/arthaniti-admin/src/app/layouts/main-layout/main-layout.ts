@@ -336,11 +336,17 @@ export class MainLayout {
              },
             
              {
-  type: 'item',
-  text: 'GST Import',
-  route: '/gst-import',
-  icon: 'bi-file-earmark-arrow-up',
-},
+              type: 'item',
+              text: 'GST Import',
+              route: '/gst-import',
+              icon: 'bi-file-earmark-arrow-up',
+            },
+            {
+              type: 'item',
+              text: 'GST Return Sections',
+              route: '/gst-return-section',
+              icon: 'bi-file-earmark-spreadsheet'
+            },
           ]
         : this.authService.hasStaffRole()
           ? this.staffMenu

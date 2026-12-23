@@ -1,0 +1,251 @@
+
+<div class="dialog-overlay">
+
+  <div class="dialog-container" (click)="preventClose($event)">
+
+    <div class="dialog-header">
+      <div>
+        <h4>
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          {{ dialogTitle }}
+        </h4>
+        <p>Enter GST return section information.</p>
+      </div>
+
+      <button type="button" class="close-btn" (click)="close()">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <form #sectionForm="ngForm" (ngSubmit)="save()">
+
+      <div class="dialog-body">
+
+        <div class="error-message" *ngIf="errorMessage">
+          <i class="bi bi-exclamation-circle"></i>
+          {{ errorMessage }}
+        </div>
+
+        <!-- Basic Information -->
+        <div class="form-section-title">
+          <i class="bi bi-info-circle"></i>
+          Basic Information
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>GST Return ID <span class="required">*</span></label>
+            <input
+              type="number"
+              name="gstReturnId"
+              class="form-control"
+              [(ngModel)]="formData.gstReturnId"
+              min="1"
+              required
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>Section Code <span class="required">*</span></label>
+            <input
+              type="text"
+              name="sectionCode"
+              class="form-control"
+              placeholder="e.g. B2B"
+              [(ngModel)]="formData.sectionCode"
+              maxlength="30"
+              required
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>Section Name</label>
+            <input
+              type="text"
+              name="sectionName"
+              class="form-control"
+              placeholder="Enter section name"
+              [(ngModel)]="formData.sectionName"
+              maxlength="150"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>Supply Type</label>
+            <input
+              type="text"
+              name="supplyType"
+              class="form-control"
+              placeholder="Enter supply type"
+              [(ngModel)]="formData.supplyType"
+              maxlength="50"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>Total Records</label>
+            <input
+              type="number"
+              name="totalRecords"
+              class="form-control"
+              [(ngModel)]="formData.totalRecords"
+              min="0"
+              [readonly]="isViewMode">
+          </div>
+
+        </div>
+
+        <!-- Tax Information -->
+        <div class="form-section-title">
+          <i class="bi bi-currency-rupee"></i>
+          Tax Information
+        </div>
+
+        <div class="form-grid">
+
+          <div class="form-group">
+            <label>Taxable Value (₹)</label>
+            <input
+              type="number"
+              name="taxableValue"
+              class="form-control"
+              [(ngModel)]="formData.taxableValue"
+              min="0"
+              step="0.01"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>IGST Amount (₹)</label>
+            <input
+              type="number"
+              name="igstAmount"
+              class="form-control"
+              [(ngModel)]="formData.igstAmount"
+              min="0"
+              step="0.01"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>CGST Amount (₹)</label>
+            <input
+              type="number"
+              name="cgstAmount"
+              class="form-control"
+              [(ngModel)]="formData.cgstAmount"
+              min="0"
+              step="0.01"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>SGST Amount (₹)</label>
+            <input
+              type="number"
+              name="sgstAmount"
+              class="form-control"
+              [(ngModel)]="formData.sgstAmount"
+              min="0"
+              step="0.01"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group">
+            <label>CESS Amount (₹)</label>
+            <input
+              type="number"
+              name="cessAmount"
+              class="form-control"
+              [(ngModel)]="formData.cessAmount"
+              min="0"
+              step="0.01"
+              [readonly]="isViewMode">
+          </div>
+
+          <div class="form-group total-field">
+            <label>Total Tax Amount (₹)</label>
+            <input
+              type="text"
+              class="form-control"
+              [value]="totalTaxAmount | number:'1.2-2'"
+              readonly>
+          </div>
+
+        </div>
+
+        <!-- Other Details -->
+        <div class="form-section-title">
+          <i class="bi bi-card-text"></i>
+          Additional Information
+        </div>
+
+        <div class="form-group full-width">
+          <label>Other Details</label>
+          <textarea
+            name="otherDetails"
+            class="form-control"
+            rows="3"
+            placeholder="Enter additional information..."
+            [(ngModel)]="formData.otherDetails"
+            [readonly]="isViewMode">
+          </textarea>
+        </div>
+
+        <div class="form-group status-group" *ngIf="mode !== 'view'">
+          <label class="status-label">
+            <input
+              type="checkbox"
+              name="isActive"
+              [(ngModel)]="formData.isActive">
+            <span>Active Section</span>
+          </label>
+        </div>
+
+        <div class="form-group status-group" *ngIf="isViewMode">
+          <label>Status</label>
+          <span
+            class="status-badge"
+            [class.active]="formData.isActive"
+            [class.inactive]="!formData.isActive">
+            {{ formData.isActive ? 'Active' : 'Inactive' }}
+          </span>
+        </div>
+
+      </div>
+
+      <!-- Footer -->
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="close()">
+          <i class="bi bi-x-circle"></i>
+          Close
+        </button>
+
+        <button
+          *ngIf="!isViewMode"
+          type="submit"
+          class="btn-save"
+          [disabled]="isSubmitting || sectionForm.invalid">
+
+          <span
+            *ngIf="isSubmitting"
+            class="spinner-border spinner-border-sm">
+          </span>
+
+          <i *ngIf="!isSubmitting" class="bi bi-check-circle"></i>
+
+          {{ isSubmitting ? 'Saving...' : (mode === 'edit' ? 'Update Section' : 'Save Section') }}
+        </button>
+
+      </div>
+
+    </form>
+
+  </div>
+
+</div>

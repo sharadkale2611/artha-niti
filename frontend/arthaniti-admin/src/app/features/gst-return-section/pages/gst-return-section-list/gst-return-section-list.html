@@ -1,0 +1,251 @@
+
+<div class="gst-section-page">
+
+  <!-- Header -->
+  <div class="page-header">
+    <div>
+      <div class="page-title">
+        <i class="bi bi-file-earmark-spreadsheet"></i>
+        GST Return Sections
+      </div>
+      <p class="page-subtitle">
+        Manage and monitor GST return section details.
+      </p>
+    </div>
+
+    <div class="header-actions">
+      <button class="btn-refresh" (click)="refresh()">
+        <i class="bi bi-arrow-clockwise"></i>
+        Refresh
+      </button>
+
+      <button class="btn-add" (click)="openAddDialog()">
+        <i class="bi bi-plus-lg"></i>
+        Add Section
+      </button>
+    </div>
+  </div>
+
+  <!-- Summary Cards -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon purple">
+        <i class="bi bi-collection"></i>
+      </div>
+      <div>
+        <span>Total Sections</span>
+        <h3>{{ sections.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon green">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Active Sections</span>
+        <h3>{{ activeCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon orange">
+        <i class="bi bi-pause-circle"></i>
+      </div>
+      <div>
+        <span>Inactive Sections</span>
+        <h3>{{ inactiveCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon blue">
+        <i class="bi bi-currency-rupee"></i>
+      </div>
+      <div>
+        <span>Total Taxable Value</span>
+        <h3>{{ totalTaxableValue | currency:'INR':'symbol':'1.2-2' }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- Table Card -->
+  <div class="table-card">
+
+    <div class="table-toolbar">
+      <div class="search-box">
+        <i class="bi bi-search"></i>
+        <input
+          type="text"
+          placeholder="Search code, name, supply type..."
+          [(ngModel)]="searchText"
+          (ngModelChange)="applyFilters()">
+      </div>
+
+      <div class="filter-box">
+        <i class="bi bi-funnel"></i>
+        <select
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="applyFilters()">
+          <option value="All">All Status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="table-responsive">
+      <table class="section-table">
+
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>SECTION CODE</th>
+            <th>SECTION NAME</th>
+            <th>GST RETURN ID</th>
+            <th>SUPPLY TYPE</th>
+            <th>RECORDS</th>
+            <th>TAXABLE VALUE</th>
+            <th>TAX AMOUNT</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngIf="loading">
+            <td colspan="10" class="empty-state">
+              <span class="spinner-border spinner-border-sm"></span>
+              Loading GST Return Sections...
+            </td>
+          </tr>
+
+          <tr *ngIf="!loading && filteredSections.length === 0">
+            <td colspan="10" class="empty-state">
+              <i class="bi bi-inbox"></i>
+              <p>No GST Return Sections found.</p>
+            </td>
+          </tr>
+
+          <tr
+            *ngFor="let section of paginatedSections; let i = index; trackBy: trackById">
+
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+
+            <td>
+              <span class="section-code">{{ section.sectionCode }}</span>
+            </td>
+
+            <td class="section-name">
+              {{ section.sectionName || '-' }}
+            </td>
+
+            <td>{{ section.gstReturnId }}</td>
+
+            <td>{{ section.supplyType || '-' }}</td>
+
+            <td>{{ section.totalRecords }}</td>
+
+            <td class="amount">
+              {{ section.taxableValue | currency:'INR':'symbol':'1.2-2' }}
+            </td>
+
+            <td class="amount">
+              {{
+                section.igstAmount +
+                section.cgstAmount +
+                section.sgstAmount +
+                section.cessAmount
+                | currency:'INR':'symbol':'1.2-2'
+              }}
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [class.active]="section.isActive"
+                [class.inactive]="!section.isActive">
+                {{ section.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+                <button
+                  class="action-btn view"
+                  title="View"
+                  (click)="openViewDialog(section)">
+                  <i class="bi bi-eye"></i>
+                </button>
+
+                <button
+                  class="action-btn edit"
+                  title="Edit"
+                  (click)="openEditDialog(section)">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+
+                <button
+                  class="action-btn delete"
+                  title="Delete"
+                  (click)="deleteSection(section)">
+                  <i class="bi bi-trash"></i>
+                </button>
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Pagination -->
+    <div class="pagination-container" *ngIf="!loading && filteredSections.length > 0">
+
+      <span>
+        Showing
+        {{ (currentPage - 1) * pageSize + 1 }}
+        -
+        {{ (currentPage - 1) * pageSize + paginatedSections.length }}
+        of {{ filteredSections.length }} records
+      </span>
+
+      <div class="pagination-buttons">
+        <button
+          (click)="changePage(currentPage - 1)"
+          [disabled]="currentPage === 1">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <button
+          *ngFor="let page of [].constructor(totalPages); let i = index"
+          [class.current]="currentPage === i + 1"
+          (click)="changePage(i + 1)">
+          {{ i + 1 }}
+        </button>
+
+        <button
+          (click)="changePage(currentPage + 1)"
+          [disabled]="currentPage === totalPages">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<!-- Add / Edit / View Dialog -->
+<app-gst-return-section-dialog
+  *ngIf="showDialog"
+  [mode]="dialogMode"
+  [section]="selectedSection"
+  (closed)="closeDialog()"
+  (saved)="onSaved()">
+</app-gst-return-section-dialog>
