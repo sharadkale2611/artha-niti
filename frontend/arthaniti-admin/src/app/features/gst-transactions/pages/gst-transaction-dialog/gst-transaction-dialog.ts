@@ -71,6 +71,7 @@ export class GSTTransactionDialog implements OnInit {
   private readonly taxRateService = inject(TaxRateService);
 
   readonly clients = signal<Client[]>([]);
+  readonly transactions = signal<GSTTransactionResponseDto[]>([]);
   readonly registrations = signal<ClientGSTRegistration[]>([]);
   readonly locations = signal<ClientGSTLocation[]>([]);
   readonly states = signal<StateResponseDto[]>([]);
@@ -276,6 +277,24 @@ export class GSTTransactionDialog implements OnInit {
     );
   }
 
+  get eligibleOriginalTransactions(): GSTTransactionResponseDto[] {
+    const requiredType = this.form.controls.transactionType.value === 'CreditNote'
+      ? 'Sales'
+      : this.form.controls.transactionType.value === 'DebitNote'
+        ? 'Purchase'
+        : null;
+
+    if (!requiredType) return [];
+
+    return this.transactions().filter(transaction =>
+      transaction.transactionType === requiredType &&
+      (transaction.transactionStatus === 'Completed' || transaction.transactionStatus === 'Filed') &&
+      transaction.isActive &&
+      !transaction.isDeleted &&
+      transaction.gstTransactionId !== this.transactionId()
+    );
+  }
+
   // ==========================================
   // INITIALIZATION
   // ==========================================
@@ -326,6 +345,7 @@ export class GSTTransactionDialog implements OnInit {
     this.masterError.set('');
     forkJoin({
       clients: this.clientService.getAll(),
+      transactions: this.service.getAll(),
       registrations: this.registrationService.getAll(),
       locations: this.locationService.getAll(),
       states: this.stateService.getActive(),
@@ -333,7 +353,7 @@ export class GSTTransactionDialog implements OnInit {
       rates: this.taxRateService.getAll()
     }).pipe(
       switchMap(result => {
-        if (!result.clients.success || !result.registrations.success || !result.locations.success) {
+        if (!result.clients.success || !result.transactions.success || !result.registrations.success || !result.locations.success) {
           throw new Error('Unable to load GST master records.');
         }
         const groups = result.groups.filter(g => g.isActive && !g.isDeleted);
@@ -349,6 +369,7 @@ export class GSTTransactionDialog implements OnInit {
     ).subscribe({
       next: ({ result, groups, details }) => {
         this.clients.set(result.clients.data ?? []);
+        this.transactions.set(result.transactions.data ?? []);
         this.registrations.set((result.registrations.data ?? []).filter(r => r.isActive && !r.isDeleted && r.status === 'Active'));
         this.locations.set((result.locations.data ?? []).filter(l => l.isActive && !l.isDeleted));
         this.states.set(result.states);
@@ -380,26 +401,136 @@ export class GSTTransactionDialog implements OnInit {
     this.filteredLocations.set(locations);
     const date = c.transactionDate.value ?? '';
     this.availableTaxGroups.set(this.taxGroups().filter(g => this.effective(g.effectiveFrom, g.effectiveTo, date)));
+    if (this.isCreditOrDebitNote) {
+      const original = this.getSelectedOriginalTransaction();
+      const originalRegistration = original
+        ? this.registrations().find(r => r.gstRegistrationId === original.gstRegistrationId)
+        : undefined;
+      const supplierState = original?.transactionType === 'Purchase'
+        ? this.stateFromGstin(original.partyGSTIN)
+        : originalRegistration?.stateId;
+      const originalPlace = c.placeOfSupplyStateId.value;
+      const originalTaxMode = original
+        ? original.igstAmount > 0
+          ? 'InterState'
+          : original.cgstAmount > 0 || original.sgstAmount > 0
+            ? 'IntraState'
+            : null
+        : null;
+
+      this.supplyMode.set(originalTaxMode ?? (originalPlace && supplierState
+        ? supplierState === originalPlace ? 'IntraState' : 'InterState'
+        : null));
+      return;
+    }
+
     const place = c.placeOfSupplyStateId.value;
     let supplierState: number | undefined;
     if (c.transactionType.value === 'Sales') {
       supplierState = registration?.stateId;
     } else if (c.transactionType.value === 'Purchase') {
       const gstin = c.partyGSTIN.value?.trim().toUpperCase() ?? '';
-      if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin)) {
-        supplierState = this.states().find(state => String(state.code).padStart(2, '0') === gstin.slice(0, 2))?.stateId;
-      }
+      if (/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(gstin))
+        {
+          supplierState = this.states().find(state => {
+            const code = String(state.code ?? '').trim();
+            const gstCode = code.match(/\b\d{2}$/)?.[0];
+
+            return gstCode === gstin.slice(0, 2);
+        })?.stateId;      }
     }
     this.supplyMode.set(supplierState && place ? (supplierState === place ? 'IntraState' : 'InterState') : null);
     for (const item of this.items.controls) {
       const id = item.controls.taxGroupId.value;
       if (!id) continue;
       const rates = this.resolveGroupRates(id);
-      if (rates) item.patchValue(rates, { emitEvent: false });
+      if (rates) {
+        item.patchValue({
+          gstRate: rates.gstRate ?? 0,
+          cessRate: rates.cessRate
+        }, { emitEvent: false });
+      }
     }
   }
 
-  private resolveGroupRates(id: number): { gstRate: number; cessRate: number } | null {
+  private getSelectedOriginalTransaction(): GSTTransactionResponseDto | undefined {
+    const originalId = this.form.controls.originalTransactionId.value;
+    return originalId
+      ? this.eligibleOriginalTransactions.find(transaction => transaction.gstTransactionId === originalId)
+      : undefined;
+  }
+
+  private stateFromGstin(gstin?: string | null): number | undefined {
+    const normalized = gstin?.trim().toUpperCase() ?? '';
+    if (!/^[0-9]{2}[A-Z]{5}[0-9]{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/.test(normalized)) return undefined;
+
+    return this.states().find(state =>
+      String(state.code ?? '').trim().match(/\d{2}$/)?.[0] === normalized.slice(0, 2)
+    )?.stateId;
+  }
+
+  onTransactionTypeChange(): void {
+    const isNote = this.isCreditOrDebitNote;
+    const originalControl = this.form.controls.originalTransactionId;
+    const reasonControl = this.form.controls.reason;
+
+    if (isNote) {
+      originalControl.setValidators([Validators.required, Validators.min(1)]);
+      reasonControl.setValidators([Validators.required, Validators.maxLength(500)]);
+    } else {
+      originalControl.setValidators(Validators.min(1));
+      reasonControl.setValidators(Validators.maxLength(500));
+    }
+    originalControl.updateValueAndValidity({ emitEvent: false });
+    reasonControl.updateValueAndValidity({ emitEvent: false });
+    originalControl.setValue(null);
+    this.refreshMasterSelection();
+    this.calculateTotals();
+  }
+
+  onOriginalTransactionChange(): void {
+    const original = this.getSelectedOriginalTransaction();
+    if (!original) {
+      this.refreshMasterSelection();
+      this.calculateTotals();
+      return;
+    }
+
+    this.form.patchValue({
+      clientId: original.clientId,
+      gstRegistrationId: original.gstRegistrationId,
+      gstLocationId: original.gstLocationId ?? null,
+      partyName: original.partyName,
+      partyGSTIN: original.partyGSTIN ?? '',
+      partyEmail: original.partyEmail ?? '',
+      partyMobile: original.partyMobile ?? '',
+      billingAddress: original.billingAddress ?? '',
+      shippingAddress: original.shippingAddress ?? '',
+      placeOfSupplyStateId: original.placeOfSupplyStateId ?? null,
+      supplyType: original.supplyType ?? 'B2B',
+      reverseCharge: original.reverseCharge
+    }, { emitEvent: false });
+
+    this.items.clear({ emitEvent: false });
+    for (const item of original.items.filter(sourceItem => sourceItem.isActive && !sourceItem.isDeleted)) {
+      this.items.push(this.createItemForm({
+        taxGroupId: item.taxGroupId,
+        itemDescription: item.itemDescription,
+        hsN_SAC: item.hsN_SAC,
+        quantity: item.quantity,
+        unit: item.unit,
+        rate: item.rate,
+        discountAmount: item.discountAmount,
+        gstRate: item.gstRate,
+        cessRate: item.cessRate
+      }), { emitEvent: false });
+    }
+
+    this.refreshMasterSelection();
+    this.calculateTotals();
+  }
+
+  private resolveGroupRates(id: number): { gstRate: number | null; cessRate: number } | null {
     if (!this.availableTaxGroups().some(g => g.taxGroupId === id)) return null;
     const date = this.form.controls.transactionDate.value ?? '';
     const details = (this.groupDetails.get(id) ?? []).filter(d => d.isActive);
@@ -408,20 +539,21 @@ export class GSTTransactionDialog implements OnInit {
     for (const detail of details) {
       const rate = this.rates.get(detail.taxRateId);
       if (!rate || !rate.isActive || rate.isDeleted || !this.effective(rate.effectiveFrom, rate.effectiveTo, date)) return null;
-      const component = rate.taxComponent.trim().toUpperCase();
+      const component = (detail.taxComponent?.trim() || rate.taxComponent).trim().toUpperCase();
       if (!['IGST', 'CGST', 'SGST', 'CESS'].includes(component) || components.has(component)) return null;
-      components.set(component, rate.rate);
+      components.set(component, detail.rate);
     }
     const igst = components.get('IGST');
     const cgst = components.get('CGST');
     const sgst = components.get('SGST');
+    const cessRate = components.get('CESS') ?? 0;
     if (this.supplyMode() === 'InterState' && igst !== undefined && cgst === undefined && sgst === undefined) {
-      return { gstRate: igst, cessRate: components.get('CESS') ?? 0 };
+      return { gstRate: igst, cessRate };
     }
     if (this.supplyMode() === 'IntraState' && igst === undefined && cgst !== undefined && cgst === sgst) {
-      return { gstRate: cgst * 2, cessRate: components.get('CESS') ?? 0 };
+      return { gstRate: cgst * 2, cessRate };
     }
-    return null;
+    return { gstRate: null, cessRate };
   }
 
   onClientChange(): void {
@@ -607,6 +739,7 @@ export class GSTTransactionDialog implements OnInit {
     }, {
       emitEvent: false
     });
+    this.updateNoteValidators();
 
     this.items.clear({
       emitEvent: false
@@ -634,6 +767,16 @@ export class GSTTransactionDialog implements OnInit {
 
     this.refreshMasterSelection();
     this.calculateTotals();
+  }
+
+  private updateNoteValidators(): void {
+    const isNote = this.isCreditOrDebitNote;
+    const originalControl = this.form.controls.originalTransactionId;
+    const reasonControl = this.form.controls.reason;
+    originalControl.setValidators(isNote ? [Validators.required, Validators.min(1)] : Validators.min(1));
+    reasonControl.setValidators(isNote ? [Validators.required, Validators.maxLength(500)] : Validators.maxLength(500));
+    originalControl.updateValueAndValidity({ emitEvent: false });
+    reasonControl.updateValueAndValidity({ emitEvent: false });
   }
 
   // ==========================================
@@ -838,6 +981,8 @@ export class GSTTransactionDialog implements OnInit {
       this.errorMessage.set(this.masterError() || 'GST master data is not ready.');
       return false;
     }
+    this.refreshMasterSelection();
+    this.calculateTotals();
     const selection = this.form.getRawValue();
     if (!this.clients().some(c => c.id === selection.clientId) ||
         !this.filteredRegistrations().some(r => r.gstRegistrationId === selection.gstRegistrationId) ||
@@ -846,14 +991,17 @@ export class GSTTransactionDialog implements OnInit {
       this.errorMessage.set('Select valid client, registration, location and state records.');
       return false;
     }
-    if (status === 'Completed' && (selection.reverseCharge || selection.supplyType === 'Export' || selection.supplyType === 'SEZ' || this.isCreditOrDebitNote)) {
+    if (status === 'Completed' && (selection.reverseCharge || selection.supplyType === 'Export' || selection.supplyType === 'SEZ')) {
       this.errorMessage.set('This transaction requires special GST validation before completion.');
       return false;
     }
-    for (const item of this.items.getRawValue()) {
-      if (item.taxGroupId && !this.resolveGroupRates(item.taxGroupId)) {
-        this.errorMessage.set('Select an effective tax group matching the supply mode.');
-        return false;
+    if (!this.isCreditOrDebitNote) {
+      for (const item of this.items.getRawValue()) {
+        const rates = item.taxGroupId ? this.resolveGroupRates(item.taxGroupId) : null;
+        if (item.taxGroupId && (!rates || rates.gstRate === null)) {
+          this.errorMessage.set('Select an effective tax group matching the supply mode.');
+          return false;
+        }
       }
     }
 
@@ -899,7 +1047,8 @@ export class GSTTransactionDialog implements OnInit {
 
       if (
         !value.originalTransactionId ||
-        !value.reason?.trim()
+        !value.reason?.trim() ||
+        !this.getSelectedOriginalTransaction()
       ) {
 
         this.errorMessage.set(

@@ -185,6 +185,14 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/document-management/document-management.routes')
                 .then(m => m.DOCUMENT_MANAGEMENT_ROUTES),
           },
+//           // TAX RATE MANAGEMENT
+//           {
+//   path: 'tax-rates',
+//   loadChildren: () =>
+//     import('../../features/Tax-Rate/tax-rate.routes')
+//       .then(m => m.TAX_RATE_ROUTES)
+// },
+          // Client GST Registration
           
           // ==========================================
           // GST MANAGEMENT
@@ -228,6 +236,19 @@ export const MAIN_ROUTES: Routes = [
 
           // GST TRANSACTIONS
           {
+          path: 'clientgst-location',
+         loadChildren: () =>
+          import('../../features/clientgst-location/clientgst-location.routes')
+          .then(m => m.CLIENTGST_LOCATIONLIST_COMPONENT_ROUTES),
+          },
+            // GST IMPORT
+          {
+            path: 'gst-import',
+            loadChildren: () =>
+              import('../../features/gst-import/gst-import.routes')
+                .then(m => m.GST_IMPORT_ROUTES),
+          },
+          {
             path: 'gst-transactions',
             canActivate: [adminGuard],
             loadChildren: () =>
@@ -235,6 +256,12 @@ export const MAIN_ROUTES: Routes = [
                 .then(m => m.GST_TRANSACTIONS_ROUTES),
           },
 
+          {
+            path: 'gst-Importline',
+            loadChildren: () =>
+              import('../../features/gst-Importline/gst-Importline.routes')
+                .then(m => m.GSTImportLineComponent_ROUTES),
+          },
         ],
       },
 

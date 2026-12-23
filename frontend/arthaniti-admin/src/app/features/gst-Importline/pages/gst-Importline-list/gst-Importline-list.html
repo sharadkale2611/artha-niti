@@ -1,0 +1,259 @@
+
+<div class="gst-page">
+
+  <div class="page-header">
+    <div>
+      <h2>GST Import Lines</h2>
+      <p>Manage imported GST invoice and transaction details.</p>
+    </div>
+
+    <button class="btn-add" (click)="openAddDialog()">
+      <i class="bi bi-plus-lg"></i>
+      Add GST Import Line
+    </button>
+  </div>
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon blue">
+        <i class="bi bi-receipt"></i>
+      </div>
+      <div>
+        <span>Total Records</span>
+        <h3>{{ gstImportLines.length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon green">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Active Records</span>
+        <h3>{{ activeCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon orange">
+        <i class="bi bi-pause-circle"></i>
+      </div>
+      <div>
+        <span>Inactive Records</span>
+        <h3>{{ inactiveCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon purple">
+        <i class="bi bi-currency-rupee"></i>
+      </div>
+      <div>
+        <span>Total Taxable Value</span>
+        <h3>₹{{ totalTaxableValue | number:'1.2-2' }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="table-card">
+
+    <div class="table-toolbar">
+      <div>
+        <h5>GST Import Line Records</h5>
+        <small>{{ filteredLines.length }} records found</small>
+      </div>
+
+      <div class="filter-section">
+
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+          <input
+            type="text"
+            placeholder="Search supplier, GSTIN, invoice..."
+            [(ngModel)]="searchText"
+            (ngModelChange)="applyFilters()">
+        </div>
+
+        <select
+          class="status-filter"
+          [(ngModel)]="statusFilter"
+          (ngModelChange)="applyFilters()">
+
+          <option value="All">All Status</option>
+          <option value="Active">Active</option>
+          <option value="Inactive">Inactive</option>
+
+        </select>
+
+        <button class="btn-refresh" (click)="loadGSTImportLines()"
+                title="Refresh">
+          <i class="bi bi-arrow-clockwise"></i>
+        </button>
+
+      </div>
+    </div>
+
+    <div class="table-responsive">
+
+      <table class="table gst-table">
+
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Supplier Details</th>
+            <th>Document No.</th>
+            <th>Document Date</th>
+            <th>Taxable Value</th>
+            <th>Total Tax</th>
+            <th>Total Amount</th>
+            <th>Validation</th>
+            <th>Status</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngIf="isLoading">
+            <td colspan="10" class="empty-row">
+              <div class="spinner-border spinner-border-sm"></div>
+              Loading GST Import Lines...
+            </td>
+          </tr>
+
+          <tr *ngIf="!isLoading && filteredLines.length === 0">
+            <td colspan="10" class="empty-row">
+              <i class="bi bi-inbox"></i>
+              <p>No GST Import Lines found.</p>
+            </td>
+          </tr>
+
+          <tr
+            *ngFor="let line of paginatedLines; let i = index; trackBy: trackByLineId">
+
+            <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+
+            <td>
+              <div class="supplier-name">
+                {{ line.supplierName || 'N/A' }}
+              </div>
+              <small class="gstin-text">
+                {{ line.supplierGSTIN || 'No GSTIN' }}
+              </small>
+            </td>
+
+            <td>
+              <strong>{{ line.documentNumber || 'N/A' }}</strong>
+              <small class="d-block text-muted">
+                {{ line.documentType || 'N/A' }}
+              </small>
+            </td>
+
+            <td>
+              {{ line.documentDate ? (line.documentDate | date:'dd MMM yyyy') : 'N/A' }}
+            </td>
+
+            <td class="amount">
+              ₹{{ line.taxableValue | number:'1.2-2' }}
+            </td>
+
+            <td class="amount">
+              ₹{{ (line.igstAmount + line.cgstAmount + line.sgstAmount + line.cessAmount) | number:'1.2-2' }}
+            </td>
+
+            <td class="amount total-amount">
+              ₹{{ line.totalAmount | number:'1.2-2' }}
+            </td>
+
+            <td>
+              <span
+                class="validation-badge"
+                [ngClass]="{
+                  'valid': line.validationStatus?.toLowerCase() === 'valid',
+                  'invalid': line.validationStatus?.toLowerCase() === 'invalid'
+                }">
+                {{ line.validationStatus || 'Pending' }}
+              </span>
+            </td>
+
+            <td>
+              <span
+                class="status-badge"
+                [class.active]="line.isActive"
+                [class.inactive]="!line.isActive">
+                {{ line.isActive ? 'Active' : 'Inactive' }}
+              </span>
+            </td>
+
+            <td>
+              <div class="action-buttons">
+
+                <button class="action-btn view"
+                  title="View"
+                  (click)="openViewDialog(line)">
+                  <i class="bi bi-eye"></i>
+                </button>
+
+                <button class="action-btn edit"
+                  title="Edit"
+                  (click)="openEditDialog(line)">
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+
+                <button class="action-btn delete"
+                  title="Delete"
+                  (click)="deleteLine(line)">
+                  <i class="bi bi-trash"></i>
+                </button>
+
+              </div>
+            </td>
+
+          </tr>
+
+        </tbody>
+
+      </table>
+
+    </div>
+
+    <div class="pagination-section" *ngIf="filteredLines.length > 0">
+
+      <span>
+        Showing {{ (currentPage - 1) * pageSize + 1 }}
+        -
+        {{ (currentPage - 1) * pageSize + paginatedLines.length }}
+        of {{ filteredLines.length }} records
+      </span>
+
+      <div class="pagination-buttons">
+        <button
+          [disabled]="currentPage === 1"
+          (click)="previousPage()">
+          <i class="bi bi-chevron-left"></i>
+        </button>
+
+        <span>{{ currentPage }} / {{ totalPages }}</span>
+
+        <button
+          [disabled]="currentPage >= totalPages"
+          (click)="nextPage()">
+          <i class="bi bi-chevron-right"></i>
+        </button>
+      </div>
+
+    </div>
+
+  </div>
+
+</div>
+
+<app-gst-import-line-dialog
+  *ngIf="showDialog"
+  [mode]="dialogMode"
+  [line]="selectedLine"
+  (closed)="closeDialog()"
+  (saved)="onSaved()">
+</app-gst-import-line-dialog>

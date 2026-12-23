@@ -1,0 +1,40 @@
+﻿
+using System;
+
+namespace ArthaNiti.Application.DTOs.GSTImportLines
+{
+    public class GSTImportLineCreateDto
+    {
+        public int GSTImportId { get; set; }
+
+        public string? SupplierGSTIN { get; set; }
+
+        public string? SupplierName { get; set; }
+
+        public string? DocumentNumber { get; set; }
+
+        public DateTime? DocumentDate { get; set; }
+
+        public string? DocumentType { get; set; }
+
+        public decimal TaxableValue { get; set; }
+
+        public decimal IGSTAmount { get; set; }
+
+        public decimal CGSTAmount { get; set; }
+
+        public decimal SGSTAmount { get; set; }
+
+        public decimal CESSAmount { get; set; }
+
+        public decimal TotalAmount { get; set; }
+
+        public string? RawData { get; set; }
+
+        public string? ValidationStatus { get; set; }
+
+        public string? ErrorMessage { get; set; }
+
+        public bool IsActive { get; set; } = true;
+    }
+}

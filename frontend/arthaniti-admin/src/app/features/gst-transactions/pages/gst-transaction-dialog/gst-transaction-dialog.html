@@ -136,7 +136,8 @@
                 <select
                   id="transactionType"
                   class="form-select"
-                  formControlName="transactionType">
+                  formControlName="transactionType"
+                  (change)="onTransactionTypeChange()">
 
                   @for (
                     type of transactionTypes;
@@ -235,17 +236,23 @@
                   <div class="form-field">
 
                     <label for="originalTransactionId">
-                      Original Transaction ID
+                      Original {{ form.controls.transactionType.value === 'CreditNote' ? 'Sales' : 'Purchase' }} Invoice
                       <span class="required">*</span>
                     </label>
 
-                    <input
+                    <select
                       id="originalTransactionId"
-                      type="number"
-                      min="1"
-                      class="form-control"
+                      class="form-select"
                       formControlName="originalTransactionId"
-                      placeholder="Original invoice ID">
+                      (change)="onOriginalTransactionChange()"
+                      [class.is-invalid]="isInvalid('originalTransactionId')">
+                      <option [ngValue]="null">Select original invoice</option>
+                      @for (transaction of eligibleOriginalTransactions; track transaction.gstTransactionId) {
+                        <option [ngValue]="transaction.gstTransactionId">
+                          {{ transaction.transactionNumber }} — {{ transaction.transactionDate | date:'mediumDate' }}
+                        </option>
+                      }
+                    </select>
 
                   </div>
 

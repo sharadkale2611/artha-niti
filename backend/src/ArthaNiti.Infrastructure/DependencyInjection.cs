@@ -19,6 +19,7 @@ using ArthaNiti.Infrastructure.Persistence;
 using ArthaNiti.Infrastructure.Services;
 
 
+
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -184,6 +185,9 @@ public static class DependencyInjection
         services.AddScoped<IDocumentMovementService, DocumentMovementService>();
         services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         services.AddScoped<IClientGSTLocationService, ClientGSTLocationService>();
+        services.AddScoped<IGSTImportService, GSTImportService>();
+
+        services.AddScoped<IGSTImportLineService, GSTImportLineService>();
         services.AddScoped<IGSTTransactionService, GSTTransactionService>();
         services.AddScoped<ITaxRateService, TaxRateService>();
         services.AddScoped<ITaxGroupService, TaxGroupService>();
