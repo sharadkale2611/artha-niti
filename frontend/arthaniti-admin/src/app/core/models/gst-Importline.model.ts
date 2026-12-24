@@ -20,7 +20,7 @@ export interface GSTImportLine {
   rawData?: string | null;
   validationStatus?: string | null;
   errorMessage?: string | null;
-
+  fileName?: string | null;
   isActive: boolean;
   isDeleted: boolean;
 

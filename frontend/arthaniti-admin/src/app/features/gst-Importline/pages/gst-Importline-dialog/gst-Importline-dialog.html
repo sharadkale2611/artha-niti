@@ -97,8 +97,8 @@
       *ngFor="let item of gstImports"
       [ngValue]="item.gstImportId">
 
-      {{ item.gstImportId }}
-
+      <!-- {{ item.gstImportId }} -->
+{{ item.gstImportId }} - {{ item.fileName }}
     </option>
 
   </select>
