@@ -1,0 +1,514 @@
+
+<div class="gst-dialog">
+
+  <!-- DIALOG HEADER -->
+  <div class="dialog-header">
+    <h2 mat-dialog-title>{{ title() }}</h2>
+  </div>
+
+  <!-- ERROR ALERT -->
+  @if (error()) {
+    <div class="error-alert">
+      <i class="bi bi-exclamation-circle"></i>
+      <span>{{ error() }}</span>
+
+      <button
+        type="button"
+        class="alert-close"
+        aria-label="Close error"
+        (click)="error.set('')">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+
+  <!-- SELECT GST REGISTRATION -->
+  @if (mode() === 'select') {
+
+    <mat-dialog-content class="selection-content">
+
+      <div class="search-field">
+        <label>Search GST Registration</label>
+
+        <input
+          type="text"
+          placeholder="Search by GSTIN, client or legal name..."
+          [ngModel]="search()"
+          (ngModelChange)="search.set($event)">
+      </div>
+
+      @if (filtered().length > 0) {
+
+        <div class="record-list">
+
+          @for (record of filtered(); track record.gstRegistrationId) {
+
+            <button
+              type="button"
+              class="record-item"
+              (click)="selectRecord(record)">
+
+              <span class="record-name">
+                {{ record.gstin }}
+              </span>
+
+              <span class="record-client">
+                {{ record.clientName || 'Client ID: ' + record.clientId }}
+              </span>
+
+              <span class="record-state">
+                {{ record.legalName }}
+              </span>
+
+            </button>
+
+          }
+
+        </div>
+
+      } @else {
+
+        <div class="empty-records">
+          <i class="bi bi-receipt"></i>
+          <p>No GST registrations found.</p>
+        </div>
+
+      }
+
+    </mat-dialog-content>
+
+    <mat-dialog-actions class="dialog-footer">
+      <span class="footer-spacer"></span>
+
+      <button
+        type="button"
+        class="btn-cancel"
+        (click)="cancel()">
+        Cancel
+      </button>
+    </mat-dialog-actions>
+
+  } @else {
+
+    <!-- ADD / EDIT GST REGISTRATION FORM -->
+    <form
+      class="gst-form"
+      (ngSubmit)="save()"
+      novalidate>
+
+      <mat-dialog-content class="form-content">
+
+        <!-- CLIENT -->
+        <div class="form-group">
+
+          <label for="clientId">
+            Client <span class="required">*</span>
+          </label>
+
+          <div class="select-wrapper">
+
+            <select
+              id="clientId"
+              [ngModel]="clientId()"
+              (ngModelChange)="clientId.set($event ? +$event : null)"
+              name="clientId"
+              [disabled]="loadingClients() || saving()">
+
+              <option [ngValue]="null">Select Client</option>
+
+              @for (client of clients(); track client.id) {
+                <option [ngValue]="client.id">
+                  {{ client.name }} ({{ client.fileNo }})
+                </option>
+              }
+
+            </select>
+
+            <i class="bi bi-chevron-down select-icon"></i>
+
+          </div>
+
+          @if (clientError()) {
+            <small class="validation-error">
+              {{ clientError() }}
+            </small>
+          }
+
+          @if (loadingClients()) {
+            <small class="loading-message">
+              Loading clients...
+            </small>
+          }
+
+          @if (clientsError()) {
+            <small class="validation-error state-load-error">
+              {{ clientsError() }}
+
+              <button
+                type="button"
+                class="btn-retry"
+                (click)="loadClients()">
+                Retry
+              </button>
+            </small>
+          }
+
+        </div>
+
+        <!-- GSTIN -->
+        <div class="form-group">
+
+          <label for="gstin">
+            GSTIN <span class="required">*</span>
+          </label>
+
+          <input
+            id="gstin"
+            type="text"
+            name="gstin"
+            placeholder="Enter 15-character GSTIN"
+            maxlength="15"
+            autocomplete="off"
+            [ngModel]="gstin()"
+            (ngModelChange)="gstin.set($event.toUpperCase())"
+            [disabled]="saving()">
+
+          @if (gstinError()) {
+            <small class="validation-error">
+              {{ gstinError() }}
+            </small>
+          }
+
+        </div>
+
+        <!-- LEGAL NAME -->
+        <div class="form-group">
+
+          <label for="legalName">
+            Legal Name <span class="required">*</span>
+          </label>
+
+          <input
+            id="legalName"
+            type="text"
+            name="legalName"
+            placeholder="Enter legal name"
+            maxlength="200"
+            [ngModel]="legalName()"
+            (ngModelChange)="legalName.set($event)"
+            [disabled]="saving()">
+
+          @if (legalNameError()) {
+            <small class="validation-error">
+              {{ legalNameError() }}
+            </small>
+          }
+
+        </div>
+
+        <!-- TRADE NAME -->
+        <div class="form-group">
+
+          <label for="tradeName">Trade Name</label>
+
+          <input
+            id="tradeName"
+            type="text"
+            name="tradeName"
+            placeholder="Enter trade name"
+            maxlength="200"
+            [ngModel]="tradeName()"
+            (ngModelChange)="tradeName.set($event)"
+            [disabled]="saving()">
+
+          @if (tradeNameError()) {
+            <small class="validation-error">
+              {{ tradeNameError() }}
+            </small>
+          }
+
+        </div>
+
+        <!-- REGISTRATION TYPE -->
+        <div class="form-group">
+
+          <label for="registrationType">
+            Registration Type <span class="required">*</span>
+          </label>
+
+          <div class="select-wrapper">
+
+            <select
+              id="registrationType"
+              name="registrationType"
+              [ngModel]="registrationType()"
+              (ngModelChange)="registrationType.set($event)"
+              [disabled]="saving()">
+
+              @for (type of registrationTypes; track type) {
+                <option [value]="type">{{ type }}</option>
+              }
+
+            </select>
+
+            <i class="bi bi-chevron-down select-icon"></i>
+
+          </div>
+
+          @if (registrationTypeError()) {
+            <small class="validation-error">
+              {{ registrationTypeError() }}
+            </small>
+          }
+
+        </div>
+
+        <!-- REGISTRATION DATE -->
+        <div class="form-group">
+
+          <label for="registrationDate">Registration Date</label>
+
+          <input
+            id="registrationDate"
+            type="date"
+            name="registrationDate"
+            [ngModel]="registrationDate()"
+            (ngModelChange)="registrationDate.set($event)"
+            [disabled]="saving()">
+
+        </div>
+
+        <!-- STATE -->
+        <div class="form-group">
+
+          <label for="stateId">
+            State <span class="required">*</span>
+          </label>
+
+          <div class="select-wrapper">
+
+            <select
+              id="stateId"
+              name="stateId"
+              [ngModel]="stateId()"
+              (ngModelChange)="stateId.set($event ? +$event : null)"
+              [disabled]="loadingStates() || saving()">
+
+              <option [ngValue]="null">Select State</option>
+
+              @for (state of states(); track state.stateId) {
+                <option [ngValue]="state.stateId">
+                  {{ state.stateName }}
+                </option>
+              }
+
+            </select>
+
+            <i class="bi bi-chevron-down select-icon"></i>
+
+          </div>
+
+          @if (stateError()) {
+            <small class="validation-error">
+              {{ stateError() }}
+            </small>
+          }
+
+          @if (loadingStates()) {
+            <small class="loading-message">
+              Loading states...
+            </small>
+          }
+
+          @if (statesError()) {
+            <small class="validation-error state-load-error">
+              {{ statesError() }}
+
+              <button
+                type="button"
+                class="btn-retry"
+                (click)="loadStates()">
+                Retry
+              </button>
+            </small>
+          }
+
+        </div>
+
+        <!-- FILING FREQUENCY -->
+        <div class="form-group">
+
+          <label for="filingFrequency">Filing Frequency</label>
+
+          <div class="select-wrapper">
+
+            <select
+              id="filingFrequency"
+              name="filingFrequency"
+              [ngModel]="filingFrequency()"
+              (ngModelChange)="filingFrequency.set($event)"
+              [disabled]="saving()">
+
+              @for (frequency of filingFrequencies; track frequency) {
+                <option [value]="frequency">
+                  {{ frequency }}
+                </option>
+              }
+
+            </select>
+
+            <i class="bi bi-chevron-down select-icon"></i>
+
+          </div>
+
+          @if (filingFrequencyError()) {
+            <small class="validation-error">
+              {{ filingFrequencyError() }}
+            </small>
+          }
+
+        </div>
+
+        <!-- REGISTRATION OPTIONS -->
+        <div class="options-section">
+
+          <div class="checkbox-group">
+
+            <label class="checkbox-label">
+
+              <input
+                type="checkbox"
+                name="isComposition"
+                [ngModel]="isComposition()"
+                (ngModelChange)="isComposition.set($event)"
+                [disabled]="saving()">
+
+              <span>Composition Scheme</span>
+
+            </label>
+
+          </div>
+
+          <div class="checkbox-group">
+
+            <label class="checkbox-label">
+
+              <input
+                type="checkbox"
+                name="isReverseChargeApplicable"
+                [ngModel]="isReverseChargeApplicable()"
+                (ngModelChange)="isReverseChargeApplicable.set($event)"
+                [disabled]="saving()">
+
+              <span>Reverse Charge Applicable</span>
+
+            </label>
+
+          </div>
+
+          <div class="checkbox-group">
+
+            <label class="checkbox-label">
+
+              <input
+                type="checkbox"
+                name="isPrimary"
+                [ngModel]="isPrimary()"
+                (ngModelChange)="isPrimary.set($event)"
+                [disabled]="saving()">
+
+              <span>Primary GST Registration</span>
+
+            </label>
+
+          </div>
+
+        </div>
+
+        <!-- STATUS -->
+        <div class="form-group">
+
+          <label for="status">
+            Status <span class="required">*</span>
+          </label>
+
+          <div class="select-wrapper">
+
+            <select
+              id="status"
+              name="status"
+              [ngModel]="status()"
+              (ngModelChange)="status.set($event)"
+              [disabled]="saving()">
+
+              @for (option of statusOptions; track option) {
+                <option [value]="option">
+                  {{ option }}
+                </option>
+              }
+
+            </select>
+
+            <i class="bi bi-chevron-down select-icon"></i>
+
+          </div>
+
+          @if (statusError()) {
+            <small class="validation-error">
+              {{ statusError() }}
+            </small>
+          }
+
+        </div>
+
+      </mat-dialog-content>
+
+      <!-- DIALOG FOOTER -->
+      <mat-dialog-actions class="dialog-footer">
+
+        @if (mode() === 'edit') {
+
+          <button
+            type="button"
+            class="btn-back"
+            (click)="back()"
+            [disabled]="saving()">
+
+            <i class="bi bi-arrow-left"></i>
+            Back
+
+          </button>
+
+        }
+
+        <span class="footer-spacer"></span>
+
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="cancel()"
+          [disabled]="saving()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="!isValid() || saving()">
+
+          @if (saving()) {
+            <span class="button-spinner"></span>
+            Saving...
+          } @else {
+            {{ mode() === 'add' ? 'Add Registration' : 'Update Registration' }}
+          }
+
+        </button>
+
+      </mat-dialog-actions>
+
+    </form>
+
+  }
+
+</div>
