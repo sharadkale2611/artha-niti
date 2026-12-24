@@ -1,12 +1,15 @@
 ﻿
+using Microsoft.AspNetCore.Http;
 using System.ComponentModel.DataAnnotations;
 
 namespace ArthaNiti.Application.DTOs
 {
     public class GSTImportCreateDto
     {
+        [Range(1, int.MaxValue)]
         public int ClientId { get; set; }
 
+        [Range(1, int.MaxValue)]
         public int GSTRegistrationId { get; set; }
 
         [Required]
@@ -20,8 +23,8 @@ namespace ArthaNiti.Application.DTOs
         [StringLength(250)]
         public string FileName { get; set; } = string.Empty;
 
-        [StringLength(500)]
-        public string? FilePath { get; set; }
+        [Required]
+        public IFormFile? FilePath { get; set; }
 
         [StringLength(250)]
         public string? FileHash { get; set; }
