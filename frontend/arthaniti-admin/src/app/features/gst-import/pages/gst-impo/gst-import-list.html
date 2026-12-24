@@ -37,22 +37,22 @@
         </div>
       </div>
 
-      <div class="summary-card">
+      <!-- <div class="summary-card">
         <div class="summary-icon warning">◷</div>
         <div>
           <small>Pending Imports</small>
           <h3>{{ pendingImports }}</h3>
         </div>
-      </div>
-
+      </div> -->
+<!-- 
       <div class="summary-card">
         <div class="summary-icon danger">✕</div>
         <div>
           <small>Failed Imports</small>
           <h3>{{ failedImports }}</h3>
         </div>
-      </div>
-    </div>
+      </div>-->
+    </div> 
 
     <!-- REGISTRATION LIST -->
     <div class="content-card">
@@ -91,11 +91,11 @@
               <th>Client Name</th>
               <th>Import Type</th>
               <th>Return Period</th>
-              <th>Total Records</th>
+              <!-- <th>Total Records</th>
               <th>Success</th>
               <th>Failed</th>
               <th>Import Status</th>
-              <th>Imported At</th>
+              <th>Imported At</th> -->
               <th>Status</th>
               <th>Actions</th>
             </tr>
@@ -108,11 +108,11 @@
               <td>{{ getClientName(item.clientId) }}</td>
               <td>{{ item.importType }}</td>
               <td>{{ item.returnPeriod || '-' }}</td>
-              <td>{{ item.totalRecords }}</td>
+              <!-- <td>{{ item.totalRecords }}</td>
               <td class="success-text">{{ item.successRecords }}</td>
-              <td class="danger-text">{{ item.failedRecords }}</td>
+              <td class="danger-text">{{ item.failedRecords }}</td> -->
 
-              <td>
+              <!-- <td>
                 <span
                   class="status-badge"
                   [ngClass]="{
@@ -126,15 +126,15 @@
                   }">
                   {{ item.importStatus }}
                 </span>
-              </td>
+              </td> -->
 
-              <td>
+              <!-- <td>
                 {{
                   item.importedAt
                     ? (item.importedAt | date:'dd MMM yyyy')
                     : '-'
                 }}
-              </td>
+              </td> -->
 
               <td>
                 <span
@@ -367,27 +367,27 @@
           </div>
 
           <!-- FILE HASH -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label>File Hash</label>
             <input
               type="text"
               name="fileHash"
               [(ngModel)]="gstImportForm.fileHash"
               placeholder="Enter file hash">
-          </div>
+          </div> -->
 
           <!-- IMPORTED BY -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label>Imported By</label>
             <input
               type="text"
               name="importedBy"
               [(ngModel)]="gstImportForm.importedBy"
               placeholder="Enter user name">
-          </div>
+          </div> -->
 
           <!-- TOTAL RECORDS -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label>Total Records</label>
             <input
               type="number"
@@ -395,10 +395,10 @@
               [(ngModel)]="gstImportForm.totalRecords"
               readonly
               placeholder="Automatically calculated">
-          </div>
+          </div> -->
 
           <!-- SUCCESS RECORDS -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label>Success Records</label>
             <input
               type="number"
@@ -408,10 +408,10 @@
               min="0"
               step="1"
               placeholder="Enter success records">
-          </div>
+          </div> -->
 
           <!-- FAILED RECORDS -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label>Failed Records</label>
             <input
               type="number"
@@ -421,10 +421,10 @@
               min="0"
               step="1"
               placeholder="Enter failed records">
-          </div>
+          </div> -->
 
           <!-- IMPORT STATUS -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label>Import Status</label>
             <select
               name="importStatus"
@@ -435,7 +435,7 @@
               <option value="Completed">Completed</option>
               <option value="Failed">Failed</option>
             </select>
-          </div>
+          </div> -->
 
           <!-- ERROR MESSAGE -->
           <div class="form-group full-width">

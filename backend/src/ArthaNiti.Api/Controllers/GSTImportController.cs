@@ -1,6 +1,7 @@
 ﻿
 using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Logging;
 using System;
@@ -11,6 +12,7 @@ namespace ArthaNiti.Api.Controllers
 {
     [Route("api/[controller]")]
     [ApiController]
+    [Authorize]
     public class GSTImportController : ControllerBase
     {
         private readonly IGSTImportService _gstImportService;
@@ -24,7 +26,7 @@ namespace ArthaNiti.Api.Controllers
             _logger = logger;
         }
 
-        // GET: api/GSTImport
+        // GET ALL
         [HttpGet]
         public async Task<IActionResult> GetAll(
             CancellationToken cancellationToken)
@@ -41,12 +43,12 @@ namespace ArthaNiti.Api.Controllers
                     Data = result
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 return Unauthorized(new
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Unauthorized."
                 });
             }
             catch (Exception ex)
@@ -61,7 +63,7 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        // GET: api/GSTImport/5
+        // GET BY ID
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(
             int id,
@@ -93,17 +95,18 @@ namespace ArthaNiti.Api.Controllers
                     Data = result
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 return Unauthorized(new
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Unauthorized."
                 });
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error retrieving GST Import {Id}.", id);
+                _logger.LogError(ex,
+                    "Error retrieving GST Import {Id}.", id);
 
                 return StatusCode(500, new
                 {
@@ -113,7 +116,7 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        // GET: api/GSTImport/client/1
+        // GET BY CLIENT
         [HttpGet("client/{clientId:int}")]
         public async Task<IActionResult> GetByClient(
             int clientId,
@@ -138,12 +141,12 @@ namespace ArthaNiti.Api.Controllers
                     Data = result
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 return Unauthorized(new
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Unauthorized."
                 });
             }
             catch (Exception ex)
@@ -160,14 +163,23 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        // POST: api/GSTImport
+        // CREATE / FILE UPLOAD
         [HttpPost]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Create(
-            [FromBody] GSTImportCreateDto dto,
+            [FromForm] GSTImportCreateDto dto,
             CancellationToken cancellationToken)
         {
             try
             {
+                if (dto == null)
+                    return BadRequest(new
+                    {
+                        Success = false,
+                        Message = "Invalid GST Import upload request."
+                    });
+
                 if (!ModelState.IsValid)
                     return BadRequest(new
                     {
@@ -185,21 +197,21 @@ namespace ArthaNiti.Api.Controllers
                     new
                     {
                         Success = true,
-                        Message = "GST Import created successfully.",
+                        Message = "GST Import file uploaded successfully.",
                         Data = result
                     });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 return Unauthorized(new
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Unauthorized."
                 });
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new
+                return BadRequest(new
                 {
                     Success = false,
                     Message = ex.Message
@@ -207,21 +219,23 @@ namespace ArthaNiti.Api.Controllers
             }
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error creating GST Import.");
+                _logger.LogError(ex, "Error uploading GST Import file.");
 
                 return StatusCode(500, new
                 {
                     Success = false,
-                    Message = "An error occurred while creating GST Import."
+                    Message = "An error occurred while uploading GST Import file."
                 });
             }
         }
 
-        // PUT: api/GSTImport/5
+        // UPDATE / FILE REPLACEMENT
         [HttpPut("{id:int}")]
+        [Consumes("multipart/form-data")]
+        [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Update(
             int id,
-            [FromBody] GSTImportUpdateDto dto,
+            [FromForm] GSTImportUpdateDto dto,
             CancellationToken cancellationToken)
         {
             try
@@ -231,6 +245,13 @@ namespace ArthaNiti.Api.Controllers
                     {
                         Success = false,
                         Message = "Invalid GST Import ID."
+                    });
+
+                if (dto == null)
+                    return BadRequest(new
+                    {
+                        Success = false,
+                        Message = "Invalid request."
                     });
 
                 if (!ModelState.IsValid)
@@ -258,17 +279,17 @@ namespace ArthaNiti.Api.Controllers
                     Data = result
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 return Unauthorized(new
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Unauthorized."
                 });
             }
             catch (InvalidOperationException ex)
             {
-                return Conflict(new
+                return BadRequest(new
                 {
                     Success = false,
                     Message = ex.Message
@@ -287,8 +308,7 @@ namespace ArthaNiti.Api.Controllers
             }
         }
 
-        
-        // DELETE: api/GSTImport/5
+        // DELETE
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(
             int id,
@@ -319,12 +339,12 @@ namespace ArthaNiti.Api.Controllers
                     Message = "GST Import deleted successfully."
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
                 return Unauthorized(new
                 {
                     Success = false,
-                    Message = ex.Message
+                    Message = "Unauthorized."
                 });
             }
             catch (Exception ex)
@@ -338,6 +358,106 @@ namespace ArthaNiti.Api.Controllers
                     Message = "An error occurred while deleting GST Import."
                 });
             }
+        }
+
+        // PREVIEW FILE
+        [HttpGet("{id:int}/preview")]
+        public async Task<IActionResult> Preview(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            return await StreamGSTImportFile(
+                id, false, cancellationToken);
+        }
+
+        // DOWNLOAD FILE
+        [HttpGet("{id:int}/download")]
+        public async Task<IActionResult> Download(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            return await StreamGSTImportFile(
+                id, true, cancellationToken);
+        }
+
+        // STREAM FILE
+        private async Task<IActionResult> StreamGSTImportFile(
+            int id,
+            bool download,
+            CancellationToken cancellationToken)
+        {
+            if (id <= 0)
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Invalid GST Import ID."
+                });
+
+            try
+            {
+                var file = await _gstImportService.GetFileAsync(
+                    id, cancellationToken);
+
+                if (file == null)
+                    return NotFound(new
+                    {
+                        Success = false,
+                        Message = "GST Import file not found."
+                    });
+
+                var contentType = GetContentType(file.Value.FileName);
+
+                return download
+                    ? File(
+                        file.Value.Content,
+                        contentType,
+                        file.Value.FileName,
+                        true)
+                    : File(
+                        file.Value.Content,
+                        contentType,
+                        enableRangeProcessing: true);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Unauthorized(new
+                {
+                    Success = false,
+                    Message = "Unauthorized."
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Error streaming GST Import file {Id}.", id);
+
+                return StatusCode(500, new
+                {
+                    Success = false,
+                    Message = "An error occurred while retrieving GST Import file."
+                });
+            }
+        }
+
+        // FILE CONTENT TYPE
+        private static string GetContentType(string fileName)
+        {
+            var extension = System.IO.Path.GetExtension(fileName)
+                .ToLowerInvariant();
+
+            return extension switch
+            {
+                ".pdf" => "application/pdf",
+
+                ".xlsx" =>
+                    "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+
+                ".xls" => "application/vnd.ms-excel",
+
+                ".csv" => "text/csv",
+
+                _ => "application/octet-stream"
+            };
         }
     }
 }

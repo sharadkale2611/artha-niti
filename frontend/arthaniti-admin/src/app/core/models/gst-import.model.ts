@@ -1,11 +1,10 @@
-
 export interface GSTImportCreateDto {
   clientId: number;
   gstRegistrationId: number;
   importType: string;
   returnPeriod: string | null;
   fileName: string;
-  filePath: string | null;
+  filePath: File | null;
   fileHash: string | null;
   importedBy: string | null;
   totalRecords: number;
@@ -22,9 +21,9 @@ export interface GSTImportUpdateDto {
   importType: string;
   returnPeriod: string | null;
   fileName: string;
-  filePath: string | null;
+  filePath?: File | null;
   fileHash: string | null;
-  file?: File | null;
+  importedBy: string | null;
   totalRecords: number;
   successRecords: number;
   failedRecords: number;
@@ -40,18 +39,23 @@ export interface GSTImportResponseDto {
   gstRegistrationId: number;
   importType: string;
   returnPeriod: string | null;
+
   fileName: string;
   filePath: string | null;
   fileHash: string | null;
+
   importedAt: string;
   importedBy: string | null;
+
   totalRecords: number;
   successRecords: number;
   failedRecords: number;
+
   importStatus: string;
   errorMessage: string | null;
   isActive: boolean;
   isDeleted: boolean;
+
   createdAt: string;
   createdBy: string | null;
   updatedAt: string | null;
