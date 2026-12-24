@@ -31,12 +31,35 @@ namespace ArthaNiti.Infrastructure.Services
         public async Task<List<GSTImportLineResponseDto>> GetAllAsync(
             CancellationToken cancellationToken = default)
         {
-            var entities = await GetGSTImportLines()
+            return await GetGSTImportLines()
                 .AsNoTracking()
                 .OrderBy(x => x.GSTImportLineId)
+                .Select(x => new GSTImportLineResponseDto
+                {
+                    GSTImportLineId = x.GSTImportLineId,
+                    TenantId = x.TenantId,
+                    GSTImportId = x.GSTImportId,
+                    SupplierGSTIN = x.SupplierGSTIN,
+                    SupplierName = x.SupplierName,
+                    DocumentNumber = x.DocumentNumber,
+                    DocumentDate = x.DocumentDate,
+                    DocumentType = x.DocumentType,
+                    TaxableValue = x.TaxableValue,
+                    IGSTAmount = x.IGSTAmount,
+                    CGSTAmount = x.CGSTAmount,
+                    SGSTAmount = x.SGSTAmount,
+                    CESSAmount = x.CESSAmount,
+                    TotalAmount = x.TotalAmount,
+                    ValidationStatus = x.ValidationStatus,
+                    ErrorMessage = x.ErrorMessage,
+                    IsActive = x.IsActive,
+                    IsDeleted = x.IsDeleted,
+                    CreatedAt = x.CreatedAt,
+                    CreatedBy = x.CreatedBy,
+                    UpdatedAt = x.UpdatedAt,
+                    UpdatedBy = x.UpdatedBy
+                })
                 .ToListAsync(cancellationToken);
-
-            return entities.Select(MapToResponse).ToList();
         }
 
         // GET BY ID

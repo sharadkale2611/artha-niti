@@ -13,6 +13,10 @@
     </button>
   </div>
 
+  <div class="alert alert-info py-2" *ngIf="isLoadingLineDetails">
+    Loading GST Import Line details...
+  </div>
+
   <div class="summary-grid">
 
     <div class="summary-card">
@@ -192,12 +196,14 @@
 
                 <button class="action-btn view"
                   title="View"
+                  [disabled]="isLoadingLineDetails"
                   (click)="openViewDialog(line)">
                   <i class="bi bi-eye"></i>
                 </button>
 
                 <button class="action-btn edit"
                   title="Edit"
+                  [disabled]="isLoadingLineDetails"
                   (click)="openEditDialog(line)">
                   <i class="bi bi-pencil-square"></i>
                 </button>

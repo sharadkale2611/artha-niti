@@ -85,6 +85,7 @@
     name="gstImportId"
     class="form-control"
     [(ngModel)]="formData.gstImportId"
+    (ngModelChange)="onGSTImportSelected($event)"
     required
     [disabled]="mode === 'view' || isLoadingImports">
 
@@ -126,9 +127,7 @@
 
           <div class="form-group full-width">
 
-            <label>
-              Supplier Name <span class="required">*</span>
-            </label>
+            <label>Supplier Name</label>
 
             <input
               type="text"
@@ -136,7 +135,6 @@
               class="form-control"
               placeholder="Enter supplier name"
               [(ngModel)]="formData.supplierName"
-              required
               [readonly]="mode === 'view'">
 
           </div>
@@ -153,9 +151,7 @@
 
           <div class="form-group">
 
-            <label>
-              Document Number <span class="required">*</span>
-            </label>
+            <label>Document Number</label>
 
             <input
               type="text"
@@ -163,7 +159,6 @@
               class="form-control"
               placeholder="Enter invoice number"
               [(ngModel)]="formData.documentNumber"
-              required
               [readonly]="mode === 'view'">
 
           </div>
@@ -366,15 +361,15 @@
 
           <div class="form-group full-width">
 
-            <label>Raw Data</label>
+            <label>Row Data (JSON)</label>
 
             <textarea
               name="rawData"
               class="form-control raw-data"
               rows="3"
-              placeholder="Enter raw imported data"
+              [placeholder]="isLoadingFileData ? 'Loading file data...' : 'Selected GST Import file data in JSON format'"
               [(ngModel)]="formData.rawData"
-              [readonly]="mode === 'view'">
+              [readonly]="mode === 'view' || isLoadingFileData">
             </textarea>
 
           </div>
@@ -401,7 +396,7 @@
           *ngIf="mode !== 'view'"
           type="submit"
           class="btn-save"
-          [disabled]="isSaving || gstForm.invalid">
+          [disabled]="isSaving || isLoadingFileData || gstForm.invalid">
 
           <span
             *ngIf="isSaving"
