@@ -1,0 +1,376 @@
+
+<div class="gst-returns-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+
+    <div>
+      <h2>GST Returns</h2>
+      <p>Manage and track GST return records.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="addReturn()">
+
+      <i class="bi bi-plus-lg me-2"></i>
+      Add GST Return
+
+    </button>
+
+  </div>
+
+  <!-- SUCCESS MESSAGE -->
+  @if (successMessage()) {
+    <div class="alert alert-success alert-dismissible">
+      <i class="bi bi-check-circle me-2"></i>
+      {{ successMessage() }}
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="successMessage.set('')">
+      </button>
+    </div>
+  }
+
+  <!-- ERROR MESSAGE -->
+  @if (errorMessage()) {
+    <div class="alert alert-danger alert-dismissible">
+      <i class="bi bi-exclamation-circle me-2"></i>
+      {{ errorMessage() }}
+
+      <button
+        type="button"
+        class="btn-close"
+        aria-label="Close"
+        (click)="errorMessage.set('')">
+      </button>
+    </div>
+  }
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <div class="summary-icon total-icon">
+        <i class="bi bi-receipt"></i>
+      </div>
+      <div>
+        <span>Total Returns</span>
+        <h3>{{ returns().length }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon draft-icon">
+        <i class="bi bi-pencil-square"></i>
+      </div>
+      <div>
+        <span>Draft</span>
+        <h3>{{ draftCount }}</h3>
+<!-- 
+        <h3>
+          {{
+            returns().filter(r =>
+              r.returnStatus.toLowerCase() === 'draft'
+            ).length
+          }}
+        </h3> -->
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon approved-icon">
+        <i class="bi bi-check-circle"></i>
+      </div>
+      <div>
+        <span>Approved</span>
+        <!-- <h3>
+          {{
+            returns().filter(r =>
+              r.returnStatus.toLowerCase() === 'approved'
+            ).length
+          }}
+        </h3> -->/
+        <h3>{{ approvedCount }}</h3>
+
+      </div>
+    </div>
+
+    <div class="summary-card">
+      <div class="summary-icon filed-icon">
+        <i class="bi bi-file-earmark-check"></i>
+      </div>
+      <div>
+        <span>Filed</span>
+        <!-- <h3>
+          {{
+            returns().filter(r =>
+              r.returnStatus.toLowerCase() === 'filed'
+            ).length
+          }}
+        </h3> -->
+        <h3>{{ filedCount }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RETURNS TABLE CARD -->
+  <div class="returns-card">
+
+    <div class="table-toolbar">
+
+      <div>
+        <h5>GST Return List</h5>
+        <span class="text-muted">
+          View and manage all GST returns
+        </span>
+      </div>
+
+      <div class="filters">
+
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            class="form-control"
+            placeholder="Search return, client, period..."
+            [(ngModel)]="searchText"
+            (ngModelChange)="onSearchChange()">
+        </div>
+
+        <select
+          class="form-select status-filter"
+          [(ngModel)]="selectedStatus"
+          (ngModelChange)="onStatusChange()">
+
+          <option value="all">All Status</option>
+          <option value="Draft">Draft</option>
+          <option value="Prepared">Prepared</option>
+          <option value="Approved">Approved</option>
+          <option value="Filed">Filed</option>
+          <option value="Rejected">Rejected</option>
+
+        </select>
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary refresh-btn"
+          title="Refresh"
+          (click)="loadReturns()">
+
+          <i class="bi bi-arrow-clockwise"></i>
+
+        </button>
+
+      </div>
+
+    </div>
+
+    <!-- LOADING -->
+    @if (loading()) {
+
+      <div class="loading-container">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p>Loading GST Returns...</p>
+      </div>
+
+    } @else {
+
+      <!-- TABLE -->
+      <div class="table-responsive">
+
+        <table class="table returns-table">
+
+          <thead>
+            <tr>
+              <th>Return ID</th>
+              <th>Client ID</th>
+              <th>Return Type</th>
+              <th>Period</th>
+              <th>Due Date</th>
+              <th>Taxable Value</th>
+              <th>Net Tax Liability</th>
+              <th>Status</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of paginatedReturns;
+              track trackByReturnId($index, item)
+            ) {
+
+              <tr>
+
+                <td class="fw-semibold">
+                  #{{ item.gstReturnId }}
+                </td>
+
+                <td>{{ item.clientId }}</td>
+
+                <td>
+                  <span class="return-type">
+                    {{ item.returnType }}
+                  </span>
+                </td>
+
+                <td>{{ item.returnPeriod }}</td>
+
+                <td>{{ formatDate(item.dueDate) }}</td>
+
+                <td class="amount-cell">
+                  ₹{{ formatAmount(item.taxableValue) }}
+                </td>
+
+                <td class="amount-cell fw-semibold">
+                  ₹{{ formatAmount(item.netTaxLiability) }}
+                </td>
+
+                <td>
+                  <span
+                    class="status-badge"
+                    [ngClass]="getStatusClass(item.returnStatus)">
+                    {{ item.returnStatus }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-light"
+                      title="View"
+                      (click)="viewReturn(item)">
+
+                      <i class="bi bi-eye"></i>
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-light edit-btn"
+                      title="Edit"
+                      [disabled]="item.returnStatus !== 'Draft'"
+                      (click)="editReturn(item)">
+
+                      <i class="bi bi-pencil-square"></i>
+
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-light delete-btn"
+                      title="Delete"
+                      [disabled]="
+                        item.returnStatus !== 'Draft' ||
+                        deletingId() === item.gstReturnId
+                      "
+                      (click)="deleteReturn(item)">
+
+                      @if (deletingId() === item.gstReturnId) {
+                        <span class="spinner-border spinner-border-sm"></span>
+                      } @else {
+                        <i class="bi bi-trash"></i>
+                      }
+
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="9" class="empty-state">
+
+                  <i class="bi bi-inbox"></i>
+
+                  <h6>No GST Returns Found</h6>
+
+                  <p>
+                    No records match your search or selected filter.
+                  </p>
+
+                  <button
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    (click)="addReturn()">
+                    <i class="bi bi-plus-lg me-1"></i>
+                    Add GST Return
+                  </button>
+
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+      <!-- PAGINATION -->
+      @if (filteredReturns.length > 0) {
+
+        <div class="pagination-container">
+
+          <span class="pagination-info">
+            Showing {{ startRecord }}–{{ endRecord }}
+            of {{ filteredReturns.length }} records
+          </span>
+
+          <div class="pagination-actions">
+
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              [disabled]="currentPage === 1"
+              (click)="previousPage()">
+              <i class="bi bi-chevron-left"></i>
+              Previous
+            </button>
+
+            <span class="page-number">
+              Page {{ currentPage }} of {{ totalPages }}
+            </span>
+
+            <button
+              type="button"
+              class="btn btn-outline-secondary btn-sm"
+              [disabled]="currentPage >= totalPages"
+              (click)="nextPage()">
+              Next
+              <i class="bi bi-chevron-right"></i>
+            </button>
+
+          </div>
+
+        </div>
+
+      }
+
+    }
+
+  </div>
+  @if (dialogOpen) {
+    <app-gst-return-dialog
+      [returnId]="selectedReturnId"
+      (closed)="closeDialog()"
+      (saved)="onReturnSaved()">
+    </app-gst-return-dialog>
+  }
+</div>

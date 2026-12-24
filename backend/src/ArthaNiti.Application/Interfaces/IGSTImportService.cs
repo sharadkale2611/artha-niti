@@ -32,5 +32,13 @@ namespace ArthaNiti.Application.Interfaces
         Task<List<GSTImportResponseDto>> GetByClientAsync(
             int clientId,
             CancellationToken cancellationToken = default);
+
+        Task<(Stream Content, string FileName)?> GetFileAsync(
+            int id,
+            CancellationToken cancellationToken = default);
+
+        Task<string?> GetDataAsync(
+            int id,
+            CancellationToken cancellationToken = default);
     }
 }

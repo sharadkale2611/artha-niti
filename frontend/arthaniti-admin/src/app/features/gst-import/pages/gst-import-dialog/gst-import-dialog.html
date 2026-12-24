@@ -1,6 +1,4 @@
-
-<div
-  class="dialog-overlay">
+<div class="dialog-overlay">
 
   <section
     class="dialog-container"
@@ -11,15 +9,12 @@
 
     <!-- DIALOG HEADER -->
     <div class="dialog-header">
-
       <div>
         <h3 id="gst-import-dialog-title">
           {{ gstImport ? 'Edit GST Import' : 'Import GST Data' }}
         </h3>
 
-        <p>
-          Import GST data and maintain import records.
-        </p>
+        <p>Import GST data and maintain import records.</p>
       </div>
 
       <button
@@ -30,7 +25,6 @@
         (click)="closeDialog()">
         &times;
       </button>
-
     </div>
 
     <!-- GST IMPORT FORM -->
@@ -40,7 +34,6 @@
       novalidate>
 
       <div class="dialog-body">
-
         <div class="form-grid">
 
           <!-- CLIENT ID -->
@@ -96,15 +89,12 @@
               <option value="GSTR2B">GSTR-2B</option>
               <option value="GSTR3B">GSTR-3B</option>
               <option value="Other">Other</option>
-
             </select>
           </div>
 
           <!-- RETURN PERIOD -->
           <div class="form-group">
-            <label for="returnPeriod">
-              Return Period
-            </label>
+            <label for="returnPeriod">Return Period</label>
 
             <input
               id="returnPeriod"
@@ -139,16 +129,13 @@
             </label>
 
             <div class="file-upload-box">
-
               <input
                 id="gstFile"
                 type="file"
                 accept=".csv,.xlsx,.xls"
                 (change)="onFileChange($event)">
 
-              <label
-                for="gstFile"
-                class="browse-btn">
+              <label for="gstFile" class="browse-btn">
                 <span>☁</span>
                 Browse Files
               </label>
@@ -156,9 +143,9 @@
               <small>
                 Supported: CSV, XLS, XLSX (Maximum 10 MB)
               </small>
-
             </div>
 
+            <!-- SELECTED FILE -->
             <div
               class="selected-file"
               *ngIf="formData.fileName">
@@ -174,15 +161,12 @@
                 (click)="removeFile()">
                 Remove
               </button>
-
             </div>
           </div>
 
           <!-- FILE HASH -->
           <div class="form-group">
-            <label for="fileHash">
-              File Hash
-            </label>
+            <label for="fileHash">File Hash</label>
 
             <input
               id="fileHash"
@@ -194,24 +178,21 @@
           </div>
 
           <!-- IMPORTED BY -->
-          <div class="form-group">
-            <label for="importedBy">
-              Imported By
-            </label>
+          <!-- <div class="form-group">
+            <label for="importedBy">Imported By</label>
 
             <input
               id="importedBy"
               type="text"
               class="form-control"
               name="importedBy"
+              [(ngModel)]="formData.importedBy"
               placeholder="Imported by">
-          </div>
+          </div> -->
 
           <!-- TOTAL RECORDS -->
-          <div class="form-group">
-            <label for="totalRecords">
-              Total Records
-            </label>
+          <!-- <div class="form-group">
+            <label for="totalRecords">Total Records</label>
 
             <input
               id="totalRecords"
@@ -227,13 +208,11 @@
             <small class="helper-text">
               Automatically calculated.
             </small>
-          </div>
+          </div> -->
 
           <!-- SUCCESS RECORDS -->
-          <div class="form-group">
-            <label for="successRecords">
-              Success Records
-            </label>
+          <!-- <div class="form-group">
+            <label for="successRecords">Success Records</label>
 
             <input
               id="successRecords"
@@ -243,13 +222,11 @@
               [(ngModel)]="formData.successRecords"
               min="0"
               placeholder="Enter success records">
-          </div>
+          </div> -->
 
           <!-- FAILED RECORDS -->
-          <div class="form-group">
-            <label for="failedRecords">
-              Failed Records
-            </label>
+          <!-- <div class="form-group">
+            <label for="failedRecords">Failed Records</label>
 
             <input
               id="failedRecords"
@@ -259,10 +236,10 @@
               [(ngModel)]="formData.failedRecords"
               min="0"
               placeholder="Enter failed records">
-          </div>
+          </div> -->
 
           <!-- IMPORT STATUS -->
-          <div class="form-group">
+          <!-- <div class="form-group">
             <label for="importStatus">
               Import Status <span>*</span>
             </label>
@@ -279,15 +256,12 @@
               <option value="Success">Success</option>
               <option value="Completed">Completed</option>
               <option value="Failed">Failed</option>
-
             </select>
-          </div>
+          </div> -->
 
           <!-- ERROR MESSAGE -->
           <div class="form-group full-width">
-            <label for="errorMessage">
-              Error Message
-            </label>
+            <label for="errorMessage">Error Message</label>
 
             <textarea
               id="errorMessage"
@@ -311,7 +285,6 @@
           </div>
 
         </div>
-
       </div>
 
       <!-- DIALOG FOOTER -->
@@ -347,11 +320,8 @@
           </button>
 
         </div>
-
       </div>
 
     </form>
-
   </section>
-
 </div>

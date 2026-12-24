@@ -198,6 +198,7 @@ namespace ArthaNiti.Api.Controllers
 
                 var result = await _service.CreateAsync(
                     dto, cancellationToken);
+                result.RawData = null;
 
                 return StatusCode(201,
                     new ApiResponse<GSTImportLineResponseDto>
@@ -327,6 +328,8 @@ namespace ArthaNiti.Api.Controllers
                             }
                         });
                 }
+
+                result.RawData = null;
 
                 return Ok(new ApiResponse<GSTImportLineResponseDto>
                 {
