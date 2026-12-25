@@ -69,33 +69,61 @@
             <div class="fields">
 
               <label class="field">
-                Client ID <span class="required">*</span>
+                Client <span class="required">*</span>
 
-                <input
-                  type="number"
+                <select
                   formControlName="clientId"
-                  min="1"
-                  placeholder="Enter Client ID">
+                  [disabled]="clientsLoading()">
+                  <option [ngValue]="null">Select Client</option>
+                  @for (client of clients(); track client.id) {
+                    <option [ngValue]="client.id">
+                      {{ client.fileNo }} - {{ client.name }}
+                    </option>
+                  }
+                </select>
+
+                @if (clientsLoading()) {
+                  <small>Loading clients...</small>
+                }
+
+                @if (clientsError()) {
+                  <small class="field-error">{{ clientsError() }}</small>
+                }
 
                 @if (hasError('clientId')) {
                   <small class="field-error">
-                    Valid Client ID is required.
+                    Client is required.
                   </small>
                 }
               </label>
 
               <label class="field">
-                GST Registration ID <span class="required">*</span>
+                GST Registration <span class="required">*</span>
 
-                <input
-                  type="number"
+                <select
                   formControlName="gstRegistrationId"
-                  min="1"
-                  placeholder="Enter GST Registration ID">
+                  [disabled]="registrationsLoading() || !form.controls.clientId.value">
+                  <option [ngValue]="null">Select GST Registration</option>
+                  @for (registration of registrations(); track registration.gstRegistrationId) {
+                    <option [ngValue]="registration.gstRegistrationId">
+                      {{ registration.gstin }} -
+                      {{ registration.tradeName || registration.legalName }}
+                      ({{ registration.registrationType }}{{ registration.stateName ? ', ' + registration.stateName : '' }})
+                    </option>
+                  }
+                </select>
+
+                @if (registrationsLoading()) {
+                  <small>Loading GST registrations...</small>
+                }
+
+                @if (registrationsError()) {
+                  <small class="field-error">{{ registrationsError() }}</small>
+                }
 
                 @if (hasError('gstRegistrationId')) {
                   <small class="field-error">
-                    Valid GST Registration ID is required.
+                    GST Registration is required.
                   </small>
                 }
               </label>
@@ -103,11 +131,24 @@
               <label class="field">
                 Financial Year
 
-                <input
-                  type="number"
+                <select
                   formControlName="financialYearId"
-                  min="1"
-                  placeholder="Enter Financial Year ID">
+                  [disabled]="financialYearsLoading()">
+                  <option [ngValue]="null">Select Financial Year</option>
+                  @for (year of financialYears(); track year.financialYearId) {
+                    <option [ngValue]="year.financialYearId">
+                      {{ year.yearName }}
+                    </option>
+                  }
+                </select>
+
+                @if (financialYearsLoading()) {
+                  <small>Loading financial years...</small>
+                }
+
+                @if (financialYearsError()) {
+                  <small class="field-error">{{ financialYearsError() }}</small>
+                }
               </label>
 
               <label class="field">
@@ -275,20 +316,12 @@
               </label>
 
               <label class="field">
-                Net Tax Liability (₹) <span class="required">*</span>
+                Net Tax Liability (₹)
 
                 <input
                   type="number"
                   formControlName="netTaxLiability"
-                  min="0"
-                  step="0.01"
-                  placeholder="0.00">
-
-                @if (hasError('netTaxLiability')) {
-                  <small class="field-error">
-                    Enter a valid net tax liability.
-                  </small>
-                }
+                  readonly>
               </label>
 
             </div>

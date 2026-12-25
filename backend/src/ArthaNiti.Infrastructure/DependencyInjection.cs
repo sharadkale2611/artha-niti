@@ -52,6 +52,7 @@ public static class DependencyInjection
 
         services.AddDbContext<ArthaNitiDbContext>(options =>
             options.UseSqlServer(connectionString));
+        services.AddHttpContextAccessor();
 
 
         // ==========================================
@@ -193,6 +194,7 @@ public static class DependencyInjection
         services.AddScoped<ITaxGroupService, TaxGroupService>();
         services.AddScoped<ITaxGroupDetailService, TaxGroupDetailService>();
         services.AddScoped<IGSTReturnService, GSTReturnService>();
+        services.AddScoped<IFinancialYearService, FinancialYearService>();
         // ==========================================
         // JWT AUTHENTICATION
         // ==========================================

@@ -366,9 +366,11 @@
     }
 
   </div>
+  @if (dialogOpen) {
     <app-gst-return-dialog
-    [returnId]="selectedReturnId"
-    (closed)="closeDialog()"
-    (saved)="onReturnSaved()">
+      [returnId]="selectedReturnId"
+      (closed)="closeDialog()"
+      (saved)="onReturnSaved()">
     </app-gst-return-dialog>
+  }
 </div>

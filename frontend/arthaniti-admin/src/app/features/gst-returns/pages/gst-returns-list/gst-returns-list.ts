@@ -7,7 +7,7 @@ import {
   inject,
   signal
 } from '@angular/core';
-import { Router, ActivatedRoute } from '@angular/router';
+import { Router } from '@angular/router';
 import { FormsModule } from '@angular/forms';
 import { finalize } from 'rxjs';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
@@ -29,7 +29,6 @@ export class GSTReturnsListComponent implements OnInit {
 
   private readonly service = inject(GSTReturnService);
   private readonly router = inject(Router);
-  private readonly route = inject(ActivatedRoute);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly returns = signal<GSTReturn[]>([]);
@@ -40,6 +39,7 @@ export class GSTReturnsListComponent implements OnInit {
 
   searchText = '';
   selectedStatus = 'all';
+  dialogOpen = false;
 
   currentPage = 1;
   readonly pageSize = 10;
@@ -91,13 +91,15 @@ export class GSTReturnsListComponent implements OnInit {
     selectedReturnId: number | null = null;
 
     closeDialog(): void {
-    this.selectedReturnId = null;
+      this.dialogOpen = false;
+      this.selectedReturnId = null;
     }
 
     onReturnSaved(): void {
-    this.selectedReturnId = null;
-    this.successMessage.set('GST Return saved successfully.');
-    this.loadReturns();
+      this.dialogOpen = false;
+      this.selectedReturnId = null;
+      this.successMessage.set('GST Return saved successfully.');
+      this.loadReturns();
     }
   // ==========================================
   // SEARCH AND FILTER
@@ -195,9 +197,8 @@ export class GSTReturnsListComponent implements OnInit {
   // ==========================================
 
   addReturn(): void {
-    this.router.navigate(
-      ['/gst-management/gst-returns/add']
-    );
+    this.selectedReturnId = null;
+    this.dialogOpen = true;
   }
 
   editReturn(item: GSTReturn): void {
@@ -208,9 +209,8 @@ export class GSTReturnsListComponent implements OnInit {
       return;
     }
 
-    this.router.navigate(
-      ['/gst-management/gst-returns/edit', item.gstReturnId]
-    );
+    this.selectedReturnId = item.gstReturnId;
+    this.dialogOpen = true;
   }
 
   viewReturn(item: GSTReturn): void {

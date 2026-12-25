@@ -241,7 +241,7 @@ export class MainLayout {
       {
         type: 'item',
         text: 'GST Returns',
-        route: '/gst-management/gst-returns',
+        route: '/gst-returns',
         icon: 'bi-file-earmark-check',
       },
     ],

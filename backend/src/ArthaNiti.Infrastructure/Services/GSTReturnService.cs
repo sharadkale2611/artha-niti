@@ -149,6 +149,12 @@ namespace ArthaNiti.Infrastructure.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
+            decimal netTaxLiability = CalculateNetTaxLiability(
+                dto.IGSTAmount,
+                dto.CGSTAmount,
+                dto.SGSTAmount,
+                dto.CESSAmount);
+
             ValidateReturnDetails(
                 dto.ReturnType,
                 dto.ReturnPeriod,
@@ -158,7 +164,8 @@ namespace ArthaNiti.Infrastructure.Services
                 dto.CGSTAmount,
                 dto.SGSTAmount,
                 dto.CESSAmount,
-                dto.NetTaxLiability);
+                netTaxLiability);
+            ValidateNetTaxLiability(dto.NetTaxLiability, netTaxLiability);
 
             int tenantId = GetCurrentTenantId();
 
@@ -190,7 +197,7 @@ namespace ArthaNiti.Infrastructure.Services
                 SGSTAmount = dto.SGSTAmount,
                 CESSAmount = dto.CESSAmount,
 
-                NetTaxLiability = dto.NetTaxLiability,
+                NetTaxLiability = netTaxLiability,
 
                 ReturnStatus = "Draft",
                 VersionNumber = 1,
@@ -259,6 +266,12 @@ namespace ArthaNiti.Infrastructure.Services
             if (dto == null)
                 throw new ArgumentNullException(nameof(dto));
 
+            decimal netTaxLiability = CalculateNetTaxLiability(
+                dto.IGSTAmount,
+                dto.CGSTAmount,
+                dto.SGSTAmount,
+                dto.CESSAmount);
+
             ValidateReturnDetails(
                 dto.ReturnType,
                 dto.ReturnPeriod,
@@ -268,7 +281,8 @@ namespace ArthaNiti.Infrastructure.Services
                 dto.CGSTAmount,
                 dto.SGSTAmount,
                 dto.CESSAmount,
-                dto.NetTaxLiability);
+                netTaxLiability);
+            ValidateNetTaxLiability(dto.NetTaxLiability, netTaxLiability);
 
             int tenantId = GetCurrentTenantId();
 
@@ -314,7 +328,7 @@ namespace ArthaNiti.Infrastructure.Services
             entity.SGSTAmount = dto.SGSTAmount;
             entity.CESSAmount = dto.CESSAmount;
 
-            entity.NetTaxLiability = dto.NetTaxLiability;
+            entity.NetTaxLiability = netTaxLiability;
 
             entity.VersionNumber += 1;
 
@@ -443,6 +457,26 @@ namespace ArthaNiti.Infrastructure.Services
         }
 
         // VALIDATE GST RETURN DETAILS
+        private static decimal CalculateNetTaxLiability(
+            decimal igstAmount,
+            decimal cgstAmount,
+            decimal sgstAmount,
+            decimal cessAmount)
+        {
+            return igstAmount + cgstAmount + sgstAmount + cessAmount;
+        }
+
+        private static void ValidateNetTaxLiability(
+            decimal submittedAmount,
+            decimal calculatedAmount)
+        {
+            if (submittedAmount != calculatedAmount)
+            {
+                throw new ArgumentException(
+                    "Net Tax Liability must equal the sum of GST tax amounts.");
+            }
+        }
+
         private static void ValidateReturnDetails(
             string returnType,
             string returnPeriod,
