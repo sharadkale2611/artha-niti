@@ -238,6 +238,18 @@ export class MainLayout {
         route: '/gst-transactions',
         icon: 'bi-arrow-left-right',
       },
+      {
+        type: 'item',
+        text: 'GST Import',
+        route: '/gst-import',
+        icon: 'bi-file-earmark-arrow-up',
+      },
+      {
+        type: 'item',
+        text: 'GST Import Lines',
+        route: '/gst-Importline',
+        icon: 'bi-table',
+      }     
     ],
   },
 

@@ -13,6 +13,10 @@
     </button>
   </div>
 
+  <div class="alert alert-info py-2" *ngIf="isLoadingLineDetails">
+    Loading GST Import Line details...
+  </div>
+
   <div class="summary-grid">
 
     <div class="summary-card">
@@ -102,6 +106,7 @@
         <thead>
           <tr>
             <th>#</th>
+            <!-- <th>GST Import ID</th> -->
             <th>Supplier Details</th>
             <th>Document No.</th>
             <th>Document Date</th>
@@ -134,7 +139,14 @@
             *ngFor="let line of paginatedLines; let i = index; trackBy: trackByLineId">
 
             <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+           <!-- <div class="supplier-name">
+  {{ line.gstImportId || 'N/A' }}
+</div> -->
 
+<!-- <small class="gstin-text">
+  {{ line.fileName || 'No File Name' }}
+</small> -->
+           
             <td>
               <div class="supplier-name">
                 {{ line.supplierName || 'N/A' }}
@@ -192,12 +204,14 @@
 
                 <button class="action-btn view"
                   title="View"
+                  [disabled]="isLoadingLineDetails"
                   (click)="openViewDialog(line)">
                   <i class="bi bi-eye"></i>
                 </button>
 
                 <button class="action-btn edit"
                   title="Edit"
+                  [disabled]="isLoadingLineDetails"
                   (click)="openEditDialog(line)">
                   <i class="bi bi-pencil-square"></i>
                 </button>

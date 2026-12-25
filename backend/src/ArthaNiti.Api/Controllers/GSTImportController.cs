@@ -380,6 +380,62 @@ namespace ArthaNiti.Api.Controllers
                 id, true, cancellationToken);
         }
 
+        // GET TABULAR FILE DATA AS JSON
+        [HttpGet("{id:int}/data")]
+        public async Task<IActionResult> GetData(
+            int id,
+            CancellationToken cancellationToken)
+        {
+            if (id <= 0)
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = "Invalid GST Import ID."
+                });
+
+            try
+            {
+                var data = await _gstImportService.GetDataAsync(
+                    id, cancellationToken);
+
+                if (data == null)
+                    return NotFound(new
+                    {
+                        Success = false,
+                        Message = "GST Import file not found."
+                    });
+
+                return Content(data, "application/json; charset=utf-8");
+            }
+            catch (UnauthorizedAccessException)
+            {
+                return Unauthorized(new
+                {
+                    Success = false,
+                    Message = "Unauthorized."
+                });
+            }
+            catch (InvalidOperationException ex)
+            {
+                return BadRequest(new
+                {
+                    Success = false,
+                    Message = ex.Message
+                });
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex,
+                    "Error reading GST Import file data {Id}.", id);
+
+                return StatusCode(500, new
+                {
+                    Success = false,
+                    Message = "An error occurred while reading GST Import file data."
+                });
+            }
+        }
+
         // STREAM FILE
         private async Task<IActionResult> StreamGSTImportFile(
             int id,
