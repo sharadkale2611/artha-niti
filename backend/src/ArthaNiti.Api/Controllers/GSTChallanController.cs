@@ -157,14 +157,21 @@ namespace ArthaNiti.Api.Controllers
             //}
             catch (Exception ex)
             {
-                _logger.LogError(ex, "Error while creating GST Challan");
+                _logger.LogError(
+                    ex,
+                    "GST Challan Create Failed. Inner Exception: {InnerException}",
+                    ex.InnerException?.Message
+                );
 
                 return StatusCode(500, new
                 {
                     success = false,
-                    message = "An unexpected error occurred.",
-                    data = (object?)null,
-                    errors = new[] { ex.Message }
+                    message = "GST Challan creation failed.",
+                    errors = new[]
+                    {
+            ex.Message,
+            ex.InnerException?.Message
+        }
                 });
             }
         }
