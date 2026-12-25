@@ -186,6 +186,7 @@ public static class DependencyInjection
         services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         services.AddScoped<IClientGSTLocationService, ClientGSTLocationService>();
         services.AddScoped<IGSTImportService, GSTImportService>();
+        services.AddScoped<IGSTReturnValidationService, GSTReturnValidationService>();
 
         services.AddScoped<IGSTImportLineService, GSTImportLineService>();
         services.AddScoped<IGSTTransactionService, GSTTransactionService>();
