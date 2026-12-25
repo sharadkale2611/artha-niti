@@ -1,0 +1,416 @@
+
+.gst-returns-page {
+  padding: 20px;
+  color: #344054;
+}
+
+/* PAGE HEADER */
+
+.page-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.page-header h2 {
+  margin: 0 0 6px;
+  font-size: 24px;
+  font-weight: 650;
+  color: #172b4d;
+}
+
+.page-header p {
+  margin: 0;
+  color: #667085;
+  font-size: 14px;
+}
+
+.page-header .btn {
+  padding: 9px 16px;
+  font-weight: 500;
+}
+
+/* SUMMARY CARDS */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 24px;
+}
+
+.summary-card {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  padding: 19px;
+  background: #fff;
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.04);
+}
+
+.summary-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 46px;
+  height: 46px;
+  flex-shrink: 0;
+  border-radius: 10px;
+  font-size: 21px;
+}
+
+.total-icon {
+  color: #2563eb;
+  background: #eff6ff;
+}
+
+.draft-icon {
+  color: #b7791f;
+  background: #fffbeb;
+}
+
+.approved-icon {
+  color: #15803d;
+  background: #f0fdf4;
+}
+
+.filed-icon {
+  color: #0e7490;
+  background: #ecfeff;
+}
+
+.summary-card span {
+  display: block;
+  color: #667085;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+
+.summary-card h3 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 23px;
+  font-weight: 650;
+}
+
+/* TABLE CARD */
+
+.returns-card {
+  background: #fff;
+  border: 1px solid #eaecf0;
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(16, 24, 40, 0.04);
+  overflow: hidden;
+}
+
+.table-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding: 20px;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.table-toolbar h5 {
+  margin: 0 0 5px;
+  color: #172b4d;
+  font-size: 16px;
+  font-weight: 650;
+}
+
+.table-toolbar .text-muted {
+  font-size: 13px;
+}
+
+.filters {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.search-box {
+  position: relative;
+  width: 280px;
+}
+
+.search-box i {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  transform: translateY(-50%);
+  color: #98a2b3;
+}
+
+.search-box input {
+  padding-left: 36px;
+  min-height: 39px;
+  font-size: 13px;
+}
+
+.status-filter {
+  width: 145px;
+  min-height: 39px;
+  font-size: 13px;
+}
+
+.refresh-btn {
+  height: 39px;
+  width: 40px;
+}
+
+/* TABLE */
+
+.returns-table {
+  margin: 0;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.returns-table thead th {
+  padding: 14px 15px;
+  background: #f9fafb;
+  color: #475467;
+  font-size: 12px;
+  font-weight: 650;
+  border-bottom: 1px solid #eaecf0;
+}
+
+.returns-table tbody td {
+  padding: 15px;
+  color: #344054;
+  font-size: 13px;
+  border-bottom: 1px solid #f0f1f3;
+}
+
+.returns-table tbody tr:hover {
+  background: #fafbfc;
+}
+
+.returns-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.return-type {
+  display: inline-block;
+  padding: 5px 9px;
+  color: #344e8c;
+  background: #eef2ff;
+  border-radius: 5px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.amount-cell {
+  font-variant-numeric: tabular-nums;
+}
+
+/* STATUS BADGES */
+
+.status-badge {
+  display: inline-block;
+  padding: 5px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: capitalize;
+}
+
+.status-draft {
+  color: #92400e;
+  background: #fef3c7;
+}
+
+.status-prepared {
+  color: #1d4ed8;
+  background: #dbeafe;
+}
+
+.status-review {
+  color: #6d28d9;
+  background: #ede9fe;
+}
+
+.status-approved {
+  color: #166534;
+  background: #dcfce7;
+}
+
+.status-filed {
+  color: #0e7490;
+  background: #cffafe;
+}
+
+.status-rejected {
+  color: #b91c1c;
+  background: #fee2e2;
+}
+
+.status-default {
+  color: #475467;
+  background: #f2f4f7;
+}
+
+/* ACTION BUTTONS */
+
+.action-buttons {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 5px;
+}
+
+.action-buttons .btn {
+  width: 31px;
+  height: 31px;
+  padding: 4px;
+  border: 1px solid #eaecf0;
+  color: #475467;
+}
+
+.action-buttons .btn:hover:not(:disabled) {
+  background: #f2f4f7;
+}
+
+.action-buttons .edit-btn:hover:not(:disabled) {
+  color: #2563eb;
+}
+
+.action-buttons .delete-btn {
+  color: #dc2626;
+}
+
+.action-buttons .btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* LOADING */
+
+.loading-container {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 280px;
+  gap: 12px;
+}
+
+.loading-container p {
+  margin: 0;
+  color: #667085;
+  font-size: 14px;
+}
+
+/* EMPTY STATE */
+
+.empty-state {
+  padding: 55px 15px !important;
+  text-align: center;
+}
+
+.empty-state > i {
+  color: #98a2b3;
+  font-size: 38px;
+}
+
+.empty-state h6 {
+  margin-top: 12px;
+  color: #344054;
+  font-weight: 600;
+}
+
+.empty-state p {
+  color: #667085;
+  font-size: 13px;
+}
+
+/* PAGINATION */
+
+.pagination-container {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  padding: 15px 20px;
+  border-top: 1px solid #eaecf0;
+}
+
+.pagination-info,
+.page-number {
+  color: #667085;
+  font-size: 12px;
+}
+
+.pagination-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.pagination-actions .btn {
+  font-size: 12px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 992px) {
+  .summary-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .table-toolbar {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .filters {
+    width: 100%;
+  }
+
+  .search-box {
+    flex: 1;
+  }
+}
+
+@media (max-width: 576px) {
+  .gst-returns-page {
+    padding: 12px;
+  }
+
+  .page-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .summary-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    flex-wrap: wrap;
+  }
+
+  .search-box {
+    width: 100%;
+    flex-basis: 100%;
+  }
+
+  .status-filter {
+    flex: 1;
+  }
+
+  .pagination-container {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .pagination-actions {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

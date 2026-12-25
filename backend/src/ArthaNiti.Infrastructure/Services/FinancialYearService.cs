@@ -35,9 +35,14 @@ namespace ArthaNiti.Infrastructure.Services
         public async Task<List<FinancialYearResponseDto>> GetAllAsync(
             CancellationToken cancellationToken = default)
         {
+            int tenantId = GetCurrentTenantId();
+
             return await _context.FinancialYears
                 .AsNoTracking()
-                .Where(x => !x.IsDeleted)
+                .Where(x =>
+                    x.TenantId == tenantId &&
+                    x.IsActive &&
+                    !x.IsDeleted)
                 .OrderByDescending(x => x.StartDate)
                 .Select(x => new FinancialYearResponseDto
                 {
@@ -61,9 +66,15 @@ namespace ArthaNiti.Infrastructure.Services
             int id,
             CancellationToken cancellationToken = default)
         {
+            int tenantId = GetCurrentTenantId();
+
             return await _context.FinancialYears
                 .AsNoTracking()
-                .Where(x => x.FinancialYearId == id && !x.IsDeleted)
+                .Where(x =>
+                    x.FinancialYearId == id &&
+                    x.TenantId == tenantId &&
+                    x.IsActive &&
+                    !x.IsDeleted)
                 .Select(x => new FinancialYearResponseDto
                 {
                     FinancialYearId = x.FinancialYearId,
@@ -377,6 +388,22 @@ namespace ArthaNiti.Infrastructure.Services
                 .User?
                 .FindFirst(ClaimTypes.NameIdentifier)?
                 .Value;
+        }
+
+        private int GetCurrentTenantId()
+        {
+            var tenantIdClaim = _httpContextAccessor.HttpContext?
+                .User?
+                .FindFirst("TenantId")?.Value;
+
+            if (string.IsNullOrWhiteSpace(tenantIdClaim) ||
+                !int.TryParse(tenantIdClaim, out int tenantId))
+            {
+                throw new UnauthorizedAccessException(
+                    "TenantId not found in logged-in user claims.");
+            }
+
+            return tenantId;
         }
     }
 }

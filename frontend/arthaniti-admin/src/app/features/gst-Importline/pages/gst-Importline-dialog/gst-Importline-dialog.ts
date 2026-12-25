@@ -47,8 +47,10 @@ export class GSTImportLineDialogComponent implements OnChanges, OnInit {
   gstImports: GSTImportResponseDto[] = [];
 
   isLoadingImports = false;
+  isLoadingFileData = false;
   isSaving = false;
   errorMessage = '';
+  private fileDataRequestId = 0;
 
   formData: GSTImportLineCreate = this.getEmptyForm();
 
@@ -106,6 +108,47 @@ export class GSTImportLineDialogComponent implements OnChanges, OnInit {
     });
   }
 
+  onGSTImportSelected(gstImportId: number): void {
+    const requestId = ++this.fileDataRequestId;
+    this.formData.rawData = '';
+
+    if (!gstImportId) {
+      this.isLoadingFileData = false;
+      return;
+    }
+
+    this.isLoadingFileData = true;
+    this.errorMessage = '';
+
+    this.gstImportService.getData(gstImportId).subscribe({
+      next: data => {
+        if (requestId !== this.fileDataRequestId) return;
+        this.formData.rawData = data;
+        this.isLoadingFileData = false;
+      },
+      error: error => {
+        if (requestId !== this.fileDataRequestId) return;
+        this.isLoadingFileData = false;
+        const errorBody = error?.error;
+
+        if (typeof errorBody === 'string') {
+          try {
+            this.errorMessage =
+              (JSON.parse(errorBody) as { message?: string }).message ||
+              errorBody;
+          } catch {
+            this.errorMessage = errorBody;
+          }
+        } else {
+          this.errorMessage =
+            errorBody?.message ||
+            error?.message ||
+            'Unable to read data from the selected GST Import file.';
+        }
+      }
+    });
+  }
+
   ngOnChanges(): void {
 
     if (this.line && (this.mode === 'edit' || this.mode === 'view')) {
@@ -143,6 +186,8 @@ export class GSTImportLineDialogComponent implements OnChanges, OnInit {
 
     this.calculateTotal();
     this.errorMessage = '';
+    this.fileDataRequestId++;
+    this.isLoadingFileData = false;
     this.isSaving = false;
   }
 
@@ -197,7 +242,7 @@ export class GSTImportLineDialogComponent implements OnChanges, OnInit {
   // SAVE GST IMPORT LINE
   save(): void {
 
-    if (this.mode === 'view' || this.isSaving) {
+    if (this.mode === 'view' || this.isSaving || this.isLoadingFileData) {
       return;
     }
 
@@ -205,16 +250,6 @@ export class GSTImportLineDialogComponent implements OnChanges, OnInit {
 
     if (this.formData.gstImportId <= 0) {
       this.errorMessage = 'Please select a GST Import ID.';
-      return;
-    }
-
-    if (!this.formData.supplierName?.trim()) {
-      this.errorMessage = 'Supplier name is required.';
-      return;
-    }
-
-    if (!this.formData.documentNumber?.trim()) {
-      this.errorMessage = 'Document number is required.';
       return;
     }
 
@@ -243,8 +278,8 @@ export class GSTImportLineDialogComponent implements OnChanges, OnInit {
       ...this.formData,
 
       supplierGSTIN: this.formData.supplierGSTIN?.trim() || null,
-      supplierName: this.formData.supplierName.trim(),
-      documentNumber: this.formData.documentNumber.trim(),
+      supplierName: this.formData.supplierName?.trim() || null,
+      documentNumber: this.formData.documentNumber?.trim() || null,
 
       documentDate: this.formData.documentDate || null,
       rawData: this.formData.rawData || null,
