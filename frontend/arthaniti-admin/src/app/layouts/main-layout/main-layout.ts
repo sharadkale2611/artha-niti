@@ -209,6 +209,12 @@ export class MainLayout {
     icon: 'bi-receipt-cutoff',
     children: [
       {
+        type:'item',
+        text:'GST Registration',
+        route:'/gst-registration',
+        icon: 'bi-file-earmark-medical',
+      },
+      {
         type: 'item',
         text: 'Client GST Registration',
         route: '/client-gst-registration',
@@ -249,6 +255,13 @@ export class MainLayout {
         text: 'GST Import Lines',
         route: '/gst-Importline',
         icon: 'bi-table',
+      },   
+      {
+        type: 'item',
+        text: 'GST Returns',
+        route: '/gst-returns',
+        icon: 'bi-file-earmark-check',
+      },
       },
       {
         type: 'item',

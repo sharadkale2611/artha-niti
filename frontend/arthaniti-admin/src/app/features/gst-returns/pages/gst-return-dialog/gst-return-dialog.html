@@ -1,0 +1,367 @@
+<div class="dialog-backdrop">
+
+  <div
+    class="dialog"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="dialogTitle">
+
+    <!-- HEADER -->
+    <div class="dialog-header">
+
+      <div>
+        <p class="eyebrow">GST MANAGEMENT</p>
+
+        <h2 id="dialogTitle">
+          {{ isEditMode ? 'Edit GST Return' : 'Add GST Return' }}
+        </h2>
+
+        <p class="subheading">
+          Enter GST return and tax liability details.
+        </p>
+      </div>
+
+      <button
+        type="button"
+        class="icon-close"
+        aria-label="Close dialog"
+        [disabled]="saving()"
+        (click)="close()">
+        &times;
+      </button>
+
+    </div>
+
+    <!-- ERROR MESSAGE -->
+    @if (errorMessage()) {
+      <div class="alert alert-danger">
+        <i class="bi bi-exclamation-circle me-2"></i>
+        {{ errorMessage() }}
+      </div>
+    }
+
+    <!-- LOADING -->
+    @if (loading()) {
+
+      <div class="loading-container">
+        <div class="spinner-border text-primary" role="status">
+          <span class="visually-hidden">Loading...</span>
+        </div>
+        <p>Loading GST Return details...</p>
+      </div>
+
+    } @else {
+
+      <form
+        [formGroup]="form"
+        (ngSubmit)="save()">
+
+        <fieldset [disabled]="saving()">
+
+          <!-- SECTION 1: RETURN INFORMATION -->
+          <section class="form-section">
+
+            <h3>
+              <i class="bi bi-file-earmark-text me-2"></i>
+              Return Information
+            </h3>
+
+            <div class="fields">
+
+              <label class="field">
+                Client <span class="required">*</span>
+
+                <select
+                  formControlName="clientId"
+                  [disabled]="clientsLoading()">
+                  <option [ngValue]="null">Select Client</option>
+                  @for (client of clients(); track client.id) {
+                    <option [ngValue]="client.id">
+                      {{ client.fileNo }} - {{ client.name }}
+                    </option>
+                  }
+                </select>
+
+                @if (clientsLoading()) {
+                  <small>Loading clients...</small>
+                }
+
+                @if (clientsError()) {
+                  <small class="field-error">{{ clientsError() }}</small>
+                }
+
+                @if (hasError('clientId')) {
+                  <small class="field-error">
+                    Client is required.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                GST Registration <span class="required">*</span>
+
+                <select
+                  formControlName="gstRegistrationId"
+                  [disabled]="registrationsLoading() || !form.controls.clientId.value">
+                  <option [ngValue]="null">Select GST Registration</option>
+                  @for (registration of registrations(); track registration.gstRegistrationId) {
+                    <option [ngValue]="registration.gstRegistrationId">
+                      {{ registration.gstin }} -
+                      {{ registration.tradeName || registration.legalName }}
+                      ({{ registration.registrationType }}{{ registration.stateName ? ', ' + registration.stateName : '' }})
+                    </option>
+                  }
+                </select>
+
+                @if (registrationsLoading()) {
+                  <small>Loading GST registrations...</small>
+                }
+
+                @if (registrationsError()) {
+                  <small class="field-error">{{ registrationsError() }}</small>
+                }
+
+                @if (hasError('gstRegistrationId')) {
+                  <small class="field-error">
+                    GST Registration is required.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                Financial Year
+
+                <select
+                  formControlName="financialYearId"
+                  [disabled]="financialYearsLoading()">
+                  <option [ngValue]="null">Select Financial Year</option>
+                  @for (year of financialYears(); track year.financialYearId) {
+                    <option [ngValue]="year.financialYearId">
+                      {{ year.yearName }}
+                    </option>
+                  }
+                </select>
+
+                @if (financialYearsLoading()) {
+                  <small>Loading financial years...</small>
+                }
+
+                @if (financialYearsError()) {
+                  <small class="field-error">{{ financialYearsError() }}</small>
+                }
+              </label>
+
+              <label class="field">
+                Return Type <span class="required">*</span>
+
+                <select formControlName="returnType">
+                  <option value="GSTR-1">GSTR-1</option>
+                  <option value="GSTR-3B">GSTR-3B</option>
+                  <option value="GSTR-9">GSTR-9</option>
+                  <option value="GSTR-9C">GSTR-9C</option>
+                </select>
+
+                @if (hasError('returnType')) {
+                  <small class="field-error">
+                    Return Type is required.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                Return Period <span class="required">*</span>
+
+                <input
+                  type="text"
+                  formControlName="returnPeriod"
+                  placeholder="Example: December 2026">
+
+                @if (hasError('returnPeriod')) {
+                  <small class="field-error">
+                    Return Period is required.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                Due Date
+
+                <input
+                  type="date"
+                  formControlName="dueDate">
+              </label>
+
+              <label class="field">
+                Total Invoices
+
+                <input
+                  type="number"
+                  formControlName="totalInvoices"
+                  min="0"
+                  placeholder="Enter total invoices">
+
+                @if (hasError('totalInvoices')) {
+                  <small class="field-error">
+                    Invoice count cannot be negative.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                Return Status
+
+                <input
+                  type="text"
+                  value="Draft"
+                  readonly>
+              </label>
+
+            </div>
+
+          </section>
+
+          <!-- SECTION 2: TAX DETAILS -->
+          <section class="form-section">
+
+            <h3>
+              <i class="bi bi-calculator me-2"></i>
+              Tax Details
+            </h3>
+
+            <div class="fields">
+
+              <label class="field">
+                Taxable Value (₹) <span class="required">*</span>
+
+                <input
+                  type="number"
+                  formControlName="taxableValue"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00">
+
+                @if (hasError('taxableValue')) {
+                  <small class="field-error">
+                    Enter a valid taxable value.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                IGST Amount (₹)
+
+                <input
+                  type="number"
+                  formControlName="igstAmount"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00">
+
+                @if (hasError('igstAmount')) {
+                  <small class="field-error">
+                    Amount cannot be negative.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                CGST Amount (₹)
+
+                <input
+                  type="number"
+                  formControlName="cgstAmount"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00">
+
+                @if (hasError('cgstAmount')) {
+                  <small class="field-error">
+                    Amount cannot be negative.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                SGST Amount (₹)
+
+                <input
+                  type="number"
+                  formControlName="sgstAmount"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00">
+
+                @if (hasError('sgstAmount')) {
+                  <small class="field-error">
+                    Amount cannot be negative.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                CESS Amount (₹)
+
+                <input
+                  type="number"
+                  formControlName="cessAmount"
+                  min="0"
+                  step="0.01"
+                  placeholder="0.00">
+
+                @if (hasError('cessAmount')) {
+                  <small class="field-error">
+                    Amount cannot be negative.
+                  </small>
+                }
+              </label>
+
+              <label class="field">
+                Net Tax Liability (₹)
+
+                <input
+                  type="number"
+                  formControlName="netTaxLiability"
+                  readonly>
+              </label>
+
+            </div>
+
+          </section>
+
+        </fieldset>
+
+        <!-- FOOTER ACTIONS -->
+        <div class="dialog-actions">
+
+          <button
+            type="button"
+            class="btn btn-light"
+            [disabled]="saving()"
+            (click)="close()">
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            class="btn btn-primary"
+            [disabled]="saving() || loading()">
+
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-2"></span>
+              Saving...
+            } @else {
+              <i class="bi bi-check-lg me-1"></i>
+              {{ isEditMode ? 'Update Return' : 'Save Return' }}
+            }
+
+          </button>
+
+        </div>
+
+      </form>
+
+    }
+
+  </div>
+
+</div>

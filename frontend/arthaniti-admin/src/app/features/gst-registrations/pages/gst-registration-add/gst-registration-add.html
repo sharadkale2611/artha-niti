@@ -1,0 +1,185 @@
+<section class="add-page">
+  <nav class="breadcrumb">
+    <span>Clients</span>
+    <i class="bi bi-chevron-right"></i>
+    <span>{{ clients()[0]?.name || 'Client' }}</span>
+    <i class="bi bi-chevron-right"></i>
+    <span>GST Management</span>
+    <i class="bi bi-chevron-right"></i>
+    <span>GST Registrations</span>
+    <i class="bi bi-chevron-right"></i>
+    <strong>Add GST Registration</strong>
+  </nav>
+
+  <button type="button" class="back-link" (click)="back()">
+    <i class="bi bi-chevron-left"></i> Back to GST Registrations
+  </button>
+
+  <header class="page-header">
+    <div>
+      <h1>Add GST Registration</h1>
+      <p>Create a new GST registration profile{{ clients()[0]?.name ? ' for ' + clients()[0].name : '' }}</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="cancel-btn" (click)="cancel()" [disabled]="saving()">Cancel</button>
+      <button type="button" class="save-btn" (click)="save()" [disabled]="saving()">
+        <i class="bi bi-plus-lg"></i>
+        {{ saving() ? 'Saving...' : 'Save Registration' }}
+      </button>
+    </div>
+  </header>
+
+  @if (error()) {
+    <div class="error-alert">
+      <i class="bi bi-exclamation-circle"></i>
+      <span>{{ error() }}</span>
+      <button type="button" (click)="error.set('')"><i class="bi bi-x-lg"></i></button>
+    </div>
+  }
+
+  <form class="registration-card" (ngSubmit)="save()">
+    @if (loading()) {
+      <div class="loading">Loading registration data...</div>
+    }
+
+    <section class="form-section">
+      <h2>Basic Details</h2>
+      <div class="form-grid">
+        <label class="field">
+          <span>GSTIN <b>*</b></span>
+          <input type="text" maxlength="15" [ngModel]="gstin()" name="gstin"
+            (ngModelChange)="gstin.set($event)" (blur)="normalizeGstin()"
+            placeholder="27ABCDE1234F1Z5">
+          <small class="hint success"><i class="bi bi-check-circle-fill"></i> Validate with GST Portal</small>
+        </label>
+
+        <label class="field">
+          <span>Legal Name (As on GST Portal) <b>*</b></span>
+          <input type="text" [ngModel]="legalName()" name="legalName"
+            (ngModelChange)="legalName.set($event)" placeholder="Enter legal name">
+        </label>
+
+        <label class="field">
+          <span>Trade Name <b>*</b></span>
+          <input type="text" [ngModel]="tradeName()" name="tradeName"
+            (ngModelChange)="tradeName.set($event)" placeholder="Enter trade name">
+        </label>
+
+        <label class="field">
+          <span>Registration Type <b>*</b></span>
+          <select [ngModel]="registrationType()" name="registrationType"
+            (ngModelChange)="registrationType.set($event)">
+            <option>Regular</option>
+            <option>Composition</option>
+            <option>Casual Taxable Person</option>
+            <option>Non-Resident Taxable Person</option>
+          </select>
+        </label>
+      </div>
+
+      @if (clients().length > 1) {
+        <label class="field client-field">
+          <span>Client <b>*</b></span>
+          <select [ngModel]="clientId()" name="clientId"
+            (ngModelChange)="clientId.set($event ? +$event : null)">
+            @for (client of clients(); track client.id) {
+              <option [ngValue]="client.id">{{ client.name }}</option>
+            }
+          </select>
+        </label>
+      }
+    </section>
+
+    <section class="form-section">
+      <h2>Registration &amp; State Information</h2>
+      <div class="form-grid">
+        <label class="field">
+          <span>Registration Date</span>
+          <div class="date-input">
+            <i class="bi bi-calendar3"></i>
+            <input type="date" [ngModel]="registrationDate()" name="registrationDate"
+              (ngModelChange)="registrationDate.set($event)">
+          </div>
+        </label>
+
+        <label class="field">
+          <span>State / Union Territory <b>*</b></span>
+          <select [ngModel]="stateId()" name="stateId"
+            (ngModelChange)="stateId.set($event ? +$event : null)">
+            @for (state of states(); track state.stateId) {
+              <option [ngValue]="state.stateId">{{ state.stateName }} ({{ state.code }})</option>
+            }
+          </select>
+        </label>
+
+        <fieldset class="field composition">
+          <legend>Composition Scheme</legend>
+          <div class="radio-row">
+            <label><input type="radio" name="composition" [checked]="isComposition()"
+              (change)="isComposition.set(true)"> Yes</label>
+            <label><input type="radio" name="composition" [checked]="!isComposition()"
+              (change)="isComposition.set(false)"> No</label>
+          </div>
+        </fieldset>
+
+        <label class="field">
+          <span>Filing Frequency</span>
+          <select [ngModel]="filingFrequency()" name="filingFrequency"
+            (ngModelChange)="filingFrequency.set($event)">
+            <option>Monthly (CSTR-1 &amp; GSTR-3B)</option>
+            <option>Monthly (GSTR-1 &amp; GSTR-3B)</option>
+            <option>Quarterly</option>
+          </select>
+        </label>
+      </div>
+    </section>
+
+    <section class="form-section preferences">
+      <h2>Compliance &amp; Status Preferences</h2>
+      <div class="form-grid">
+        <label class="preference">
+          <div>
+            <strong>Primary Registration</strong>
+            <span>Set as Primary Registration for this Client</span>
+            <small>This will be the default GSTIN for client invoicing and filings</small>
+          </div>
+          <input type="checkbox" [ngModel]="isPrimary()" name="isPrimary"
+            (ngModelChange)="isPrimary.set($event)">
+        </label>
+
+        <div class="active-status">
+          <span>Active Status</span>
+          <label>
+            <input type="checkbox" [ngModel]="isActive()" name="isActive"
+              (ngModelChange)="isActive.set($event)">
+            <i></i>
+            Active (Enabled for all GST compliance workflows)
+          </label>
+        </div>
+
+        <label class="field">
+          <span>Authorized Signatory Name</span>
+          <input type="text" [ngModel]="authorizedSignatoryName()" name="authorizedSignatoryName"
+            (ngModelChange)="authorizedSignatoryName.set($event)" placeholder="Enter signatory name">
+        </label>
+
+        <label class="field">
+          <span>Authorized Signatory PAN</span>
+          <input type="text" maxlength="10" [ngModel]="authorizedSignatoryPAN()" name="authorizedSignatoryPAN"
+            (ngModelChange)="authorizedSignatoryPAN.set($event)" (blur)="normalizePan()"
+            placeholder="ABCDE1234F">
+        </label>
+      </div>
+    </section>
+
+    <footer class="card-footer">
+      <span>Required fields are marked with <b>*</b></span>
+      <div>
+        <button type="button" class="cancel-btn" (click)="cancel()" [disabled]="saving()">Cancel</button>
+        <button type="submit" class="save-btn" [disabled]="saving()">
+          {{ saving() ? 'Saving...' : 'Save Registration' }}
+        </button>
+      </div>
+    </footer>
+  </form>
+</section>

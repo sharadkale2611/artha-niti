@@ -197,6 +197,14 @@ export const MAIN_ROUTES: Routes = [
           // ==========================================
           // GST MANAGEMENT
           // ==========================================
+          //  GST REGISTRATION
+          {
+            path: 'gst-registration',
+            canActivate: [adminGuard],
+            loadChildren: () =>
+              import('../../features/gst-registrations/gst-registrations.routes')
+                .then(m => m.GST_REGISTRATIONS_ROUTES),
+          },
 
           // CLIENT GST REGISTRATION
           {
@@ -261,6 +269,12 @@ export const MAIN_ROUTES: Routes = [
             loadChildren: () =>
               import('../../features/gst-Importline/gst-Importline.routes')
                 .then(m => m.GSTImportLineComponent_ROUTES),
+          },
+          {
+            path: 'gst-returns',
+            loadChildren: () =>
+              import('../../features/gst-returns/gst-returns.routes')
+                .then(m => m.GST_RETURNS_ROUTES),
           },
           // GST ATTACHMENTS
           {
