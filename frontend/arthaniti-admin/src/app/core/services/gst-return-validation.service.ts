@@ -1,15 +1,14 @@
 
+import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
-import { inject, Injectable } from '@angular/core';
-import { Observable, map } from 'rxjs';
+import { Observable } from 'rxjs';
 
-import { environment } from '../../../environments/environment';
 import { ApiResponse } from '../models/api-response.model';
 
-import type {
+import {
   GSTReturnValidationCreateDto,
-  GSTReturnValidationResponseDto,
-  GSTReturnValidationUpdateDto
+  GSTReturnValidationUpdateDto,
+  GSTReturnValidationResponseDto
 } from '../models/gst-return-validation.model';
 
 @Injectable({
@@ -20,93 +19,47 @@ export class GSTReturnValidationService {
   private readonly http = inject(HttpClient);
 
   private readonly apiUrl =
-    `${environment.apiUrl.replace(/\/+$/, '')}/GSTReturnValidation`;
+    'https://localhost:7051/api/GSTReturnValidation';
 
-  // =========================
-  // GET ALL
-  // =========================
-  getAll(): Observable<GSTReturnValidationResponseDto[]> {
-    return this.http
-      .get<ApiResponse<GSTReturnValidationResponseDto[]>>(
-        this.apiUrl
-      )
-      .pipe(
-        map(response => this.unwrap(response))
-      );
+  // GET: api/GSTReturnValidation
+  getAll(): Observable<ApiResponse<GSTReturnValidationResponseDto[]>> {
+    return this.http.get<ApiResponse<GSTReturnValidationResponseDto[]>>(
+      this.apiUrl
+    );
   }
 
-  // =========================
-  // GET BY ID
-  // =========================
-  getById(id: number): Observable<GSTReturnValidationResponseDto> {
-    return this.http
-      .get<ApiResponse<GSTReturnValidationResponseDto>>(
-        `${this.apiUrl}/${id}`
-      )
-      .pipe(
-        map(response => this.unwrap(response))
-      );
+  // GET: api/GSTReturnValidation/{id}
+  getById(id: number): Observable<ApiResponse<GSTReturnValidationResponseDto>> {
+    return this.http.get<ApiResponse<GSTReturnValidationResponseDto>>(
+      `${this.apiUrl}/${id}`
+    );
   }
 
-  // =========================
-  // CREATE GST RETURN VALIDATION
-  // =========================
+  // POST: api/GSTReturnValidation
   create(
-    dto: GSTReturnValidationCreateDto
-  ): Observable<GSTReturnValidationResponseDto> {
-
-    return this.http
-      .post<ApiResponse<GSTReturnValidationResponseDto>>(
-        this.apiUrl,
-        dto
-      )
-      .pipe(
-        map(response => this.unwrap(response))
-      );
+    data: GSTReturnValidationCreateDto
+  ): Observable<ApiResponse<GSTReturnValidationResponseDto>> {
+    return this.http.post<ApiResponse<GSTReturnValidationResponseDto>>(
+      this.apiUrl,
+      data
+    );
   }
 
-  // =========================
-  // UPDATE GST RETURN VALIDATION
-  // =========================
+  // PUT: api/GSTReturnValidation/{id}
   update(
     id: number,
-    dto: GSTReturnValidationUpdateDto
-  ): Observable<GSTReturnValidationResponseDto> {
-
-    return this.http
-      .put<ApiResponse<GSTReturnValidationResponseDto>>(
-        `${this.apiUrl}/${id}`,
-        dto
-      )
-      .pipe(
-        map(response => this.unwrap(response))
-      );
+    data: GSTReturnValidationUpdateDto
+  ): Observable<ApiResponse<GSTReturnValidationResponseDto>> {
+    return this.http.put<ApiResponse<GSTReturnValidationResponseDto>>(
+      `${this.apiUrl}/${id}`,
+      data
+    );
   }
 
-  // =========================
-  // DELETE GST RETURN VALIDATION
-  // =========================
-  delete(id: number): Observable<boolean> {
-    return this.http
-      .delete<ApiResponse<boolean>>(
-        `${this.apiUrl}/${id}`
-      )
-      .pipe(
-        map(response => this.unwrap(response))
-      );
-  }
-
-  // =========================
-  // API RESPONSE
-  // =========================
-  private unwrap<T>(response: ApiResponse<T>): T {
-
-    if (!response || !response.success || response.data == null) {
-      throw new Error(
-        response?.message || 'Invalid API response.'
-      );
-    }
-
-    return response.data;
+  // DELETE: api/GSTReturnValidation/{id}
+  delete(id: number): Observable<ApiResponse<boolean>> {
+    return this.http.delete<ApiResponse<boolean>>(
+      `${this.apiUrl}/${id}`
+    );
   }
 }

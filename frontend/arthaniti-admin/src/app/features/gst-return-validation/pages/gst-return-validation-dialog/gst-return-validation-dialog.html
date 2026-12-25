@@ -2,13 +2,17 @@
 <div class="dialog-backdrop" *ngIf="visible" (click)="closeDialog()">
   <div class="dialog-container" (click)="$event.stopPropagation()">
 
+    <!-- Header -->
     <div class="dialog-header">
       <div>
         <h2>{{ isEditMode ? 'Edit GST Validation' : 'Add GST Validation' }}</h2>
         <p>Enter GST return validation details</p>
       </div>
 
-      <button type="button" class="close-btn" (click)="closeDialog()">
+      <button
+        type="button"
+        class="close-btn"
+        (click)="closeDialog()">
         &times;
       </button>
     </div>
@@ -19,75 +23,150 @@
 
         <div class="form-grid">
 
+          <!-- GST Return Dropdown -->
           <div class="form-group">
-            <label>GST Return ID <span>*</span></label>
-            <input type="number" formControlName="gstReturnId"
-              placeholder="Enter GST Return ID">
+            <label>GST Return <span>*</span></label>
 
-            <small class="error"
-              *ngIf="submitted && form.controls.gstReturnId.invalid">
-              Please enter a valid GST Return ID.
+            <select formControlName="gstReturnId">
+              <option value="">Select GST Return</option>
+
+              <option
+                *ngFor="let item of gstReturns"
+                [value]="item.gstReturnId">
+                {{ item.returnType }} - {{ item.returnPeriod }}
+              </option>
+            </select>
+
+            <small
+              class="error"
+              *ngIf="submitted && form.controls['gstReturnId'].invalid">
+              Please select GST Return.
             </small>
           </div>
 
+          <!-- Error Code -->
           <div class="form-group">
             <label>Error Code</label>
-            <input type="text" formControlName="errorCode"
+
+            <input
+              type="text"
+              formControlName="errorCode"
               placeholder="Example: GST005">
           </div>
 
+          <!-- Error Message -->
           <div class="form-group full-width">
             <label>Error Message <span>*</span></label>
-            <textarea rows="3" formControlName="errorMessage"
-              placeholder="Enter validation error message"></textarea>
 
-            <small class="error"
-              *ngIf="submitted && form.controls.errorMessage.invalid">
+            <textarea
+              rows="3"
+              formControlName="errorMessage"
+              placeholder="Enter validation error message">
+            </textarea>
+
+            <small
+              class="error"
+              *ngIf="submitted && form.controls['errorMessage'].invalid">
               Error message is required (maximum 1000 characters).
             </small>
           </div>
 
+          <!-- Severity -->
           <div class="form-group">
             <label>Severity <span>*</span></label>
+
             <select formControlName="severity">
+              <option value="">Select Severity</option>
               <option value="Low">Low</option>
               <option value="Medium">Medium</option>
               <option value="High">High</option>
               <option value="Critical">Critical</option>
             </select>
+
+            <small
+              class="error"
+              *ngIf="submitted && form.controls['severity'].invalid">
+              Please select severity.
+            </small>
           </div>
 
+          <!-- Source Reference -->
           <div class="form-group">
             <label>Source Reference</label>
-            <input type="text" formControlName="sourceReference"
+
+            <input
+              type="text"
+              formControlName="sourceReference"
               placeholder="Example: Invoice INV-2026-001">
           </div>
 
+          <!-- Resolved By Staff Dropdown -->
+          <div class="form-group">
+            <label>Resolved By (Staff)</label>
+
+          <select formControlName="resolvedBy">
+  <option value="">Select Staff</option>
+
+  <option
+    *ngFor="let staff of staffList"
+    [value]="staff.staffId">
+    {{ staff.staffName }}
+  </option>
+</select>
+          </div>
+
+          <!-- Resolved Checkbox -->
           <div class="form-group checkbox-group">
             <label>
-              <input type="checkbox" formControlName="isResolved">
+              <input
+                type="checkbox"
+                formControlName="isResolved">
               Resolved
             </label>
           </div>
 
+          <!-- Active Checkbox -->
           <div class="form-group checkbox-group">
             <label>
-              <input type="checkbox" formControlName="isActive">
+              <input
+                type="checkbox"
+                formControlName="isActive">
               Active
             </label>
           </div>
 
         </div>
+
+        <!-- API Error -->
+        <div class="error-message" *ngIf="apiError">
+          {{ apiError }}
+        </div>
+
       </div>
 
+      <!-- Footer -->
       <div class="dialog-footer">
-        <button type="button" class="btn-cancel" (click)="closeDialog()">
+
+        <button
+          type="button"
+          class="btn-cancel"
+          (click)="closeDialog()">
           Cancel
         </button>
 
-        <button type="submit" class="btn-save">
-          {{ isEditMode ? 'Update Validation' : 'Save Validation' }}
+        <button
+          type="submit"
+          class="btn-save"
+          [disabled]="loading">
+
+          {{
+            loading
+              ? 'Saving...'
+              : (isEditMode ? 'Update Validation' : 'Save Validation')
+          }}
+
         </button>
+
       </div>
 
     </form>

@@ -1,41 +1,60 @@
 
+/* Dialog Backdrop */
 .dialog-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(15, 23, 42, 0.55);
+  z-index: 9999;
+  background: rgba(0, 0, 0, 0.55);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 20px;
-  z-index: 2000;
+  padding: 15px;
+  overflow: hidden;
+  box-sizing: border-box;
 }
 
+/* Dialog Container */
 .dialog-container {
   width: 100%;
-  max-width: 650px;
-  max-height: 90vh;
-  overflow-y: auto;
+  max-width: 850px;
+  max-height: calc(100vh - 30px);
   background: #fff;
   border-radius: 12px;
-  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
 }
 
-.dialog-header {
+/* Form Layout */
+.dialog-container form {
   display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* Header */
+.dialog-header {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
   justify-content: space-between;
-  align-items: flex-start;
-  padding: 22px 25px;
+  padding: 20px 24px;
   border-bottom: 1px solid #e5e7eb;
+  background: #fff;
 }
 
 .dialog-header h2 {
   margin: 0;
   font-size: 21px;
+  font-weight: 600;
   color: #1f2937;
 }
 
 .dialog-header p {
-  margin: 6px 0 0;
+  margin: 5px 0 0;
   font-size: 13px;
   color: #6b7280;
 }
@@ -43,19 +62,25 @@
 .close-btn {
   border: none;
   background: transparent;
-  font-size: 28px;
+  font-size: 27px;
   color: #6b7280;
   cursor: pointer;
 }
 
+/* Scrollable Body */
 .dialog-body {
-  padding: 24px 25px;
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 24px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
+/* Form Grid */
 .form-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 20px;
 }
 
 .form-group {
@@ -64,13 +89,13 @@
   gap: 8px;
 }
 
-.full-width {
+.form-group.full-width {
   grid-column: 1 / -1;
 }
 
 .form-group label {
-  font-size: 13px;
-  font-weight: 600;
+  font-size: 14px;
+  font-weight: 500;
   color: #374151;
 }
 
@@ -78,6 +103,7 @@
   color: #dc2626;
 }
 
+/* Inputs */
 .form-group input:not([type="checkbox"]),
 .form-group select,
 .form-group textarea {
@@ -85,8 +111,10 @@
   box-sizing: border-box;
   padding: 11px 12px;
   border: 1px solid #d1d5db;
-  border-radius: 7px;
+  border-radius: 6px;
   font-size: 14px;
+  color: #374151;
+  background: #fff;
   outline: none;
 }
 
@@ -99,8 +127,10 @@
 
 .form-group textarea {
   resize: vertical;
+  min-height: 85px;
 }
 
+/* Checkbox */
 .checkbox-group {
   justify-content: center;
 }
@@ -115,29 +145,47 @@
 .checkbox-group input {
   width: 16px;
   height: 16px;
+  accent-color: #2563eb;
 }
 
+/* Validation Error */
 .error {
-  color: #dc2626;
   font-size: 12px;
+  color: #dc2626;
 }
 
+.error-message {
+  margin-top: 18px;
+  padding: 12px;
+  color: #b91c1c;
+  background: #fee2e2;
+  border-radius: 6px;
+  font-size: 13px;
+}
+
+/* Fixed Footer */
 .dialog-footer {
+  flex: 0 0 auto;
   display: flex;
   justify-content: flex-end;
+  align-items: center;
   gap: 12px;
-  padding: 18px 25px;
+  padding: 16px 24px;
   border-top: 1px solid #e5e7eb;
+  background: #fff;
+  position: relative;
+  z-index: 2;
 }
 
+/* Buttons */
 .btn-cancel,
 .btn-save {
-  border: none;
-  padding: 11px 20px;
-  border-radius: 7px;
-  font-size: 13px;
-  font-weight: 600;
+  padding: 10px 20px;
+  border-radius: 6px;
+  font-size: 14px;
+  font-weight: 500;
   cursor: pointer;
+  border: none;
 }
 
 .btn-cancel {
@@ -147,19 +195,45 @@
 
 .btn-save {
   background: #2563eb;
-  color: white;
+  color: #fff;
 }
 
-.btn-save:hover {
+.btn-save:hover:not(:disabled) {
   background: #1d4ed8;
 }
 
+.btn-save:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* Mobile Responsive */
 @media (max-width: 600px) {
+  .dialog-backdrop {
+    padding: 10px;
+  }
+
+  .dialog-container {
+    max-height: calc(100vh - 20px);
+  }
+
+  .dialog-header {
+    padding: 16px;
+  }
+
+  .dialog-body {
+    padding: 16px;
+  }
+
   .form-grid {
     grid-template-columns: 1fr;
   }
 
-  .full-width {
+  .form-group.full-width {
     grid-column: auto;
+  }
+
+  .dialog-footer {
+    padding: 12px 16px;
   }
 }

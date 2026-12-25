@@ -2,227 +2,250 @@
 import { Component, OnInit, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { HttpErrorResponse } from '@angular/common/http';
 
-import { GSTReturnValidationService } from '../../../../core/services/gst-return-validation.service';
+import { GSTReturnValidationService } from
+  '../../../../core/services/gst-return-validation.service';
 
-import {
-  GSTReturnValidationCreateDto,
-  GSTReturnValidationResponseDto,
-  GSTReturnValidationUpdateDto
-} from '../../../../core/models/gst-return-validation.model';
-import {
-  GstReturnValidationDialogComponent
-} from '../gst-return-validation-dialog/gst-return-validation-dialog';
+import { GSTReturnValidationResponseDto } from
+  '../../../../core/models/gst-return-validation.model';
+
+import { GSTReturnValidationDialogComponent } from
+  '../gst-return-validation-dialog/gst-return-validation-dialog';
+
 @Component({
   selector: 'app-gst-return-validation-list',
   standalone: true,
   imports: [
     CommonModule,
     FormsModule,
-  GstReturnValidationDialogComponent
-
+    GSTReturnValidationDialogComponent
   ],
   templateUrl: './gst-return-validation-list.html',
   styleUrl: './gst-return-validation-list.css'
 })
-export class GstReturnValidationListComponent implements OnInit {
+export class GSTReturnValidationListComponent implements OnInit {
 
-  private readonly service = inject(GSTReturnValidationService);
+  private readonly validationService =
+    inject(GSTReturnValidationService);
 
   records: GSTReturnValidationResponseDto[] = [];
-
-  searchText = '';
-  selectedSeverity = 'All';
 
   loading = false;
   errorMessage = '';
 
+  searchText = '';
+  selectedSeverity = 'All';
+
   dialogVisible = false;
+  isEditMode = false;
+
   selectedRecord: GSTReturnValidationResponseDto | null = null;
 
   ngOnInit(): void {
     this.loadData();
   }
 
-  // GET ALL
+  // GET ALL VALIDATION RECORDS
   loadData(): void {
+
     this.loading = true;
     this.errorMessage = '';
 
-    this.service.getAll().subscribe({
-      next: (response) => {
-        this.records = response ?? [];
+    this.validationService.getAll().subscribe({
+
+      next: (response: any) => {
+
+        let data =
+          response?.data ??
+          response?.result ??
+          response?.items ??
+          response?.results ??
+          response?.records ??
+          [];
+
+        if (!Array.isArray(data) && Array.isArray(data?.items)) {
+          data = data.items;
+        }
+
+        this.records = Array.isArray(data)
+          ? data.filter((record: GSTReturnValidationResponseDto) =>
+              !record.isDeleted
+            )
+          : [];
+
         this.loading = false;
+
       },
-      error: (error: HttpErrorResponse | Error) => {
+
+      error: (error) => {
+
+        console.error('GST Return Validation API Error:', error);
+
+        this.errorMessage =
+          error?.error?.message ??
+          error?.error?.title ??
+          'Unable to load GST Return Validation records.';
+
         this.loading = false;
-        this.errorMessage = this.getErrorMessage(error);
+
       }
+
     });
+  }
+
+  // TOTAL RECORDS
+  get totalRecords(): number {
+    return this.records.length;
+  }
+
+  // CRITICAL COUNT
+  get criticalCount(): number {
+    return this.records.filter(
+      record => record.severity?.toLowerCase() === 'critical'
+    ).length;
+  }
+
+  // HIGH COUNT
+  get highCount(): number {
+    return this.records.filter(
+      record => record.severity?.toLowerCase() === 'high'
+    ).length;
+  }
+
+  // MEDIUM COUNT
+  get mediumCount(): number {
+    return this.records.filter(
+      record => record.severity?.toLowerCase() === 'medium'
+    ).length;
+  }
+
+  // LOW COUNT
+  get lowCount(): number {
+    return this.records.filter(
+      record => record.severity?.toLowerCase() === 'low'
+    ).length;
   }
 
   // SEARCH AND FILTER
   get filteredRecords(): GSTReturnValidationResponseDto[] {
-    const search = this.searchText.toLowerCase().trim();
+
+    const search = this.searchText.trim().toLowerCase();
 
     return this.records.filter(record => {
 
       const matchesSearch =
         !search ||
-        record.errorCode?.toLowerCase().includes(search) ||
-        record.errorMessage?.toLowerCase().includes(search) ||
-        record.severity?.toLowerCase().includes(search) ||
-        record.sourceReference?.toLowerCase().includes(search) ||
-        String(record.gstReturnId).includes(search);
+        String(record.gstReturnValidationId).includes(search) ||
+        String(record.gstReturnId).includes(search) ||
+        (record.errorCode ?? '').toLowerCase().includes(search) ||
+        (record.errorMessage ?? '').toLowerCase().includes(search) ||
+        (record.severity ?? '').toLowerCase().includes(search) ||
+        (record.sourceReference ?? '').toLowerCase().includes(search);
 
       const matchesSeverity =
         this.selectedSeverity === 'All' ||
         record.severity?.toLowerCase() ===
           this.selectedSeverity.toLowerCase();
 
-      return !!matchesSearch && matchesSeverity && !record.isDeleted;
+      return matchesSearch && matchesSeverity;
+
     });
+
   }
 
-  // SUMMARY COUNTS
-  get totalRecords(): number {
-    return this.records.filter(record => !record.isDeleted).length;
-  }
+  // SEVERITY BADGE CLASS
+  getSeverityClass(severity: string): string {
 
-  get highCount(): number {
-    return this.records.filter(
-      record => !record.isDeleted &&
-        record.severity?.toLowerCase() === 'high'
-    ).length;
-  }
+    switch (severity?.toLowerCase()) {
 
-  get mediumCount(): number {
-    return this.records.filter(
-      record => !record.isDeleted &&
-        record.severity?.toLowerCase() === 'medium'
-    ).length;
-  }
+      case 'critical':
+        return 'critical';
 
-  get lowCount(): number {
-    return this.records.filter(
-      record => !record.isDeleted &&
-        record.severity?.toLowerCase() === 'low'
-    ).length;
-  }
+      case 'high':
+        return 'high';
 
-  get criticalCount(): number {
-    return this.records.filter(
-      record => !record.isDeleted &&
-        record.severity?.toLowerCase() === 'critical'
-    ).length;
+      case 'medium':
+        return 'medium';
+
+      case 'low':
+        return 'low';
+
+      default:
+        return 'default';
+
+    }
   }
 
   // OPEN ADD DIALOG
   openAddDialog(): void {
+
+    this.isEditMode = false;
     this.selectedRecord = null;
     this.dialogVisible = true;
+
   }
 
   // OPEN EDIT DIALOG
   openEditDialog(record: GSTReturnValidationResponseDto): void {
-    this.selectedRecord = record;
+
+    this.isEditMode = true;
+    this.selectedRecord = { ...record };
     this.dialogVisible = true;
+
   }
 
   // CLOSE DIALOG
   closeDialog(): void {
+
     this.dialogVisible = false;
     this.selectedRecord = null;
+
   }
 
-  // CREATE / UPDATE
-  handleSave(event: {
-    id?: number;
-    dto: GSTReturnValidationCreateDto | GSTReturnValidationUpdateDto;
-  }): void {
+  // AFTER SUCCESSFUL CREATE / UPDATE
+  handleSave(): void {
 
-    this.loading = true;
+    this.closeDialog();
+    this.loadData();
 
-    if (event.id) {
-      this.service.update(
-        event.id,
-        event.dto as GSTReturnValidationUpdateDto
-      ).subscribe({
-        next: () => {
-          this.closeDialog();
-          this.loadData();
-        },
-        error: (error: HttpErrorResponse | Error) => {
-          this.loading = false;
-          this.errorMessage = this.getErrorMessage(error);
-        }
-      });
-    } else {
-      this.service.create(
-        event.dto as GSTReturnValidationCreateDto
-      ).subscribe({
-        next: () => {
-          this.closeDialog();
-          this.loadData();
-        },
-        error: (error: HttpErrorResponse | Error) => {
-          this.loading = false;
-          this.errorMessage = this.getErrorMessage(error);
-        }
-      });
-    }
   }
 
-  // DELETE
+  // DELETE RECORD
   deleteRecord(record: GSTReturnValidationResponseDto): void {
 
-    const confirmed = window.confirm(
-      `Are you sure you want to delete validation record #${record.gstReturnValidationId}?`
+    const confirmed = confirm(
+      `Are you sure you want to delete GST Return Validation #${record.gstReturnValidationId}?`
     );
 
     if (!confirmed) {
       return;
     }
 
-    this.loading = true;
     this.errorMessage = '';
 
-    this.service.delete(record.gstReturnValidationId).subscribe({
+    this.validationService.delete(
+      record.gstReturnValidationId
+    ).subscribe({
+
       next: () => {
+
         this.loadData();
+
       },
-      error: (error: HttpErrorResponse | Error) => {
-        this.loading = false;
-        this.errorMessage = this.getErrorMessage(error);
+
+      error: (error) => {
+
+        console.error('Delete validation error:', error);
+
+        this.errorMessage =
+          error?.error?.message ??
+          error?.error?.title ??
+          'Failed to delete GST Return Validation.';
+
       }
+
     });
+
   }
 
-  // SEVERITY CLASS
-  getSeverityClass(severity: string): string {
-    switch (severity?.toLowerCase()) {
-      case 'critical':
-        return 'critical';
-      case 'high':
-        return 'high';
-      case 'medium':
-        return 'medium';
-      case 'low':
-        return 'low';
-      default:
-        return 'default';
-    }
-  }
-
-  private getErrorMessage(error: HttpErrorResponse | Error): string {
-    if (error instanceof HttpErrorResponse) {
-      return error.error?.message ||
-        error.error?.title ||
-        error.message ||
-        'Something went wrong.';
-    }
-
-    return error.message || 'Something went wrong.';
-  }
 }

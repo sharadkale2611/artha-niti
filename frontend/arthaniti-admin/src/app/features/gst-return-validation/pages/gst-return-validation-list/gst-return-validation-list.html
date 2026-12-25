@@ -16,7 +16,9 @@
   <!-- ERROR MESSAGE -->
   <div class="error-alert" *ngIf="errorMessage">
     {{ errorMessage }}
-    <button type="button" (click)="errorMessage = ''">&times;</button>
+    <button type="button" (click)="errorMessage = ''">
+      &times;
+    </button>
   </div>
 
   <!-- SUMMARY CARDS -->
@@ -74,6 +76,7 @@
       </div>
 
       <div class="filters">
+
         <input
           type="text"
           [(ngModel)]="searchText"
@@ -88,9 +91,13 @@
           <option value="Low">Low</option>
         </select>
 
-        <button class="refresh-btn" (click)="loadData()">
+        <button
+          type="button"
+          class="refresh-btn"
+          (click)="loadData()">
           Refresh
         </button>
+
       </div>
     </div>
 
@@ -131,12 +138,15 @@
               </span>
             </td>
 
-            <td class="message-cell" [title]="record.errorMessage">
+            <td
+              class="message-cell"
+              [title]="record.errorMessage">
               {{ record.errorMessage }}
             </td>
 
             <td>
-              <span class="severity-badge"
+              <span
+                class="severity-badge"
                 [ngClass]="getSeverityClass(record.severity)">
                 {{ record.severity }}
               </span>
@@ -145,7 +155,8 @@
             <td>{{ record.sourceReference || '-' }}</td>
 
             <td>
-              <span class="status-badge"
+              <span
+                class="status-badge"
                 [class.resolved]="record.isResolved"
                 [class.pending]="!record.isResolved">
                 {{ record.isResolved ? 'Resolved' : 'Pending' }}
@@ -158,17 +169,21 @@
 
             <td>
               <div class="action-buttons">
-                <button class="edit-btn"
-                  title="Edit"
+
+                <button
+                  type="button"
+                  class="edit-btn"
                   (click)="openEditDialog(record)">
                   Edit
                 </button>
 
-                <button class="delete-btn"
-                  title="Delete"
+                <button
+                  type="button"
+                  class="delete-btn"
                   (click)="deleteRecord(record)">
                   Delete
                 </button>
+
               </div>
             </td>
 
@@ -185,6 +200,7 @@
 
     </div>
 
+    <!-- FOOTER -->
     <div class="table-footer" *ngIf="!loading">
       Showing {{ filteredRecords.length }} of {{ totalRecords }} records
     </div>
@@ -196,7 +212,8 @@
 <!-- ADD / EDIT DIALOG -->
 <app-gst-return-validation-dialog
   [visible]="dialogVisible"
-  [record]="selectedRecord"
+  [isEditMode]="isEditMode"
+  [validationData]="selectedRecord"
   (close)="closeDialog()"
-  (save)="handleSave($event)">
+  (saved)="handleSave()">
 </app-gst-return-validation-dialog>
