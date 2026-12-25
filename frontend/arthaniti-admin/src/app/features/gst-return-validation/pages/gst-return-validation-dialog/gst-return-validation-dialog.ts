@@ -24,8 +24,8 @@ import {
   selector: 'app-gst-return-validation-dialog',
   standalone: true,
   imports: [CommonModule, ReactiveFormsModule],
-  templateUrl: './gst-return-validation-dialog.component.html',
-  styleUrl: './gst-return-validation-dialog.component.css'
+  templateUrl: './gst-return-validation-dialog.html',
+  styleUrl: './gst-return-validation-dialog.css'
 })
 export class GstReturnValidationDialogComponent implements OnChanges {
 

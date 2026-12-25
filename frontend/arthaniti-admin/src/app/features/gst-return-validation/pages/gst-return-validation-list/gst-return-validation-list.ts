@@ -11,17 +11,17 @@ import {
   GSTReturnValidationResponseDto,
   GSTReturnValidationUpdateDto
 } from '../../../../core/models/gst-return-validation.model';
-
-// import { GstReturnValidationDialogComponent } from '../../../gst-return-validation/pages/gst-return-validation-dialog';
-import { GstReturnValidationDialogComponent }
-  from '../../../gst-return-validation/pages/gst-return-validation-dialog/gst-return-validation-dialog';
+import {
+  GstReturnValidationDialogComponent
+} from '../gst-return-validation-dialog/gst-return-validation-dialog';
 @Component({
   selector: 'app-gst-return-validation-list',
   standalone: true,
   imports: [
     CommonModule,
     FormsModule,
-    GstReturnValidationDialogComponent
+  GstReturnValidationDialogComponent
+
   ],
   templateUrl: './gst-return-validation-list.html',
   styleUrl: './gst-return-validation-list.css'

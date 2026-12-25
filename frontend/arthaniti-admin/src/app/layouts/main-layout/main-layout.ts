@@ -249,7 +249,14 @@ export class MainLayout {
         text: 'GST Import Lines',
         route: '/gst-Importline',
         icon: 'bi-table',
-      }     
+      },
+      
+      {
+  type: 'item',
+  text: 'GST Return Validation',
+  route: '/gst-return-validation',
+  icon: 'bi-shield-check',
+},     
     ],
   },
 
