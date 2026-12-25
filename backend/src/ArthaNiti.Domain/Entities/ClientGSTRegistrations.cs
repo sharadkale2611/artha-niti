@@ -23,6 +23,9 @@ namespace ArthaNiti.Domain.Entities
         public DateTime? RegistrationDate { get; set; }
 
         public int StateId { get; set; }
+        public string? AuthorizedSignatoryName { get; set; }
+
+        public string? AuthorizedSignatoryPAN { get; set; }
 
         public bool IsComposition { get; set; }
         public bool IsReverseChargeApplicable { get; set; }

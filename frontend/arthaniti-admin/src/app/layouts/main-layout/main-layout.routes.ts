@@ -197,6 +197,14 @@ export const MAIN_ROUTES: Routes = [
           // ==========================================
           // GST MANAGEMENT
           // ==========================================
+          //  GST REGISTRATION
+          {
+            path: 'gst-registration',
+            canActivate: [adminGuard],
+            loadChildren: () =>
+              import('../../features/gst-registrations/gst-registrations.routes')
+                .then(m => m.GST_REGISTRATIONS_ROUTES),
+          },
 
           // CLIENT GST REGISTRATION
           {
