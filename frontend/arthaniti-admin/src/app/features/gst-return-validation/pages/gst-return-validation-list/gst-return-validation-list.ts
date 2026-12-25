@@ -6,8 +6,14 @@ import { FormsModule } from '@angular/forms';
 import { GSTReturnValidationService } from
   '../../../../core/services/gst-return-validation.service';
 
+import { GSTReturnService } from
+  '../../../../core/services/gst-return.service';
+
 import { GSTReturnValidationResponseDto } from
   '../../../../core/models/gst-return-validation.model';
+
+import { GSTReturn } from
+  '../../../../core/models/gst-return.model';
 
 import { GSTReturnValidationDialogComponent } from
   '../gst-return-validation-dialog/gst-return-validation-dialog';
@@ -28,7 +34,11 @@ export class GSTReturnValidationListComponent implements OnInit {
   private readonly validationService =
     inject(GSTReturnValidationService);
 
+  private readonly gstReturnService =
+    inject(GSTReturnService);
+
   records: GSTReturnValidationResponseDto[] = [];
+  gstReturns: GSTReturn[] = [];
 
   loading = false;
   errorMessage = '';
@@ -42,7 +52,58 @@ export class GSTReturnValidationListComponent implements OnInit {
   selectedRecord: GSTReturnValidationResponseDto | null = null;
 
   ngOnInit(): void {
+    this.loadGSTReturns();
     this.loadData();
+  }
+
+  // GET ALL GST RETURNS
+  loadGSTReturns(): void {
+
+    this.gstReturnService.getAll().subscribe({
+
+      next: (response: any) => {
+
+        let data =
+          response?.data ??
+          response?.result ??
+          response?.items ??
+          response?.results ??
+          response?.records ??
+          response ??
+          [];
+
+        if (!Array.isArray(data) && Array.isArray(data?.items)) {
+          data = data.items;
+        }
+
+        this.gstReturns = Array.isArray(data) ? data : [];
+
+      },
+
+      error: (error) => {
+        console.error('GST Returns API Error:', error);
+      }
+
+    });
+
+  }
+
+  // GET GST RETURN NAME BY ID
+  getGSTReturnName(gstReturnId: number): string {
+
+    const gstReturn = this.gstReturns.find(
+      item => Number(item.gstReturnId) === Number(gstReturnId)
+    );
+
+    if (!gstReturn) {
+      return 'N/A';
+    }
+
+    // Update returnName according to your actual GSTReturn model property.
+    return (gstReturn as any).returnName ??
+      (gstReturn as any).gstReturnName ??
+      (gstReturn as any).returnType ??
+      `GST Return #${gstReturnId}`;
   }
 
   // GET ALL VALIDATION RECORDS
@@ -133,10 +194,14 @@ export class GSTReturnValidationListComponent implements OnInit {
 
     return this.records.filter(record => {
 
+      const gstReturnName =
+        this.getGSTReturnName(record.gstReturnId).toLowerCase();
+
       const matchesSearch =
         !search ||
         String(record.gstReturnValidationId).includes(search) ||
         String(record.gstReturnId).includes(search) ||
+        gstReturnName.includes(search) ||
         (record.errorCode ?? '').toLowerCase().includes(search) ||
         (record.errorMessage ?? '').toLowerCase().includes(search) ||
         (record.severity ?? '').toLowerCase().includes(search) ||
@@ -228,9 +293,7 @@ export class GSTReturnValidationListComponent implements OnInit {
     ).subscribe({
 
       next: () => {
-
         this.loadData();
-
       },
 
       error: (error) => {
