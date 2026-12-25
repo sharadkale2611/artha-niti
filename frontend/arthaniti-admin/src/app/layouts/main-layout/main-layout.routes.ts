@@ -262,6 +262,12 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/gst-Importline/gst-Importline.routes')
                 .then(m => m.GSTImportLineComponent_ROUTES),
           },
+          {
+            path: 'gst-returns',
+            loadChildren: () =>
+              import('../../features/gst-returns/gst-returns.routes')
+                .then(m => m.GST_RETURNS_ROUTES),
+          },
 
           // GST RETURN VALIDATION
 {
