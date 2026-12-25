@@ -130,6 +130,9 @@ public class ArthaNitiDbContext : IdentityDbContext<AppUser, AppRole, string>
     public DbSet<GSTTransaction> GSTTransactions { get; set; }
 
     public DbSet<GSTTransactionItem> GSTTransactionItems { get; set; }
+
+    public DbSet<GSTChallan> GSTChallans { get; set; }
+
     // DbSet-End
 }
 
