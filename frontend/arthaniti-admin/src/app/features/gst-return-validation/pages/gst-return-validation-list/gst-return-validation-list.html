@@ -1,0 +1,202 @@
+
+<div class="page-container">
+
+  <!-- PAGE HEADER -->
+  <div class="page-header">
+    <div>
+      <h2>GST Return Validation</h2>
+      <p>Manage and track GST return validation errors.</p>
+    </div>
+
+    <button class="add-btn" (click)="openAddDialog()">
+      <span>+</span> Add Validation
+    </button>
+  </div>
+
+  <!-- ERROR MESSAGE -->
+  <div class="error-alert" *ngIf="errorMessage">
+    {{ errorMessage }}
+    <button type="button" (click)="errorMessage = ''">&times;</button>
+  </div>
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-grid">
+
+    <div class="summary-card total-card">
+      <div class="summary-icon">#</div>
+      <div>
+        <p>Total Validations</p>
+        <h3>{{ totalRecords }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card critical-card">
+      <div class="summary-icon">!</div>
+      <div>
+        <p>Critical</p>
+        <h3>{{ criticalCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card high-card">
+      <div class="summary-icon">↑</div>
+      <div>
+        <p>High Severity</p>
+        <h3>{{ highCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card medium-card">
+      <div class="summary-icon">●</div>
+      <div>
+        <p>Medium Severity</p>
+        <h3>{{ mediumCount }}</h3>
+      </div>
+    </div>
+
+    <div class="summary-card low-card">
+      <div class="summary-icon">↓</div>
+      <div>
+        <p>Low Severity</p>
+        <h3>{{ lowCount }}</h3>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- TABLE CARD -->
+  <div class="table-card">
+
+    <div class="table-toolbar">
+      <div>
+        <h3>Validation Records</h3>
+        <p>View, search and manage validation records.</p>
+      </div>
+
+      <div class="filters">
+        <input
+          type="text"
+          [(ngModel)]="searchText"
+          placeholder="Search validation..."
+        >
+
+        <select [(ngModel)]="selectedSeverity">
+          <option value="All">All Severity</option>
+          <option value="Critical">Critical</option>
+          <option value="High">High</option>
+          <option value="Medium">Medium</option>
+          <option value="Low">Low</option>
+        </select>
+
+        <button class="refresh-btn" (click)="loadData()">
+          Refresh
+        </button>
+      </div>
+    </div>
+
+    <!-- LOADING -->
+    <div class="loading-state" *ngIf="loading">
+      Loading validation records...
+    </div>
+
+    <!-- TABLE -->
+    <div class="table-responsive" *ngIf="!loading">
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th>
+            <th>GST Return ID</th>
+            <th>Error Code</th>
+            <th>Error Message</th>
+            <th>Severity</th>
+            <th>Source Reference</th>
+            <th>Status</th>
+            <th>Created Date</th>
+            <th>Actions</th>
+          </tr>
+        </thead>
+
+        <tbody>
+
+          <tr *ngFor="let record of filteredRecords">
+
+            <td>#{{ record.gstReturnValidationId }}</td>
+
+            <td>{{ record.gstReturnId }}</td>
+
+            <td>
+              <span class="error-code">
+                {{ record.errorCode || '-' }}
+              </span>
+            </td>
+
+            <td class="message-cell" [title]="record.errorMessage">
+              {{ record.errorMessage }}
+            </td>
+
+            <td>
+              <span class="severity-badge"
+                [ngClass]="getSeverityClass(record.severity)">
+                {{ record.severity }}
+              </span>
+            </td>
+
+            <td>{{ record.sourceReference || '-' }}</td>
+
+            <td>
+              <span class="status-badge"
+                [class.resolved]="record.isResolved"
+                [class.pending]="!record.isResolved">
+                {{ record.isResolved ? 'Resolved' : 'Pending' }}
+              </span>
+            </td>
+
+            <td>
+              {{ record.createdAt | date:'dd MMM yyyy' }}
+            </td>
+
+            <td>
+              <div class="action-buttons">
+                <button class="edit-btn"
+                  title="Edit"
+                  (click)="openEditDialog(record)">
+                  Edit
+                </button>
+
+                <button class="delete-btn"
+                  title="Delete"
+                  (click)="deleteRecord(record)">
+                  Delete
+                </button>
+              </div>
+            </td>
+
+          </tr>
+
+          <tr *ngIf="filteredRecords.length === 0">
+            <td colspan="9" class="empty-state">
+              No GST Return Validation records found.
+            </td>
+          </tr>
+
+        </tbody>
+      </table>
+
+    </div>
+
+    <div class="table-footer" *ngIf="!loading">
+      Showing {{ filteredRecords.length }} of {{ totalRecords }} records
+    </div>
+
+  </div>
+
+</div>
+
+<!-- ADD / EDIT DIALOG -->
+<app-gst-return-validation-dialog
+  [visible]="dialogVisible"
+  [record]="selectedRecord"
+  (close)="closeDialog()"
+  (save)="handleSave($event)">
+</app-gst-return-validation-dialog>
