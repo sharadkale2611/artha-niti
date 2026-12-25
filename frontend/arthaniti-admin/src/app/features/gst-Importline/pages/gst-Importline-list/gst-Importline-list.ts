@@ -34,6 +34,7 @@ export class GSTImportLineListComponent implements OnInit {
   statusFilter = 'All';
 
   isLoading = false;
+  isLoadingLineDetails = false;
   showDialog = false;
   dialogMode: 'add' | 'edit' | 'view' = 'add';
 
@@ -178,15 +179,44 @@ loadGSTImportLines(): void {
   }
 
   openEditDialog(line: GSTImportLine): void {
-    this.dialogMode = 'edit';
-    this.selectedLine = { ...line };
-    this.showDialog = true;
+    this.loadLineDetails(line, 'edit');
   }
 
   openViewDialog(line: GSTImportLine): void {
-    this.dialogMode = 'view';
-    this.selectedLine = { ...line };
-    this.showDialog = true;
+    this.loadLineDetails(line, 'view');
+  }
+
+  private loadLineDetails(
+    line: GSTImportLine,
+    mode: 'edit' | 'view'
+  ): void {
+    if (this.isLoadingLineDetails) return;
+
+    this.isLoadingLineDetails = true;
+    this.cdr.markForCheck();
+
+    this.gstImportLineService.getById(line.gstImportLineId).subscribe({
+      next: response => {
+        this.isLoadingLineDetails = false;
+
+        if (response.success && response.data) {
+          this.dialogMode = mode;
+          this.selectedLine = response.data;
+          this.showDialog = true;
+        } else {
+          alert(response.message || 'Unable to load GST Import Line details.');
+        }
+        this.cdr.markForCheck();
+      },
+      error: error => {
+        this.isLoadingLineDetails = false;
+        this.cdr.markForCheck();
+        alert(
+          error?.error?.message ||
+          'Unable to load GST Import Line details.'
+        );
+      }
+    });
   }
 
   closeDialog(): void {

@@ -34,7 +34,11 @@ namespace ArthaNiti.Application.Interfaces
             CancellationToken cancellationToken = default);
 
         Task<(Stream Content, string FileName)?> GetFileAsync(
-    int id,
-    CancellationToken cancellationToken = default);
+            int id,
+            CancellationToken cancellationToken = default);
+
+        Task<string?> GetDataAsync(
+            int id,
+            CancellationToken cancellationToken = default);
     }
 }

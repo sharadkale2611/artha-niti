@@ -3,12 +3,15 @@ using ArthaNiti.Application.DTOs;
 using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Domain.Entities;
 using ArthaNiti.Infrastructure.Persistence;
+using ExcelDataReader;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Collections.Generic;
+using System.Text;
+using System.Text.Json;
 using System.IO;
 using System.Linq;
 using System.Security.Claims;
@@ -424,6 +427,171 @@ namespace ArthaNiti.Infrastructure.Services
                 FileShare.Read);
 
             return (fileStream, gstImport.FileName);
+        }
+
+        // GET TABULAR FILE DATA AS JSON
+        public async Task<string?> GetDataAsync(
+            int id,
+            CancellationToken cancellationToken = default)
+        {
+            var file = await GetFileAsync(id, cancellationToken);
+
+            if (file == null)
+                return null;
+
+            using var content = file.Value.Content;
+            var extension = Path.GetExtension(file.Value.FileName)
+                .ToLowerInvariant();
+
+            if (extension is not ".csv" and not ".xls" and not ".xlsx")
+                throw new InvalidOperationException(
+                    "Row data is available only for CSV, XLS and XLSX files.");
+
+            Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
+
+            using var reader = ExcelReaderFactory.CreateReader(
+                content,
+                new ExcelReaderConfiguration
+                {
+                    FallbackEncoding = Encoding.GetEncoding(1252)
+                });
+
+            using var output = new MemoryStream();
+            using (var jsonWriter = new Utf8JsonWriter(output))
+            {
+                jsonWriter.WriteStartArray();
+
+                do
+                {
+                    jsonWriter.WriteStartObject();
+                    jsonWriter.WriteString("sheetName", reader.Name);
+                    jsonWriter.WritePropertyName("rows");
+                    jsonWriter.WriteStartArray();
+
+                    if (reader.Read())
+                    {
+                        var headers = new string[reader.FieldCount];
+                        var usedHeaders = new HashSet<string>(
+                            StringComparer.OrdinalIgnoreCase);
+
+                        for (var column = 0; column < headers.Length; column++)
+                        {
+                            var header = Convert.ToString(reader.GetValue(column))?.Trim();
+                            var baseHeader = string.IsNullOrEmpty(header)
+                                ? $"Column{column + 1}"
+                                : header;
+
+                            var uniqueHeader = baseHeader;
+                            var suffix = 2;
+
+                            while (!usedHeaders.Add(uniqueHeader))
+                                uniqueHeader = $"{baseHeader}_{suffix++}";
+
+                            headers[column] = uniqueHeader;
+                        }
+
+                        while (reader.Read())
+                        {
+                            cancellationToken.ThrowIfCancellationRequested();
+
+                            var row = new object?[headers.Length];
+                            var hasData = false;
+
+                            for (var column = 0; column < headers.Length; column++)
+                            {
+                                var value = reader.GetValue(column);
+                                row[column] = value;
+                                hasData |= value != null &&
+                                    (value is not string text || !string.IsNullOrWhiteSpace(text));
+                            }
+
+                            if (!hasData)
+                                continue;
+
+                            jsonWriter.WriteStartObject();
+
+                            for (var column = 0; column < headers.Length; column++)
+                            {
+                                jsonWriter.WritePropertyName(headers[column]);
+                                WriteJsonValue(jsonWriter, row[column]);
+                            }
+
+                            jsonWriter.WriteEndObject();
+                        }
+                    }
+
+                    jsonWriter.WriteEndArray();
+                    jsonWriter.WriteEndObject();
+                }
+                while (reader.NextResult());
+
+                jsonWriter.WriteEndArray();
+            }
+
+            return Encoding.UTF8.GetString(
+                output.GetBuffer(),
+                0,
+                checked((int)output.Length));
+        }
+
+        private static void WriteJsonValue(
+            Utf8JsonWriter writer,
+            object? value)
+        {
+            switch (value)
+            {
+                case null:
+                    writer.WriteNullValue();
+                    break;
+                case string text:
+                    writer.WriteStringValue(text);
+                    break;
+                case DateTime dateTime:
+                    writer.WriteStringValue(dateTime);
+                    break;
+                case DateTimeOffset dateTimeOffset:
+                    writer.WriteStringValue(dateTimeOffset);
+                    break;
+                case bool boolean:
+                    writer.WriteBooleanValue(boolean);
+                    break;
+                case byte byteValue:
+                    writer.WriteNumberValue(byteValue);
+                    break;
+                case sbyte sbyteValue:
+                    writer.WriteNumberValue(sbyteValue);
+                    break;
+                case short shortValue:
+                    writer.WriteNumberValue(shortValue);
+                    break;
+                case ushort ushortValue:
+                    writer.WriteNumberValue(ushortValue);
+                    break;
+                case int intValue:
+                    writer.WriteNumberValue(intValue);
+                    break;
+                case uint uintValue:
+                    writer.WriteNumberValue(uintValue);
+                    break;
+                case long longValue:
+                    writer.WriteNumberValue(longValue);
+                    break;
+                case ulong ulongValue:
+                    writer.WriteNumberValue(ulongValue);
+                    break;
+                case float floatValue:
+                    writer.WriteNumberValue(floatValue);
+                    break;
+                case double doubleValue:
+                    writer.WriteNumberValue(doubleValue);
+                    break;
+                case decimal decimalValue:
+                    writer.WriteNumberValue(decimalValue);
+                    break;
+                default:
+                    JsonSerializer.Serialize(writer, value, value.GetType());
+                    break;
+            }
         }
 
         // SAVE UPLOADED FILE

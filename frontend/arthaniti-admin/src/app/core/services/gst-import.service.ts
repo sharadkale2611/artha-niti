@@ -45,6 +45,11 @@ export class GSTImportService {
       );
   }
 
+  getData(id: number): Observable<string> {
+    return this.http
+      .get(`${this.apiUrl}/${id}/data`, { responseType: 'text' });
+  }
+
   // =========================
   // GET BY CLIENT
   // =========================
