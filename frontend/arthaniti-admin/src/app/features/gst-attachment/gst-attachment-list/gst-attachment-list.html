@@ -1,0 +1,202 @@
+
+<section class="documents-container">
+
+  <div class="page-header">
+    <div>
+      <h2>GST Attachments</h2>
+      <p>Upload and manage client GST attachments.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="openCreate()">
+      + Upload Attachment
+    </button>
+  </div>
+
+  <div class="summary-grid">
+
+    <div class="summary-card">
+      <span>Total Attachments</span>
+      <h3>{{ totalAttachments() }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Active Attachments</span>
+      <h3>{{ activeAttachments() }}</h3>
+    </div>
+
+    <div class="summary-card">
+      <span>Inactive Attachments</span>
+      <h3>{{ inactiveAttachments() }}</h3>
+    </div>
+
+  </div>
+
+  @if (error()) {
+    <div class="alert alert-danger">
+      {{ error() }}
+    </div>
+  }
+
+  @if (notice()) {
+    <div class="alert alert-success">
+      {{ notice() }}
+    </div>
+  }
+
+  <div class="table-card">
+
+    <div class="filter-bar">
+
+      <input
+        type="search"
+        class="form-control search-input"
+        placeholder="Search GST attachments..."
+        [ngModel]="search()"
+        (ngModelChange)="search.set($event)" />
+
+      <select
+        class="form-select status-filter"
+        [ngModel]="statusFilter()"
+        (ngModelChange)="statusFilter.set($event)">
+
+        <option value="all">All Status</option>
+        <option value="active">Active</option>
+        <option value="inactive">Inactive</option>
+
+      </select>
+
+      <button
+        class="btn btn-outline-secondary"
+        (click)="loadAttachments()"
+        [disabled]="loading()">
+        Refresh
+      </button>
+
+    </div>
+
+    @if (loading()) {
+
+      <div class="empty-state">
+        Loading GST attachments...
+      </div>
+
+    } @else {
+
+      <div class="table-responsive">
+
+        <table class="table documents-table">
+
+          <thead>
+            <tr>
+              <th>Sr. No.</th>
+              <th>File Name</th>
+              <th>Client</th>
+              <th>Reference Type</th>
+              <th>Document Type</th>
+              <th>Active</th>
+              <th>Actions</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              item of filteredAttachments();
+              track item.gstAttachmentId;
+              let i = $index
+            ) {
+
+              <tr>
+
+                <td>{{ i + 1 }}</td>
+
+                <td>
+                  <strong>{{ item.fileName }}</strong>
+                </td>
+
+                <td>
+                  {{ getClientName(item.clientId) }}
+                </td>
+
+                <td>{{ item.referenceType }}</td>
+
+                <td>{{ item.documentType || '-' }}</td>
+
+                <td>
+                  <span
+                    [class.text-success]="item.isActive"
+                    [class.text-danger]="!item.isActive">
+
+                    {{ item.isActive ? 'Active' : 'Inactive' }}
+
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="downloadAttachment(item)">
+                      Download
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-primary"
+                      (click)="openEdit(item)">
+                      Edit
+                    </button>
+
+                    <button
+                      type="button"
+                      class="btn btn-sm btn-outline-danger"
+                      [disabled]="deleting()"
+                      (click)="deleteAttachment(item)">
+                      Delete
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="7" class="empty-state">
+                  No GST attachments found.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredAttachments().length }}
+      of {{ totalAttachments() }} attachments
+    </div>
+
+  </div>
+
+</section>
+
+@if (dialogOpen()) {
+
+  <app-gst-attachments-dialog
+    [attachment]="selectedAttachment()"
+    (closed)="closeDialog()"
+    (saved)="onSaved()" />
+
+}

@@ -14,6 +14,7 @@ using ArthaNiti.Application.TenantRolePermissions.Interfaces;
 using ArthaNiti.Application.TenantSettings.Interfaces;
 using ArthaNiti.Application.TenantUserRoles.Interfaces;
 using ArthaNiti.Application.TenantUsers.Interfaces;
+using ArthaNiti.Domain.Entities;
 using ArthaNiti.Infrastructure.Identity;
 using ArthaNiti.Infrastructure.Persistence;
 using ArthaNiti.Infrastructure.Services;
@@ -186,7 +187,7 @@ public static class DependencyInjection
         services.AddScoped<IClientGSTRegistrationService, ClientGSTRegistrationService>();
         services.AddScoped<IClientGSTLocationService, ClientGSTLocationService>();
         services.AddScoped<IGSTImportService, GSTImportService>();
-
+        services.AddScoped<IGSTAttachmentService, GSTAttachmentService>();
         services.AddScoped<IGSTImportLineService, GSTImportLineService>();
         services.AddScoped<IGSTTransactionService, GSTTransactionService>();
         services.AddScoped<ITaxRateService, TaxRateService>();

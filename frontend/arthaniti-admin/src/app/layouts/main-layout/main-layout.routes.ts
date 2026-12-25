@@ -262,6 +262,14 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/gst-Importline/gst-Importline.routes')
                 .then(m => m.GSTImportLineComponent_ROUTES),
           },
+          // GST ATTACHMENTS
+          {
+            path: 'gst-attachments',
+            canActivate: [adminGuard],
+            loadChildren: () =>
+              
+              import('../../features/gst-attachment/gst-attachment.routes').then(m => m.GSTAttachmentComponent_ROUTES)
+          },
         ],
       },
 

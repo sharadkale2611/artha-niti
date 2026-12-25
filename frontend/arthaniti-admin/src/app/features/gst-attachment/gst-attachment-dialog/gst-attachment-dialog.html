@@ -1,0 +1,278 @@
+
+<div class="dialog-overlay">
+
+  <section
+    class="dialog-container"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="gst-attachment-dialog-title">
+
+    <div class="dialog-header">
+
+      <div>
+        <h3 id="gst-attachment-dialog-title">
+          {{ isEdit ? 'Edit GST Attachment' : 'Upload GST Attachment' }}
+        </h3>
+
+        <p>Enter GST attachment information.</p>
+      </div>
+
+      <button
+        type="button"
+        class="close-button"
+        aria-label="Close dialog"
+        [disabled]="saving()"
+        (click)="close()">
+        &times;
+      </button>
+
+    </div>
+
+    <form
+      [formGroup]="form"
+      (ngSubmit)="save()">
+
+      <div class="dialog-body">
+
+        @if (error()) {
+          <div class="alert alert-danger">
+            {{ error() }}
+          </div>
+        }
+
+        <div class="form-grid">
+
+          <!-- Client -->
+          <div class="form-group">
+
+            <label for="clientId">
+              Client <span>*</span>
+            </label>
+
+            <select
+              id="clientId"
+              class="form-select"
+              formControlName="clientId">
+
+              <option [ngValue]="null" disabled>
+                {{ loadingClients() ? 'Loading clients...' : 'Select Client' }}
+              </option>
+
+              @for (client of clients(); track client.id) {
+                <option [ngValue]="client.id">
+                  {{ client.fileNo }} - {{ client.name }}
+                </option>
+              }
+
+            </select>
+
+            @if (clientError()) {
+              <small class="validation-error">
+                {{ clientError() }}
+              </small>
+            }
+
+            @if (
+              form.controls.clientId.touched &&
+              form.controls.clientId.invalid
+            ) {
+              <small class="validation-error">
+                Please select a client.
+              </small>
+            }
+
+          </div>
+
+          <!-- Reference Type -->
+          <div class="form-group">
+
+            <label for="referenceType">
+              Reference Type <span>*</span>
+            </label>
+
+            <select
+              id="referenceType"
+              class="form-select"
+              formControlName="referenceType">
+
+              <option value="">
+                Select Reference Type
+              </option>
+
+              @for (
+                type of referenceTypes;
+                track type
+              ) {
+
+                <option [value]="type">
+                  {{ type }}
+                </option>
+
+              }
+
+            </select>
+
+            @if (
+              form.controls.referenceType.touched &&
+              form.controls.referenceType.invalid
+            ) {
+              <small class="validation-error">
+                Reference type is required.
+              </small>
+            }
+
+          </div>
+
+          <!-- Reference ID -->
+          <div class="form-group">
+
+            <label for="referenceId">
+              Reference ID <span>*</span>
+            </label>
+
+            <input
+              id="referenceId"
+              type="number"
+              min="1"
+              class="form-control"
+              placeholder="Enter reference ID"
+              formControlName="referenceId" />
+
+            @if (
+              form.controls.referenceId.touched &&
+              form.controls.referenceId.invalid
+            ) {
+              <small class="validation-error">
+                Valid reference ID is required.
+              </small>
+            }
+
+          </div>
+
+          <!-- Document Type -->
+          <div class="form-group">
+
+            <label for="documentType">
+              Document Type <span>*</span>
+            </label>
+
+            <input
+              id="documentType"
+              type="text"
+              class="form-control"
+              placeholder="e.g. GST Certificate"
+              formControlName="documentType"
+              maxlength="100" />
+
+            @if (
+              form.controls.documentType.touched &&
+              form.controls.documentType.invalid
+            ) {
+              <small class="validation-error">
+                Document type is required.
+              </small>
+            }
+
+          </div>
+
+          <!-- File Upload -->
+          <div class="form-group full-width">
+
+            <label for="attachment">
+              Choose Attachment
+              @if (!isEdit) {
+                <span>*</span>
+              }
+            </label>
+
+            <div class="upload-box">
+
+              <input
+                id="attachment"
+                type="file"
+                class="form-control"
+                accept=".pdf,.jpg,.jpeg,.png,.doc,.docx,.xls,.xlsx"
+                (change)="onFileSelected($event)" />
+
+              @if (selectedFile(); as file) {
+
+                <div class="selected-file">
+                  {{ file.name }}
+                  — {{ (file.size / 1024) | number:'1.0-2' }} KB
+                </div>
+
+              } @else if (isEdit) {
+
+                <div class="helper-text">
+                  Existing file: {{ attachment?.fileName }}
+                </div>
+
+              } @else {
+
+                <small class="helper-text">
+                  Select a PDF, image or supported document.
+                </small>
+
+              }
+
+            </div>
+
+          </div>
+
+          <!-- Active Status -->
+          <div class="form-group">
+
+            <label>Active Status</label>
+
+            <div class="form-check form-switch">
+
+              <input
+                id="isActive"
+                type="checkbox"
+                class="form-check-input"
+                formControlName="isActive" />
+
+              <label
+                class="form-check-label"
+                for="isActive">
+                Active
+              </label>
+
+            </div>
+
+          </div>
+
+        </div>
+
+      </div>
+
+      <div class="dialog-footer">
+
+        <button
+          type="button"
+          class="btn btn-outline-secondary"
+          [disabled]="saving()"
+          (click)="close()">
+          Cancel
+        </button>
+
+        <button
+          type="submit"
+          class="btn btn-primary"
+          [disabled]="saving()">
+
+          @if (saving()) {
+            Saving...
+          } @else {
+            {{ isEdit ? 'Update Attachment' : 'Upload Attachment' }}
+          }
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </section>
+
+</div>
