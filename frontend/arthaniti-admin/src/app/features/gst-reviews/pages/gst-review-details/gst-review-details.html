@@ -1,0 +1,42 @@
+<div class="details-page">
+  <div class="breadcrumb"><span>⌂</span><a routerLink="/gst-reviews">GST Reviews</a><span>›</span><strong>Review Details</strong></div>
+  <div class="loading" *ngIf="loading">Loading review details...</div>
+  <div class="alert error" *ngIf="errorMessage">{{ errorMessage }}</div>
+
+  <section class="details-card" *ngIf="!loading && review">
+    <header class="details-header">
+      <div><span class="eyebrow">GST REVIEW</span><h1>Review #{{ review.gstReviewId }}</h1></div>
+      <div class="header-actions">
+        <span class="status-badge" [ngClass]="decisionClass()">{{ review.decision === 'ChangesRequested' ? 'Changes Requested' : review.decision }}</span>
+        <a class="back-button" routerLink="/gst-reviews">← Back to Reviews</a>
+      </div>
+    </header>
+
+    <div class="details-grid">
+      <article>
+        <h2>Client Information</h2>
+        <dl><div><dt>Client Name</dt><dd>{{ review.clientName || '—' }}</dd></div><div><dt>Client ID</dt><dd>{{ review.clientId }}</dd></div></dl>
+      </article>
+      <article>
+        <h2>GST Return Information</h2>
+        <dl><div><dt>GST Return</dt><dd>{{ review.gstReturn || '—' }}</dd></div><div><dt>Return Period</dt><dd>{{ review.returnPeriod || '—' }}</dd></div></dl>
+      </article>
+      <article>
+        <h2>Review Assignment</h2>
+        <dl><div><dt>Review Level</dt><dd>{{ review.reviewLevel }}</dd></div><div><dt>Reviewer</dt><dd>{{ review.reviewerName || 'Unassigned' }}</dd></div></dl>
+      </article>
+      <article>
+        <h2>Review Timeline</h2>
+        <dl><div><dt>Assigned Date</dt><dd>{{ review.assignedAt | date:'dd-MMM-yyyy, hh:mm a' }}</dd></div><div><dt>Due Date</dt><dd>{{ review.dueDate ? (review.dueDate | date:'dd-MMM-yyyy') : '—' }}</dd></div><div><dt>Reviewed Date</dt><dd>{{ review.reviewedAt ? (review.reviewedAt | date:'dd-MMM-yyyy, hh:mm a') : '—' }}</dd></div></dl>
+      </article>
+      <article class="wide">
+        <h2>Decision & Comments</h2>
+        <div class="comments">{{ review.comments || 'No comments provided.' }}</div>
+      </article>
+      <article class="wide">
+        <h2>Audit Information</h2>
+        <dl class="audit"><div><dt>Created At</dt><dd>{{ review.createdAt | date:'dd-MMM-yyyy, hh:mm a' }}</dd></div><div><dt>Created By</dt><dd>{{ review.createdBy || '—' }}</dd></div><div><dt>Updated At</dt><dd>{{ review.updatedAt ? (review.updatedAt | date:'dd-MMM-yyyy, hh:mm a') : '—' }}</dd></div><div><dt>Updated By</dt><dd>{{ review.updatedBy || '—' }}</dd></div></dl>
+      </article>
+    </div>
+  </section>
+</div>

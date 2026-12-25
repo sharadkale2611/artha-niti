@@ -238,6 +238,12 @@ export class MainLayout {
         route: '/gst-transactions',
         icon: 'bi-arrow-left-right',
       },
+      {
+        type: 'item',
+        text: 'GST Reviews',
+        route: '/gst-reviews',
+        icon: 'bi-check2-square',
+      },
     ],
   },
 

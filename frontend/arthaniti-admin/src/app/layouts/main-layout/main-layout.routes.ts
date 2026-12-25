@@ -255,6 +255,14 @@ export const MAIN_ROUTES: Routes = [
               import('../../features/gst-transactions/gst-transactions.routes')
                 .then(m => m.GST_TRANSACTIONS_ROUTES),
           },
+          // GST REVIEWS
+          {
+            path: 'gst-reviews',
+            canActivate: [adminGuard],
+            loadChildren: () =>
+              import('../../features/gst-reviews/gst-review.routes')
+                .then(m => m.GST_REVIEW_ROUTES),
+          },
 
           {
             path: 'gst-Importline',

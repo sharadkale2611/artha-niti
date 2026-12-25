@@ -1,0 +1,81 @@
+<div class="gst-page">
+  <div class="breadcrumb"><span>⌂</span><span>GST Management</span><span>›</span><strong>GST Reviews</strong></div>
+
+  <div class="page-header">
+    <div class="heading"><div class="heading-icon">✓</div><div><h1>GST Reviews</h1><p>Monitor, evaluate and approve GST return reviews</p></div></div>
+    <div class="header-actions">
+      <button type="button" class="btn-primary" (click)="openCreate()">＋ Add Review</button>
+      <button type="button" class="btn-outline" (click)="loadReviews()">↻ Refresh</button>
+    </div>
+  </div>
+
+  <div class="summary-grid">
+    <div class="summary-card"><span>Total Reviews</span><strong>{{ totalReviews }}</strong><small>All active reviews</small></div>
+    <div class="summary-card pending"><span>Pending Reviews</span><strong>{{ pendingReviews }}</strong><small>Awaiting decision</small></div>
+    <div class="summary-card approved"><span>Approved Reviews</span><strong>{{ approvedReviews }}</strong><small>Completed approvals</small></div>
+    <div class="summary-card rejected"><span>Rejected Reviews</span><strong>{{ rejectedReviews }}</strong><small>Rejected submissions</small></div>
+  </div>
+
+  <div class="alert success" *ngIf="successMessage"><span>{{ successMessage }}</span><button (click)="successMessage=''">×</button></div>
+  <div class="alert error" *ngIf="errorMessage"><span>{{ errorMessage }}</span><button (click)="errorMessage=''">×</button></div>
+
+  <div class="filter-card">
+    <div class="search-box"><span>⌕</span><input [(ngModel)]="searchText" (ngModelChange)="onFilterChange()" placeholder="Search client, return, reviewer..." /></div>
+    <select [(ngModel)]="decisionFilter" (ngModelChange)="onFilterChange()">
+      <option value="All">Decision: All</option><option value="Pending">Pending</option><option value="Approved">Approved</option>
+      <option value="Rejected">Rejected</option><option value="ChangesRequested">Changes Requested</option>
+    </select>
+    <select [(ngModel)]="levelFilter" (ngModelChange)="onFilterChange()">
+      <option value="All">Review Level: All</option><option value="Self">Self</option><option value="FirstLevel">First Level</option>
+      <option value="SecondLevel">Second Level</option><option value="Final">Final</option>
+    </select>
+    <select [(ngModel)]="clientFilter" (ngModelChange)="onFilterChange()">
+      <option value="All">Client: All</option><option *ngFor="let client of clientOptions" [value]="client">{{ client }}</option>
+    </select>
+    <select [(ngModel)]="sortField" (ngModelChange)="onFilterChange()">
+      <option value="assignedAt">Sort: Assigned Date</option><option value="dueDate">Sort: Due Date</option><option value="clientName">Sort: Client Name</option>
+    </select>
+    <button type="button" class="clear-filter" (click)="clearFilters()">Clear Filters</button>
+  </div>
+
+  <div class="table-card">
+    <div class="loading" *ngIf="loading">Loading GST reviews...</div>
+    <div class="table-responsive" *ngIf="!loading">
+      <table>
+        <thead><tr>
+          <th (click)="toggleSort('clientName')">Client Name</th><th>GST Return</th><th>Return Period</th>
+          <th>Review Level</th><th>Reviewer</th><th>Decision</th>
+          <th (click)="toggleSort('assignedAt')">Assigned Date</th><th (click)="toggleSort('dueDate')">Due Date</th>
+          <th>Reviewed Date</th><th class="action-heading">Actions</th>
+        </tr></thead>
+        <tbody>
+          <tr *ngFor="let item of paginatedReviews; trackBy: trackByReviewId">
+            <td><strong>{{ item.clientName || '—' }}</strong></td>
+            <td>{{ item.gstReturn || 'Return #' + item.gstReturnId }}</td>
+            <td>{{ item.returnPeriod || '—' }}</td>
+            <td><span class="level-badge">{{ item.reviewLevel }}</span></td>
+            <td>{{ item.reviewerName || 'Unassigned' }}</td>
+            <td><span class="status-badge" [ngClass]="decisionClass(item.decision)">{{ item.decision === 'ChangesRequested' ? 'Changes Requested' : item.decision }}</span></td>
+            <td>{{ item.assignedAt | date:'dd-MMM-yyyy' }}</td>
+            <td>{{ item.dueDate ? (item.dueDate | date:'dd-MMM-yyyy') : '—' }}</td>
+            <td>{{ item.reviewedAt ? (item.reviewedAt | date:'dd-MMM-yyyy') : '—' }}</td>
+            <td><div class="action-buttons">
+              <button title="View Details" (click)="openDetails(item)">◎</button>
+              <button title="Edit" (click)="openEdit(item)">✎</button>
+              <button title="Delete" [disabled]="pendingActions.has(item.gstReviewId)" (click)="deleteReview(item)">⌫</button>
+            </div></td>
+          </tr>
+          <tr *ngIf="filteredReviews.length === 0"><td colspan="10" class="empty-state">No GST reviews found.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="pagination" *ngIf="!loading">
+      <span>Showing {{ filteredReviews.length === 0 ? 0 : ((currentPage-1)*pageSize+1) }} - {{ Math.min(currentPage*pageSize, filteredReviews.length) }} of {{ filteredReviews.length }} entries</span>
+      <div class="pagination-actions"><button [disabled]="currentPage===1" (click)="previousPage()">Previous</button><span>{{ currentPage }}</span><button [disabled]="currentPage>=totalPages" (click)="nextPage()">Next</button></div>
+      <select [(ngModel)]="pageSize" (ngModelChange)="onPageSizeChange()"><option [ngValue]="10">10 / page</option><option [ngValue]="25">25 / page</option><option [ngValue]="50">50 / page</option></select>
+    </div>
+  </div>
+</div>
+
+<app-gst-review-dialog *ngIf="showDialog" [mode]="dialogMode" [review]="selectedReview"
+  [isSaving]="saving" [saveErrorMessage]="dialogErrorMessage" (save)="saveReview($event)" (close)="closeDialog()" />

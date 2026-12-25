@@ -1,0 +1,99 @@
+<div class="dialog-backdrop" (mousedown)="closeDialog()">
+  <section class="dialog-card" role="dialog" aria-modal="true" (mousedown)="$event.stopPropagation()">
+    <header class="dialog-header">
+      <div>
+        <span class="eyebrow">GST COMPLIANCE</span>
+        <h2>{{ mode === 'edit' ? 'Edit GST Review' : 'Add GST Review' }}</h2>
+      </div>
+      <button type="button" class="icon-close" (click)="closeDialog()" [disabled]="isSaving">×</button>
+    </header>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" class="dialog-form">
+      <div class="form-grid">
+        <label>
+          <span>Client <b>*</b></span>
+          <select formControlName="clientId">
+            <option [ngValue]="null">Select client</option>
+            <option *ngFor="let client of clients" [ngValue]="client.id">{{ client.name }}</option>
+          </select>
+        </label>
+
+        <label>
+          <span>GST Return <b>*</b></span>
+          <select formControlName="gstReturnId">
+            <option [ngValue]="null">Select GST return</option>
+            <option *ngFor="let item of gstReturns" [ngValue]="item.gstTransactionId">
+              {{ item.transactionNumber }} · {{ item.transactionDate | date:'MMM yyyy' }}
+            </option>
+          </select>
+        </label>
+
+        <label>
+          <span>Review Level <b>*</b></span>
+          <select formControlName="reviewLevel">
+            <option value="Self">Self</option>
+            <option value="FirstLevel">First Level</option>
+            <option value="SecondLevel">Second Level</option>
+            <option value="Final">Final</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Reviewer</span>
+          <select formControlName="reviewerId">
+            <option [ngValue]="null">Select reviewer</option>
+            <option *ngFor="let person of staff" [ngValue]="person.staffId">
+              {{ person.firstName }} {{ person.lastName }}
+            </option>
+          </select>
+        </label>
+
+        <label>
+          <span>Decision <b>*</b></span>
+          <select formControlName="decision">
+            <option value="Pending">Pending</option>
+            <option value="Approved">Approved</option>
+            <option value="Rejected">Rejected</option>
+            <option value="ChangesRequested">Changes Requested</option>
+          </select>
+        </label>
+
+        <label>
+          <span>Assigned At <b>*</b></span>
+          <input type="datetime-local" formControlName="assignedAt" />
+        </label>
+
+        <label>
+          <span>Due Date</span>
+          <input type="date" formControlName="dueDate" />
+        </label>
+
+        <label>
+          <span>Reviewed At</span>
+          <input type="datetime-local" formControlName="reviewedAt" />
+        </label>
+
+        <label class="wide">
+          <span>Comments</span>
+          <textarea rows="4" maxlength="1000" formControlName="comments"
+            placeholder="Enter review observations or instructions"></textarea>
+        </label>
+      </div>
+
+      <div class="alert error" *ngIf="saveErrorMessage">{{ saveErrorMessage }}</div>
+
+      <footer class="dialog-footer">
+        <label class="active-check">
+          <input type="checkbox" formControlName="isActive" />
+          Active review
+        </label>
+        <div>
+          <button type="button" class="btn-secondary" (click)="closeDialog()" [disabled]="isSaving">Cancel</button>
+          <button type="submit" class="btn-primary" [disabled]="isSaving">
+            {{ isSaving ? 'Saving...' : (mode === 'edit' ? 'Update Review' : 'Create Review') }}
+          </button>
+        </div>
+      </footer>
+    </form>
+  </section>
+</div>
