@@ -17,6 +17,9 @@ namespace ArthaNiti.Application.DTOs
 
         public string RegistrationType { get; set; } = string.Empty;
         public DateTime? RegistrationDate { get; set; }
+        public string? AuthorizedSignatoryName { get; set; }
+
+        public string? AuthorizedSignatoryPAN { get; set; }
 
         public int StateId { get; set; }
 

@@ -7,7 +7,7 @@ namespace ArthaNiti.Application.DTOs.GSTChallan
     public class GSTChallanUpdateDto
     {
         [Required]
-        public int ClientId { get; set; }
+        public long Id { get; set; }
 
         [Required]
         public int GSTRegistrationId { get; set; }
@@ -61,7 +61,6 @@ namespace ArthaNiti.Application.DTOs.GSTChallan
         [MaxLength(30)]
         public string PaymentStatus { get; set; } = "Pending";
 
-        [MaxLength(500)]
         public IFormFile? ReceiptFile { get; set; }
 
         public bool IsActive { get; set; }

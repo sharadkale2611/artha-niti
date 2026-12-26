@@ -1,11 +1,10 @@
-
 IF OBJECT_ID('dbo.GSTChallans', 'U') IS NULL
 BEGIN
     CREATE TABLE dbo.GSTChallans
     (
         GSTChallanId INT IDENTITY(1,1) PRIMARY KEY,
         TenantId INT NOT NULL,
-        ClientId INT NOT NULL,
+        Id BIGINT NOT NULL,
         GSTRegistrationId INT NOT NULL,
         GSTReturnId INT NULL,
         ChallanNumber VARCHAR(100) NULL,

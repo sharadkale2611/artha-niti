@@ -1,10 +1,16 @@
-﻿using ArthaNiti.Application.DTOs.GSTChallan;
+﻿
+using ArthaNiti.Application.DTOs;
+using ArthaNiti.Application.DTOs.GSTChallan;
 using ArthaNiti.Application.Interfaces;
 
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -16,15 +22,17 @@ namespace ArthaNiti.Api.Controllers
     public class GSTChallansController : ControllerBase
     {
         private readonly IGSTChallanService _gstChallanService;
-        private readonly ILogger _logger;
+        private readonly ILogger<GSTChallansController> _logger;
+
         public GSTChallansController(
-            IGSTChallanService gstChallanService, ILogger<GSTChallansController> logger)
+            IGSTChallanService gstChallanService,
+            ILogger<GSTChallansController> logger)
         {
             _gstChallanService = gstChallanService;
             _logger = logger;
         }
 
-        // GET: api/GSTChallans
+        // GET ALL
         [HttpGet]
         public async Task<IActionResult> GetAll(
             CancellationToken cancellationToken)
@@ -34,33 +42,30 @@ namespace ArthaNiti.Api.Controllers
                 var result = await _gstChallanService.GetAllAsync(
                     cancellationToken);
 
-                return Ok(new
+                return Ok(new ApiResponse<IEnumerable<GSTChallanResponseDto>>
                 {
-                    success = true,
-                    message = "GST Challans retrieved successfully.",
-                    data = result
+                    Success = true,
+                    Message = "GST Challans retrieved successfully.",
+                    Data = result,
+                    Errors = new List<string>()
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
-                return Unauthorized(new
-                {
-                    success = false,
-                    message = ex.Message
-                });
+                return Unauthorized(ErrorResponse<IEnumerable<GSTChallanResponseDto>>(
+                    "Unauthorized."));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving GST Challans.",
-                    errors = ex.Message
-                });
+                _logger.LogError(ex, "Error retrieving GST Challans.");
+
+                return StatusCode(500,
+                    ErrorResponse<IEnumerable<GSTChallanResponseDto>>(
+                        "An error occurred while retrieving GST Challans."));
             }
         }
 
-        // GET: api/GSTChallans/1
+        // GET BY ID
         [HttpGet("{id:int}")]
         public async Task<IActionResult> GetById(
             int id,
@@ -68,117 +73,138 @@ namespace ArthaNiti.Api.Controllers
         {
             try
             {
+                if (id <= 0)
+                    return BadRequest(
+                        ErrorResponse<GSTChallanResponseDto>(
+                            "GST Challan ID must be greater than zero."));
+
                 var result = await _gstChallanService.GetByIdAsync(
-                    id,
-                    cancellationToken);
+                    id, cancellationToken);
 
                 if (result == null)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "GST Challan not found."
-                    });
-                }
+                    return NotFound(
+                        ErrorResponse<GSTChallanResponseDto>(
+                            "GST Challan not found."));
 
-                return Ok(new
+                return Ok(new ApiResponse<GSTChallanResponseDto>
                 {
-                    success = true,
-                    message = "GST Challan retrieved successfully.",
-                    data = result
+                    Success = true,
+                    Message = "GST Challan retrieved successfully.",
+                    Data = result,
+                    Errors = new List<string>()
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
-                return Unauthorized(new
-                {
-                    success = false,
-                    message = ex.Message
-                });
+                return Unauthorized(
+                    ErrorResponse<GSTChallanResponseDto>("Unauthorized."));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error retrieving GST Challan.",
-                    errors = ex.Message
-                });
+                _logger.LogError(ex,
+                    "Error retrieving GST Challan ID {Id}.", id);
+
+                return StatusCode(500,
+                    ErrorResponse<GSTChallanResponseDto>(
+                        "An error occurred while retrieving GST Challan."));
             }
         }
 
-        // POST: api/GSTChallans
+        // CREATE
         [HttpPost]
         [Consumes("multipart/form-data")]
+        [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Create(
             [FromForm] GSTChallanCreateDto dto,
             CancellationToken cancellationToken)
         {
             try
             {
-                var result = await _gstChallanService.CreateAsync(
-                    dto,
-                    cancellationToken);
+                if (dto == null)
+                    return BadRequest(
+                        ErrorResponse<GSTChallanResponseDto>(
+                            "Please provide GST Challan details."));
 
-                return CreatedAtAction(
-                    nameof(GetById),
-                    new { id = result.GSTChallanId },
-                    new
-                    {
-                        success = true,
-                        message = "GST Challan created successfully.",
-                        data = result
-                    });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new
+                if (!ModelState.IsValid)
                 {
-                    success = false,
-                    message = ex.Message
-                });
+                    var errors = ModelState
+                        .SelectMany(x => x.Value!.Errors)
+                        .Select(x => string.IsNullOrWhiteSpace(x.ErrorMessage)
+                            ? "A validation error occurred."
+                            : x.ErrorMessage)
+                        .ToList();
+
+                    return BadRequest(new ApiResponse<GSTChallanResponseDto>
+                    {
+                        Success = false,
+                        Message = "Validation failed.",
+                        Data = null,
+                        Errors = errors
+                    });
+                }
+
+                var result = await _gstChallanService.CreateAsync(
+                    dto, cancellationToken);
+
+                return StatusCode(201,
+                    new ApiResponse<GSTChallanResponseDto>
+                    {
+                        Success = true,
+                        Message = "GST Challan created successfully.",
+                        Data = result,
+                        Errors = new List<string>()
+                    });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new
-                {
-                    success = false,
-                    message = ex.Message
-                });
+                _logger.LogWarning(ex,
+                    "GST Challan validation failed.");
+
+                return BadRequest(
+                    ErrorResponse<GSTChallanResponseDto>(ex.Message));
             }
-            //catch (Exception ex)
-            //{
-            //    return StatusCode(500, new
-            //    {
-            //        success = false,
-            //        message = "Error creating GST Challan.",
-            //        errors = ex.Message
-            //    });
-            //}
+            catch (UnauthorizedAccessException ex)
+            {
+                _logger.LogWarning(ex,
+                    "Unauthorized GST Challan creation.");
+
+                return Unauthorized(
+                    ErrorResponse<GSTChallanResponseDto>(ex.Message));
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex,
+                    "Database error while creating GST Challan.");
+
+                return StatusCode(500,
+                    new ApiResponse<GSTChallanResponseDto>
+                    {
+                        Success = false,
+                        Message = "Database error while creating GST Challan.",
+                        Data = null,
+                        Errors = GetExceptionMessages(ex)
+                    });
+            }
             catch (Exception ex)
             {
-                _logger.LogError(
-                    ex,
-                    "GST Challan Create Failed. Inner Exception: {InnerException}",
-                    ex.InnerException?.Message
-                );
+                _logger.LogError(ex,
+                    "Unexpected error while creating GST Challan.");
 
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "GST Challan creation failed.",
-                    errors = new[]
+                return StatusCode(500,
+                    new ApiResponse<GSTChallanResponseDto>
                     {
-            ex.Message,
-            ex.InnerException?.Message
-        }
-                });
+                        Success = false,
+                        Message = "GST Challan creation failed.",
+                        Data = null,
+                        Errors = GetExceptionMessages(ex)
+                    });
             }
         }
 
-        // PUT: api/GSTChallans/1
+        // UPDATE
         [HttpPut("{id:int}")]
         [Consumes("multipart/form-data")]
+        [RequestSizeLimit(11 * 1024 * 1024)]
         public async Task<IActionResult> Update(
             int id,
             [FromForm] GSTChallanUpdateDto dto,
@@ -186,55 +212,91 @@ namespace ArthaNiti.Api.Controllers
         {
             try
             {
-                var result = await _gstChallanService.UpdateAsync(
-                    id,
-                    dto,
-                    cancellationToken);
+                if (id <= 0)
+                    return BadRequest(
+                        ErrorResponse<GSTChallanResponseDto>(
+                            "GST Challan ID must be greater than zero."));
 
-                if (result == null)
+                if (dto == null)
+                    return BadRequest(
+                        ErrorResponse<GSTChallanResponseDto>(
+                            "Request body cannot be null."));
+
+                if (!ModelState.IsValid)
                 {
-                    return NotFound(new
+                    var errors = ModelState.Values
+                        .SelectMany(v => v.Errors)
+                        .Select(e => string.IsNullOrWhiteSpace(e.ErrorMessage)
+                            ? "A validation error occurred."
+                            : e.ErrorMessage)
+                        .ToList();
+
+                    return BadRequest(new ApiResponse<GSTChallanResponseDto>
                     {
-                        success = false,
-                        message = "GST Challan not found."
+                        Success = false,
+                        Message = "Validation failed.",
+                        Data = null,
+                        Errors = errors
                     });
                 }
 
-                return Ok(new
+                var result = await _gstChallanService.UpdateAsync(
+                    id, dto, cancellationToken);
+
+                if (result == null)
+                    return NotFound(
+                        ErrorResponse<GSTChallanResponseDto>(
+                            "GST Challan not found."));
+
+                return Ok(new ApiResponse<GSTChallanResponseDto>
                 {
-                    success = true,
-                    message = "GST Challan updated successfully.",
-                    data = result
-                });
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(new
-                {
-                    success = false,
-                    message = ex.Message
+                    Success = true,
+                    Message = "GST Challan updated successfully.",
+                    Data = result,
+                    Errors = new List<string>()
                 });
             }
             catch (InvalidOperationException ex)
             {
-                return BadRequest(new
-                {
-                    success = false,
-                    message = ex.Message
-                });
+                return BadRequest(
+                    ErrorResponse<GSTChallanResponseDto>(ex.Message));
+            }
+            catch (UnauthorizedAccessException ex)
+            {
+                return Unauthorized(
+                    ErrorResponse<GSTChallanResponseDto>(ex.Message));
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(ex,
+                    "Database error updating GST Challan ID {Id}.", id);
+
+                return StatusCode(500,
+                    new ApiResponse<GSTChallanResponseDto>
+                    {
+                        Success = false,
+                        Message = "Database error while updating GST Challan.",
+                        Data = null,
+                        Errors = GetExceptionMessages(ex)
+                    });
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error updating GST Challan.",
-                    errors = ex.Message
-                });
+                _logger.LogError(ex,
+                    "Error updating GST Challan ID {Id}.", id);
+
+                return StatusCode(500,
+                    new ApiResponse<GSTChallanResponseDto>
+                    {
+                        Success = false,
+                        Message = "GST Challan update failed.",
+                        Data = null,
+                        Errors = GetExceptionMessages(ex)
+                    });
             }
         }
 
-        // DELETE: api/GSTChallans/1
+        // DELETE
         [HttpDelete("{id:int}")]
         public async Task<IActionResult> Delete(
             int id,
@@ -242,42 +304,69 @@ namespace ArthaNiti.Api.Controllers
         {
             try
             {
-                bool deleted = await _gstChallanService.DeleteAsync(
-                    id,
-                    cancellationToken);
+                if (id <= 0)
+                    return BadRequest(ErrorResponse<bool>(
+                        "GST Challan ID must be greater than zero.", false));
+
+                var deleted = await _gstChallanService.DeleteAsync(
+                    id, cancellationToken);
 
                 if (!deleted)
-                {
-                    return NotFound(new
-                    {
-                        success = false,
-                        message = "GST Challan not found."
-                    });
-                }
+                    return NotFound(ErrorResponse<bool>(
+                        "GST Challan not found.", false));
 
-                return Ok(new
+                return Ok(new ApiResponse<bool>
                 {
-                    success = true,
-                    message = "GST Challan deleted successfully."
+                    Success = true,
+                    Message = "GST Challan deleted successfully.",
+                    Data = true,
+                    Errors = new List<string>()
                 });
             }
-            catch (UnauthorizedAccessException ex)
+            catch (UnauthorizedAccessException)
             {
-                return Unauthorized(new
-                {
-                    success = false,
-                    message = ex.Message
-                });
+                return Unauthorized(ErrorResponse<bool>(
+                    "Unauthorized.", false));
             }
             catch (Exception ex)
             {
-                return StatusCode(500, new
-                {
-                    success = false,
-                    message = "Error deleting GST Challan.",
-                    errors = ex.Message
-                });
+                _logger.LogError(ex,
+                    "Error deleting GST Challan ID {Id}.", id);
+
+                return StatusCode(500, ErrorResponse<bool>(
+                    "An error occurred while deleting GST Challan.", false));
             }
+        }
+
+        // COMMON ERROR RESPONSE
+        private static ApiResponse<T> ErrorResponse<T>(
+            string message,
+            T? data = default)
+        {
+            return new ApiResponse<T>
+            {
+                Success = false,
+                Message = message,
+                Data = data,
+                Errors = new List<string> { message }
+            };
+        }
+
+        // COMPLETE EXCEPTION DETAILS
+        private static List<string> GetExceptionMessages(Exception ex)
+        {
+            var messages = new List<string>();
+            Exception? current = ex;
+
+            while (current != null)
+            {
+                messages.Add(
+                    $"{current.GetType().Name}: {current.Message}");
+
+                current = current.InnerException;
+            }
+
+            return messages;
         }
     }
 }

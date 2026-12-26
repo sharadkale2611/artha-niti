@@ -1,0 +1,137 @@
+<div class="main-content">
+  @if (error()) {
+    <div class="page-error" role="alert">
+      <i class="bi bi-exclamation-circle"></i>
+      <span>{{ error() }}</span>
+      <button type="button" aria-label="Close error" (click)="error.set('')">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+  }
+
+  <section class="page-heading">
+    <div>
+      <h1>GST Registrations</h1>
+      <p>Manage multiple GST registrations and compliance entities</p>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="primary-btn" (click)="open('add')">
+        <i class="bi bi-plus-lg"></i> Add GST Registration
+      </button>
+      <button type="button" class="outline-btn" (click)="exportCsv()" [disabled]="filtered().length === 0">
+        <i class="bi bi-download"></i> Export
+      </button>
+      <button type="button" class="outline-btn" (click)="load()" [disabled]="loading()">
+        <i class="bi bi-arrow-clockwise"></i> Refresh
+      </button>
+    </div>
+  </section>
+
+  <section class="stats-grid">
+    <article class="stat-card">
+      <div class="stat-label">Total Registrations</div>
+      <strong>{{ records().length | number:'2.0' }}</strong>
+      <small>Active: {{ activeCount() }} &nbsp; | &nbsp; Inactive: {{ inactiveCount() }}</small>
+    </article>
+    <article class="stat-card">
+      <div class="stat-label">Primary GSTIN</div>
+      <strong class="gstin-summary">{{ primaryRecord()?.gstin || '—' }}</strong>
+      <small>{{ primaryRecord()?.stateName || 'No primary registration' }}</small>
+    </article>
+    <article class="stat-card">
+      <div class="stat-label">Regular Scheme</div>
+      <strong>{{ regularCount() }}</strong>
+      <small>Regular GST registrations</small>
+    </article>
+    <article class="stat-card">
+      <div class="stat-label">Composition Scheme</div>
+      <strong>{{ compositionCount() }}</strong>
+      <small>Composition GST registrations</small>
+    </article>
+  </section>
+
+  <section class="toolbar">
+    <div class="search-box">
+      <i class="bi bi-search"></i>
+      <input type="text" [ngModel]="search()" (ngModelChange)="search.set($event)"
+        placeholder="Search GSTIN, Legal Name, Trade Name..." aria-label="Search GST registrations">
+    </div>
+    <select [ngModel]="stateFilter()" (ngModelChange)="stateFilter.set($event)">
+      <option value="">All States</option>
+      @for (state of states(); track state) { <option [value]="state">{{ state }}</option> }
+    </select>
+    <select [ngModel]="typeFilter()" (ngModelChange)="typeFilter.set($event)">
+      <option value="">All Registration Types</option>
+      <option value="Regular">Regular</option>
+      <option value="Composition">Composition</option>
+    </select>
+    <select [ngModel]="statusFilter()" (ngModelChange)="statusFilter.set($event)">
+      <option value="">All Statuses</option>
+      <option value="Active">Active</option>
+      <option value="Inactive">Inactive</option>
+    </select>
+    <button type="button" class="link-btn" (click)="clearFilters()">Clear Filters</button>
+    <span class="toolbar-spacer"></span>
+  </section>
+
+  <section class="table-card">
+    <header>GST Registrations</header>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>GSTIN</th>
+            <th>LEGAL NAME</th>
+            <th>TRADE NAME</th>
+            <th>REGISTRATION TYPE</th>
+            <th>STATE</th>
+            <th>REGISTRATION DATE</th>
+            <th>PRIMARY REGISTRATION</th>
+            <th>STATUS</th>
+            <th>ACTIONS</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (record of filtered(); track record.gstRegistrationId) {
+            <tr>
+              <td class="gstin">{{ record.gstin }}</td>
+              <td>{{ record.legalName }}</td>
+              <td>{{ record.tradeName || '—' }}</td>
+              <td>{{ record.registrationType }}</td>
+              <td>{{ record.stateName || '—' }}</td>
+              <td>{{ record.registrationDate ? (record.registrationDate | date:'dd MMM yyyy') : '—' }}</td>
+              <td>
+                @if (record.isPrimary) { <span class="status primary">Primary</span> }
+                @else { <span>—</span> }
+              </td>
+              <td>
+                <span class="status" [class.inactive]="!record.isActive || record.isDeleted">
+                  {{ record.isActive && !record.isDeleted ? 'Active' : 'Inactive' }}
+                </span>
+              </td>
+              <td>
+                <div class="action-buttons">
+                  <button type="button" class="view-details-btn" (click)="view(record)">View Details</button>
+                  <button type="button" class="icon-btn" title="Edit" (click)="open('edit', record)">
+                    <i class="bi bi-pencil-square"></i>
+                  </button>
+                  <button type="button" class="more-btn" title="Delete" (click)="remove(record)">•••</button>
+                </div>
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td colspan="9" class="empty">
+                {{ loading() ? 'Loading GST registrations...' : 'No GST registrations found.' }}
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+    <footer class="table-footer">
+      <span>Showing {{ filtered().length }} of {{ records().length }} entries</span>
+      <span>Rows per page: 10</span>
+    </footer>
+  </section>
+</div>

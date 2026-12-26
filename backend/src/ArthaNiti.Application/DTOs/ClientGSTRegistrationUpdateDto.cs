@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using System.Text;
 
 namespace ArthaNiti.Application.DTOs
@@ -16,6 +17,14 @@ namespace ArthaNiti.Application.DTOs
         public string RegistrationType { get; set; } = string.Empty;
         public DateTime? RegistrationDate { get; set; }
 
+        [StringLength(200)]
+        public string? AuthorizedSignatoryName { get; set; }
+
+        [StringLength(10, MinimumLength = 10)]
+        public string? AuthorizedSignatoryPAN { get; set; }
+
+
+
         public int StateId { get; set; }
 
         public bool IsComposition { get; set; }
@@ -24,7 +33,7 @@ namespace ArthaNiti.Application.DTOs
         public string? FilingFrequency { get; set; }
 
         public bool IsPrimary { get; set; }
-
+        public bool IsActive { get; set; }
         public string Status { get; set; } = "Active";
     }
 }

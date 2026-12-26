@@ -3,6 +3,8 @@ BEGIN
     CREATE TABLE dbo.ClientGSTRegistrations
     (
         GSTRegistrationId INT IDENTITY(1,1) PRIMARY KEY,
+        AuthorizedSignatoryName VARCHAR(200) NULL,
+        AuthorizedSignatoryPAN VARCHAR(10) NULL,
         TenantId INT NOT NULL,
         ClientId INT NOT NULL,
         GSTIN VARCHAR(15) NOT NULL,

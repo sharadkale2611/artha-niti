@@ -8,7 +8,7 @@ namespace ArthaNiti.Domain.Entities
 
         public int TenantId { get; set; }
 
-        public int ClientId { get; set; }
+        public long Id { get; set; }
 
         public int GSTRegistrationId { get; set; }
 

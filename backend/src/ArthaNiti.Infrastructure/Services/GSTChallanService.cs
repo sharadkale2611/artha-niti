@@ -1,5 +1,4 @@
-﻿
-using ArthaNiti.Application.DTOs.GSTChallan;
+﻿using ArthaNiti.Application.DTOs.GSTChallan;
 using ArthaNiti.Application.Interfaces;
 using ArthaNiti.Domain.Entities;
 using ArthaNiti.Infrastructure.Persistence;
@@ -11,7 +10,6 @@ using Microsoft.Extensions.Logging;
 
 using System;
 using System.Collections.Generic;
-using System.Diagnostics;
 using System.IO;
 using System.Linq;
 using System.Security.Claims;
@@ -46,13 +44,19 @@ namespace ArthaNiti.Infrastructure.Services
             _logger = logger;
         }
 
-        // Current Tenant ID
+        // GET CURRENT TENANT ID
         private int GetTenantId()
         {
-            var tenantIdValue = _httpContextAccessor.HttpContext?
-                .User?.FindFirst("TenantId")?.Value;
+            var user = _httpContextAccessor.HttpContext?.User;
+            var tenantClaim = user?.FindFirst("TenantId")?.Value;
 
-            if (!int.TryParse(tenantIdValue, out int tenantId) ||
+            if (user?.Identity?.IsAuthenticated != true)
+            {
+                throw new UnauthorizedAccessException(
+                    "User is not authenticated.");
+            }
+
+            if (!int.TryParse(tenantClaim, out int tenantId) ||
                 tenantId <= 0)
             {
                 throw new UnauthorizedAccessException(
@@ -62,79 +66,178 @@ namespace ArthaNiti.Infrastructure.Services
             return tenantId;
         }
 
-        // Current User ID
+        // GET CURRENT USER ID
         private string? GetCurrentUserId()
         {
-            return _httpContextAccessor.HttpContext?
-                .User?.FindFirst(ClaimTypes.NameIdentifier)?.Value
-                ?? _httpContextAccessor.HttpContext?
-                .User?.FindFirst("sub")?.Value;
+            var user = _httpContextAccessor.HttpContext?.User;
+
+            return user?.FindFirst(ClaimTypes.NameIdentifier)?.Value
+                ?? user?.FindFirst("sub")?.Value;
         }
 
-        // Get All GST Challans
+        // GET WEB ROOT PATH
+        private string GetWebRootPath()
+        {
+            var webRoot = _environment.WebRootPath;
+
+            if (string.IsNullOrWhiteSpace(webRoot))
+            {
+                webRoot = Path.Combine(
+                    _environment.ContentRootPath,
+                    "wwwroot");
+            }
+
+            Directory.CreateDirectory(webRoot);
+
+            return Path.GetFullPath(webRoot);
+        }
+
+        // GET ALL GST CHALLANS
         public async Task<List<GSTChallanResponseDto>> GetAllAsync(
             CancellationToken cancellationToken = default)
         {
-            int tenantId = GetTenantId();
+            try
+            {
+                int tenantId = GetTenantId();
 
-            var challans = await _context.GSTChallans
-                .AsNoTracking()
-                .Where(x =>
-                    x.TenantId == tenantId &&
-                    !x.IsDeleted)
-                .OrderByDescending(x => x.GSTChallanId)
-                .ToListAsync(cancellationToken);
+                var entities = await _context.GSTChallans
+                    .AsNoTracking()
+                    .Where(x =>
+                        x.TenantId == tenantId &&
+                        !x.IsDeleted)
+                    .OrderByDescending(x => x.GSTChallanId)
+                    .ToListAsync(cancellationToken);
 
-            return challans
-                .Select(MapToResponse)
-                .ToList();
+                return entities.Select(MapToResponse).ToList();
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Error retrieving GST Challans.");
+                throw;
+            }
         }
 
-        // Get GST Challan By ID
+        // GET GST CHALLAN BY ID
         public async Task<GSTChallanResponseDto?> GetByIdAsync(
             int id,
             CancellationToken cancellationToken = default)
         {
-            int tenantId = GetTenantId();
+            try
+            {
+                if (id <= 0)
+                    throw new InvalidOperationException(
+                        "Invalid GST Challan ID.");
 
-            var challan = await _context.GSTChallans
-                .AsNoTracking()
-                .FirstOrDefaultAsync(x =>
-                    x.GSTChallanId == id &&
-                    x.TenantId == tenantId &&
-                    !x.IsDeleted,
-                    cancellationToken);
+                int tenantId = GetTenantId();
 
-            return challan == null
-                ? null
-                : MapToResponse(challan);
+                var entity = await _context.GSTChallans
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(
+                        x => x.GSTChallanId == id &&
+                             x.TenantId == tenantId &&
+                             !x.IsDeleted,
+                        cancellationToken);
+
+                return entity == null ? null : MapToResponse(entity);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error retrieving GST Challan. ID: {Id}",
+                    id);
+
+                throw;
+            }
         }
 
-        // Create GST Challan
+        // VALIDATE CLIENT, GST REGISTRATION AND GST RETURN
+        private async Task ValidateRelationshipsAsync(
+            int tenantId,
+            long clientId,
+            int registrationId,
+            int? returnId,
+            CancellationToken cancellationToken)
+        {
+            // CLIENT TABLE PRIMARY KEY IS Id (long)
+            bool clientExists = await _context.Clients
+                .AnyAsync(
+                    x => x.Id == clientId &&
+                         x.TenantId == tenantId &&
+                         !x.IsDeleted,
+                    cancellationToken);
+
+            if (!clientExists)
+            {
+                throw new InvalidOperationException(
+                    "Selected Client does not exist for this Tenant.");
+            }
+
+            // GST REGISTRATION VALIDATION
+            bool registrationExists =
+                await _context.ClientGSTRegistrations
+                    .AnyAsync(
+                        x => x.GSTRegistrationId == registrationId &&
+                             x.ClientId == clientId &&
+                             x.TenantId == tenantId &&
+                             !x.IsDeleted,
+                        cancellationToken);
+
+            if (!registrationExists)
+            {
+                throw new InvalidOperationException(
+                    "Selected GST Registration does not belong to this Client.");
+            }
+
+            // GST RETURN VALIDATION
+            if (returnId.HasValue)
+            {
+                bool returnExists = await _context.GSTReturns
+                    .AnyAsync(
+                        x => x.GSTReturnId == returnId.Value &&
+                             x.ClientId == clientId &&
+                             x.GSTRegistrationId == registrationId &&
+                             x.TenantId == tenantId &&
+                             !x.IsDeleted,
+                        cancellationToken);
+
+                if (!returnExists)
+                {
+                    throw new InvalidOperationException(
+                        "Selected GST Return does not match the Client and GST Registration.");
+                }
+            }
+        }
+
+        // CREATE GST CHALLAN
         public async Task<GSTChallanResponseDto> CreateAsync(
             GSTChallanCreateDto dto,
             CancellationToken cancellationToken = default)
         {
-            var stopwatch = Stopwatch.StartNew();
             string? newReceiptPath = null;
 
             try
             {
-                _logger.LogInformation(
-                    "GST Challan Create Started.");
-
                 if (dto == null)
+                {
                     throw new InvalidOperationException(
-                        "GST Challan data is required.");
+                        "GST Challan details are required.");
+                }
 
                 int tenantId = GetTenantId();
                 string? userId = GetCurrentUserId();
 
                 _logger.LogInformation(
-                    "GST Challan TenantId: {TenantId}, ClientId: {ClientId}, GSTRegistrationId: {GSTRegistrationId}",
+                    "Creating GST Challan. TenantId: {TenantId}, ClientId: {ClientId}, RegistrationId: {RegistrationId}, ReturnId: {ReturnId}",
                     tenantId,
-                    dto.ClientId,
-                    dto.GSTRegistrationId);
+                    dto.Id,
+                    dto.GSTRegistrationId,
+                    dto.GSTReturnId);
+
+                ValidateRequiredDetails(
+                    dto.Id,
+                    dto.GSTRegistrationId,
+                    dto.ChallanDate);
 
                 ValidateAmounts(
                     dto.IGSTAmount,
@@ -144,23 +247,25 @@ namespace ArthaNiti.Infrastructure.Services
                     dto.InterestAmount,
                     dto.LateFeeAmount);
 
-                ValidateRequiredDetails(
-                    dto.ClientId,
+                await ValidateRelationshipsAsync(
+                    tenantId,
+                    dto.Id,
                     dto.GSTRegistrationId,
-                    dto.ChallanDate);
+                    dto.GSTReturnId,
+                    cancellationToken);
 
-                cancellationToken.ThrowIfCancellationRequested();
-
-                var challan = new GSTChallan
+                var entity = new GSTChallan
                 {
                     TenantId = tenantId,
-                    ClientId = dto.ClientId,
+
+                    Id = dto.Id,
                     GSTRegistrationId = dto.GSTRegistrationId,
                     GSTReturnId = dto.GSTReturnId,
 
                     ChallanNumber = dto.ChallanNumber,
                     CPIN = dto.CPIN,
                     CIN = dto.CIN,
+
                     ChallanDate = dto.ChallanDate,
                     ReturnPeriod = dto.ReturnPeriod,
 
@@ -186,55 +291,53 @@ namespace ArthaNiti.Infrastructure.Services
                     PaymentStatus = string.IsNullOrWhiteSpace(
                         dto.PaymentStatus)
                         ? "Pending"
-                        : dto.PaymentStatus,
+                        : dto.PaymentStatus.Trim(),
 
                     IsActive = dto.IsActive,
                     IsDeleted = false,
+
                     CreatedAt = DateTime.UtcNow,
                     CreatedBy = userId
                 };
 
-                // Receipt upload
-                if (dto.ReceiptFile != null)
+                // OPTIONAL RECEIPT FILE
+                if (dto.ReceiptFile != null &&
+                    dto.ReceiptFile.Length > 0)
                 {
-                    _logger.LogInformation(
-                        "GST Challan receipt upload started.");
-
                     newReceiptPath = await SaveReceiptAsync(
                         dto.ReceiptFile,
                         cancellationToken);
 
-                    challan.ReceiptPath = newReceiptPath;
-
-                    _logger.LogInformation(
-                        "GST Challan receipt upload completed.");
+                    entity.ReceiptPath = newReceiptPath;
                 }
 
-                cancellationToken.ThrowIfCancellationRequested();
-
-                _logger.LogInformation(
-                    "Adding GST Challan entity to DbContext.");
-
-                _context.GSTChallans.Add(challan);
-
-                _logger.LogInformation(
-                    "GST Challan SaveChangesAsync started.");
+                _context.GSTChallans.Add(entity);
 
                 await _context.SaveChangesAsync(cancellationToken);
 
                 _logger.LogInformation(
-                    "GST Challan saved successfully. ID: {GSTChallanId}. Time: {Elapsed} ms",
-                    challan.GSTChallanId,
-                    stopwatch.ElapsedMilliseconds);
+                    "GST Challan created successfully. GSTChallanId: {Id}",
+                    entity.GSTChallanId);
 
-                return MapToResponse(challan);
+                return MapToResponse(entity);
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Database error while creating GST Challan. Inner error: {InnerMessage}",
+                    ex.InnerException?.Message);
+
+                if (!string.IsNullOrWhiteSpace(newReceiptPath))
+                    DeleteReceiptFileSafely(newReceiptPath);
+
+                throw;
             }
             catch (Exception ex)
             {
                 _logger.LogError(
                     ex,
-                    "GST Challan Create failed after {Elapsed} ms.",
-                    stopwatch.ElapsedMilliseconds);
+                    "GST Challan creation failed.");
 
                 if (!string.IsNullOrWhiteSpace(newReceiptPath))
                     DeleteReceiptFileSafely(newReceiptPath);
@@ -243,45 +346,42 @@ namespace ArthaNiti.Infrastructure.Services
             }
         }
 
-        // Update GST Challan
+        // UPDATE GST CHALLAN
         public async Task<GSTChallanResponseDto?> UpdateAsync(
             int id,
             GSTChallanUpdateDto dto,
             CancellationToken cancellationToken = default)
         {
-            var stopwatch = Stopwatch.StartNew();
-
-            string? oldReceiptPath = null;
             string? newReceiptPath = null;
+            string? oldReceiptPath = null;
 
             try
             {
-                _logger.LogInformation(
-                    "GST Challan Update Started. ID: {Id}",
-                    id);
+                if (id <= 0)
+                    throw new InvalidOperationException(
+                        "Invalid GST Challan ID.");
 
                 if (dto == null)
                     throw new InvalidOperationException(
-                        "GST Challan data is required.");
+                        "GST Challan details are required.");
 
                 int tenantId = GetTenantId();
                 string? userId = GetCurrentUserId();
 
-                var challan = await _context.GSTChallans
-                    .FirstOrDefaultAsync(x =>
-                        x.GSTChallanId == id &&
-                        x.TenantId == tenantId &&
-                        !x.IsDeleted,
+                var entity = await _context.GSTChallans
+                    .FirstOrDefaultAsync(
+                        x => x.GSTChallanId == id &&
+                             x.TenantId == tenantId &&
+                             !x.IsDeleted,
                         cancellationToken);
 
-                if (challan == null)
-                {
-                    _logger.LogWarning(
-                        "GST Challan not found. ID: {Id}",
-                        id);
-
+                if (entity == null)
                     return null;
-                }
+
+                ValidateRequiredDetails(
+                    dto.Id,
+                    dto.GSTRegistrationId,
+                    dto.ChallanDate);
 
                 ValidateAmounts(
                     dto.IGSTAmount,
@@ -291,42 +391,43 @@ namespace ArthaNiti.Infrastructure.Services
                     dto.InterestAmount,
                     dto.LateFeeAmount);
 
-                ValidateRequiredDetails(
-                    dto.ClientId,
+                await ValidateRelationshipsAsync(
+                    tenantId,
+                    dto.Id,
                     dto.GSTRegistrationId,
-                    dto.ChallanDate);
+                    dto.GSTReturnId,
+                    cancellationToken);
 
-                oldReceiptPath = challan.ReceiptPath;
+                oldReceiptPath = entity.ReceiptPath;
 
-                // Upload new receipt first
-                if (dto.ReceiptFile != null)
+                // UPLOAD NEW RECEIPT IF PROVIDED
+                if (dto.ReceiptFile != null &&
+                    dto.ReceiptFile.Length > 0)
                 {
-                    _logger.LogInformation(
-                        "GST Challan update receipt upload started.");
-
                     newReceiptPath = await SaveReceiptAsync(
                         dto.ReceiptFile,
                         cancellationToken);
                 }
 
-                challan.ClientId = dto.ClientId;
-                challan.GSTRegistrationId = dto.GSTRegistrationId;
-                challan.GSTReturnId = dto.GSTReturnId;
+                entity.Id = dto.Id;
+                entity.GSTRegistrationId = dto.GSTRegistrationId;
+                entity.GSTReturnId = dto.GSTReturnId;
 
-                challan.ChallanNumber = dto.ChallanNumber;
-                challan.CPIN = dto.CPIN;
-                challan.CIN = dto.CIN;
-                challan.ChallanDate = dto.ChallanDate;
-                challan.ReturnPeriod = dto.ReturnPeriod;
+                entity.ChallanNumber = dto.ChallanNumber;
+                entity.CPIN = dto.CPIN;
+                entity.CIN = dto.CIN;
 
-                challan.IGSTAmount = dto.IGSTAmount;
-                challan.CGSTAmount = dto.CGSTAmount;
-                challan.SGSTAmount = dto.SGSTAmount;
-                challan.CESSAmount = dto.CESSAmount;
-                challan.InterestAmount = dto.InterestAmount;
-                challan.LateFeeAmount = dto.LateFeeAmount;
+                entity.ChallanDate = dto.ChallanDate;
+                entity.ReturnPeriod = dto.ReturnPeriod;
 
-                challan.TotalAmount = CalculateTotal(
+                entity.IGSTAmount = dto.IGSTAmount;
+                entity.CGSTAmount = dto.CGSTAmount;
+                entity.SGSTAmount = dto.SGSTAmount;
+                entity.CESSAmount = dto.CESSAmount;
+                entity.InterestAmount = dto.InterestAmount;
+                entity.LateFeeAmount = dto.LateFeeAmount;
+
+                entity.TotalAmount = CalculateTotal(
                     dto.IGSTAmount,
                     dto.CGSTAmount,
                     dto.SGSTAmount,
@@ -334,46 +435,53 @@ namespace ArthaNiti.Infrastructure.Services
                     dto.InterestAmount,
                     dto.LateFeeAmount);
 
-                challan.PaymentMode = dto.PaymentMode;
-                challan.PaymentReference = dto.PaymentReference;
-                challan.PaymentDate = dto.PaymentDate;
-                challan.PaymentStatus = string.IsNullOrWhiteSpace(
+                entity.PaymentMode = dto.PaymentMode;
+                entity.PaymentReference = dto.PaymentReference;
+                entity.PaymentDate = dto.PaymentDate;
+
+                entity.PaymentStatus = string.IsNullOrWhiteSpace(
                     dto.PaymentStatus)
                     ? "Pending"
-                    : dto.PaymentStatus;
+                    : dto.PaymentStatus.Trim();
 
-                challan.IsActive = dto.IsActive;
+                entity.IsActive = dto.IsActive;
 
                 if (newReceiptPath != null)
-                    challan.ReceiptPath = newReceiptPath;
+                    entity.ReceiptPath = newReceiptPath;
 
-                challan.UpdatedAt = DateTime.UtcNow;
-                challan.UpdatedBy = userId;
-
-                _logger.LogInformation(
-                    "GST Challan Update SaveChangesAsync started. ID: {Id}",
-                    id);
+                entity.UpdatedAt = DateTime.UtcNow;
+                entity.UpdatedBy = userId;
 
                 await _context.SaveChangesAsync(cancellationToken);
 
-                _logger.LogInformation(
-                    "GST Challan updated successfully. ID: {Id}. Time: {Elapsed} ms",
-                    id,
-                    stopwatch.ElapsedMilliseconds);
-
-                // Delete old receipt only after DB save succeeds
                 if (newReceiptPath != null)
                     DeleteReceiptFileSafely(oldReceiptPath);
 
-                return MapToResponse(challan);
+                _logger.LogInformation(
+                    "GST Challan updated successfully. ID: {Id}",
+                    id);
+
+                return MapToResponse(entity);
+            }
+            catch (DbUpdateException ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Database error while updating GST Challan. ID: {Id}. Inner error: {InnerMessage}",
+                    id,
+                    ex.InnerException?.Message);
+
+                if (!string.IsNullOrWhiteSpace(newReceiptPath))
+                    DeleteReceiptFileSafely(newReceiptPath);
+
+                throw;
             }
             catch (Exception ex)
             {
                 _logger.LogError(
                     ex,
-                    "GST Challan Update failed. ID: {Id}. Time: {Elapsed} ms",
-                    id,
-                    stopwatch.ElapsedMilliseconds);
+                    "GST Challan update failed. ID: {Id}",
+                    id);
 
                 if (!string.IsNullOrWhiteSpace(newReceiptPath))
                     DeleteReceiptFileSafely(newReceiptPath);
@@ -382,41 +490,57 @@ namespace ArthaNiti.Infrastructure.Services
             }
         }
 
-        // Soft Delete GST Challan
+        // SOFT DELETE GST CHALLAN
         public async Task<bool> DeleteAsync(
             int id,
             CancellationToken cancellationToken = default)
         {
-            int tenantId = GetTenantId();
+            try
+            {
+                if (id <= 0)
+                    throw new InvalidOperationException(
+                        "Invalid GST Challan ID.");
 
-            var challan = await _context.GSTChallans
-                .FirstOrDefaultAsync(x =>
-                    x.GSTChallanId == id &&
-                    x.TenantId == tenantId &&
-                    !x.IsDeleted,
-                    cancellationToken);
+                int tenantId = GetTenantId();
 
-            if (challan == null)
-                return false;
+                var entity = await _context.GSTChallans
+                    .FirstOrDefaultAsync(
+                        x => x.GSTChallanId == id &&
+                             x.TenantId == tenantId &&
+                             !x.IsDeleted,
+                        cancellationToken);
 
-            challan.IsDeleted = true;
-            challan.IsActive = false;
-            challan.UpdatedAt = DateTime.UtcNow;
-            challan.UpdatedBy = GetCurrentUserId();
+                if (entity == null)
+                    return false;
 
-            await _context.SaveChangesAsync(cancellationToken);
+                entity.IsDeleted = true;
+                entity.IsActive = false;
+                entity.UpdatedAt = DateTime.UtcNow;
+                entity.UpdatedBy = GetCurrentUserId();
 
-            return true;
+                await _context.SaveChangesAsync(cancellationToken);
+
+                return true;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(
+                    ex,
+                    "Error deleting GST Challan. ID: {Id}",
+                    id);
+
+                throw;
+            }
         }
 
-        // Save Receipt in wwwroot/uploads/gst-challans
+        // SAVE RECEIPT FILE
         private async Task<string> SaveReceiptAsync(
             IFormFile file,
             CancellationToken cancellationToken)
         {
-            if (file.Length <= 0)
+            if (file == null || file.Length <= 0)
                 throw new InvalidOperationException(
-                    "Receipt file is empty.");
+                    "Please select a receipt file.");
 
             if (file.Length > MaxFileSize)
                 throw new InvalidOperationException(
@@ -429,24 +553,28 @@ namespace ArthaNiti.Infrastructure.Services
                 throw new InvalidOperationException(
                     "Only PDF, JPG, JPEG and PNG files are allowed.");
 
-            string webRootPath = _environment.WebRootPath;
+            string webRoot = GetWebRootPath();
 
-            if (string.IsNullOrWhiteSpace(webRootPath))
-            {
-                webRootPath = Path.Combine(
-                    _environment.ContentRootPath,
-                    "wwwroot");
-            }
-
-            string folderPath = Path.Combine(
-                webRootPath,
-                "uploads",
-                "gst-challans");
+            string folderPath = Path.GetFullPath(
+                Path.Combine(webRoot, "uploads", "gst-challans"));
 
             Directory.CreateDirectory(folderPath);
 
-            string fileName = $"{Guid.NewGuid()}{extension}";
-            string fullPath = Path.Combine(folderPath, fileName);
+            string fileName = $"{Guid.NewGuid():N}{extension}";
+
+            string fullPath = Path.GetFullPath(
+                Path.Combine(folderPath, fileName));
+
+            string allowedPrefix =
+                folderPath + Path.DirectorySeparatorChar;
+
+            if (!fullPath.StartsWith(
+                allowedPrefix,
+                StringComparison.OrdinalIgnoreCase))
+            {
+                throw new InvalidOperationException(
+                    "Invalid receipt file path.");
+            }
 
             await using (var stream = new FileStream(
                 fullPath,
@@ -456,74 +584,64 @@ namespace ArthaNiti.Infrastructure.Services
                 81920,
                 FileOptions.Asynchronous))
             {
-                await file.CopyToAsync(
-                    stream,
-                    cancellationToken);
+                await file.CopyToAsync(stream, cancellationToken);
             }
+
+            _logger.LogInformation(
+                "GST Challan receipt uploaded: {FileName}",
+                fileName);
 
             return $"uploads/gst-challans/{fileName}";
         }
 
-        // Delete receipt safely
+        // DELETE RECEIPT FILE SAFELY
         private void DeleteReceiptFileSafely(string? receiptPath)
         {
             try
             {
-                DeleteReceiptFile(receiptPath);
+                if (string.IsNullOrWhiteSpace(receiptPath))
+                    return;
+
+                string webRoot = GetWebRootPath();
+
+                string folderPath = Path.GetFullPath(
+                    Path.Combine(webRoot, "uploads", "gst-challans"));
+
+                string normalizedPath = receiptPath.Replace(
+                    '/',
+                    Path.DirectorySeparatorChar);
+
+                string fullPath = Path.GetFullPath(
+                    Path.Combine(webRoot, normalizedPath));
+
+                string allowedPrefix =
+                    folderPath + Path.DirectorySeparatorChar;
+
+                if (!fullPath.StartsWith(
+                    allowedPrefix,
+                    StringComparison.OrdinalIgnoreCase))
+                {
+                    _logger.LogWarning(
+                        "Receipt deletion skipped due to invalid path: {Path}",
+                        receiptPath);
+
+                    return;
+                }
+
+                if (File.Exists(fullPath))
+                    File.Delete(fullPath);
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(
                     ex,
-                    "Could not delete GST Challan receipt file: {Path}",
+                    "Could not delete GST Challan receipt: {Path}",
                     receiptPath);
             }
         }
 
-        // Delete receipt from wwwroot
-        private void DeleteReceiptFile(string? receiptPath)
-        {
-            if (string.IsNullOrWhiteSpace(receiptPath))
-                return;
-
-            string webRootPath = _environment.WebRootPath;
-
-            if (string.IsNullOrWhiteSpace(webRootPath))
-            {
-                webRootPath = Path.Combine(
-                    _environment.ContentRootPath,
-                    "wwwroot");
-            }
-
-            string relativePath = receiptPath.Replace(
-                '/',
-                Path.DirectorySeparatorChar);
-
-            string fullPath = Path.GetFullPath(
-                Path.Combine(webRootPath, relativePath));
-
-            string allowedFolder = Path.GetFullPath(
-                Path.Combine(
-                    webRootPath,
-                    "uploads",
-                    "gst-challans"));
-
-            string allowedPrefix =
-                allowedFolder + Path.DirectorySeparatorChar;
-
-            if (!fullPath.StartsWith(
-                allowedPrefix,
-                StringComparison.OrdinalIgnoreCase))
-            {
-                return;
-            }
-
-            if (File.Exists(fullPath))
-                File.Delete(fullPath);
-        }
-
-        // Calculate Total Amount
-        private decimal CalculateTotal(
+        // CALCULATE TOTAL AMOUNT
+        private static decimal CalculateTotal(
             decimal igst,
             decimal cgst,
             decimal sgst,
@@ -534,19 +652,17 @@ namespace ArthaNiti.Infrastructure.Services
             return igst + cgst + sgst + cess + interest + lateFee;
         }
 
-        // Validate amounts
-        private void ValidateAmounts(params decimal[] amounts)
+        // VALIDATE AMOUNTS
+        private static void ValidateAmounts(params decimal[] amounts)
         {
             if (amounts.Any(x => x < 0))
-            {
                 throw new InvalidOperationException(
                     "GST Challan amounts cannot be negative.");
-            }
         }
 
-        // Validate required details
-        private void ValidateRequiredDetails(
-            int clientId,
+        // VALIDATE REQUIRED DETAILS
+        private static void ValidateRequiredDetails(
+            long clientId,
             int gstRegistrationId,
             DateTime challanDate)
         {
@@ -563,44 +679,46 @@ namespace ArthaNiti.Infrastructure.Services
                     "Challan Date is required.");
         }
 
-        // Map Entity to Response DTO
-        private GSTChallanResponseDto MapToResponse(
-            GSTChallan challan)
+        // MAP ENTITY TO RESPONSE DTO
+        private static GSTChallanResponseDto MapToResponse(
+            GSTChallan entity)
         {
             return new GSTChallanResponseDto
             {
-                GSTChallanId = challan.GSTChallanId,
-                TenantId = challan.TenantId,
+                GSTChallanId = entity.GSTChallanId,
+                TenantId = entity.TenantId,
 
-                ClientId = challan.ClientId,
-                GSTRegistrationId = challan.GSTRegistrationId,
-                GSTReturnId = challan.GSTReturnId,
+                Id = entity.Id,
+                GSTRegistrationId = entity.GSTRegistrationId,
+                GSTReturnId = entity.GSTReturnId,
 
-                ChallanNumber = challan.ChallanNumber,
-                CPIN = challan.CPIN,
-                CIN = challan.CIN,
+                ChallanNumber = entity.ChallanNumber,
+                CPIN = entity.CPIN,
+                CIN = entity.CIN,
 
-                ChallanDate = challan.ChallanDate,
-                ReturnPeriod = challan.ReturnPeriod,
+                ChallanDate = entity.ChallanDate,
+                ReturnPeriod = entity.ReturnPeriod,
 
-                IGSTAmount = challan.IGSTAmount,
-                CGSTAmount = challan.CGSTAmount,
-                SGSTAmount = challan.SGSTAmount,
-                CESSAmount = challan.CESSAmount,
-                InterestAmount = challan.InterestAmount,
-                LateFeeAmount = challan.LateFeeAmount,
-                TotalAmount = challan.TotalAmount,
+                IGSTAmount = entity.IGSTAmount,
+                CGSTAmount = entity.CGSTAmount,
+                SGSTAmount = entity.SGSTAmount,
+                CESSAmount = entity.CESSAmount,
+                InterestAmount = entity.InterestAmount,
+                LateFeeAmount = entity.LateFeeAmount,
+                TotalAmount = entity.TotalAmount,
 
-                PaymentMode = challan.PaymentMode,
-                PaymentReference = challan.PaymentReference,
-                PaymentDate = challan.PaymentDate,
-                PaymentStatus = challan.PaymentStatus,
+                PaymentMode = entity.PaymentMode,
+                PaymentReference = entity.PaymentReference,
+                PaymentDate = entity.PaymentDate,
+                PaymentStatus = entity.PaymentStatus,
 
-                ReceiptPath = challan.ReceiptPath,
+                ReceiptPath = entity.ReceiptPath,
 
-                IsActive = challan.IsActive,
-                CreatedAt = challan.CreatedAt,
-                UpdatedAt = challan.UpdatedAt
+                IsActive = entity.IsActive,
+                CreatedAt = entity.CreatedAt,
+                CreatedBy = entity.CreatedBy,
+                UpdatedAt = entity.UpdatedAt,
+                UpdatedBy = entity.UpdatedBy
             };
         }
     }
